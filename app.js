@@ -18,7 +18,7 @@ const cache = new Map(); // id -> {blob,url}
 function load(k, d){ try{ const v = localStorage.getItem(LS+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
 function toast(msg, ms=3500){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, ms); }
-const APP_VERSION='2.2';
+const APP_VERSION='2.3';
 function setStatus(){ const p=['v'+APP_VERSION]; p.push(S.el ? 'ElevenLabs ✓' : 'ElevenLabs ✗'); p.push(st.token ? 'Drive ✓' : 'Drive ✗'); $('status').textContent = p.join(' · '); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function today(){ return new Date().toISOString().slice(0,10); }
@@ -116,7 +116,7 @@ const DQ = 'https://www.googleapis.com/drive/v3/files';
 async function dList(q){
   let files=[], page='';
   do{
-    const r = await gfetch(DQ+'?q='+encodeURIComponent(q)+'&fields=nextPageToken,files(id,name,mimeType,size)&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true'+(page?'&pageToken='+page:''));
+    const r = await gfetch(DQ+'?q='+encodeURIComponent(q)+'&fields=nextPageToken,files(id,name,mimeType,size,createdTime)&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true'+(page?'&pageToken='+page:''));
     const j = await r.json(); files = files.concat(j.files||[]); page = j.nextPageToken||'';
   } while(page);
   return files;
@@ -129,7 +129,7 @@ async function dWalk(id, path){
   const kids = await dList("'"+id+"' in parents and trashed=false");
   for(const k of kids){
     if(k.mimeType==='application/vnd.google-apps.folder'){ st.folderIds[path? path+'/'+k.name : k.name] = k.id; await dWalk(k.id, path? path+'/'+k.name : k.name); }
-    else st.lib.push({id:'d_'+k.id, did:k.id, name:k.name, folder:path||'(raíz)', size:+k.size||0, src:'drive'});
+    else st.lib.push({id:'d_'+k.id, did:k.id, name:k.name, folder:path||'(raíz)', size:+k.size||0, created:Date.parse(k.createdTime||'')||0, src:'drive'});
   }
 }
 async function dBlob(item){
@@ -217,9 +217,13 @@ $('basket').addEventListener('click', e => {
 
 // Rellena el Short con clips de la skin: presentación (gancho), gameplay con la skin y taquilla (revelación)
 const vids = () => st.lib.filter(x => isVideo(x.name));
+const media = () => st.lib.filter(x => isVideo(x.name) || (isImage(x.name) && /Tweets_y_noticias|02_SKINS\/Imagenes/.test(x.folder)));
 const recentClips = () => new Set(load('hist', []).slice(-8).flatMap(h=>h.clips||[]));
 // baraja; si son clips de la biblioteca, los usados en los últimos Shorts van al final (para no repetir)
-const shuffle = a => { const rc = recentClips(); return a.map(x=>[Math.random() + (x && x.name && rc.has(x.name) ? 1 : 0), x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]); };
+const newSince = () => Math.min(load('lastLote', 0) || Date.now(), Date.now() - 3*864e5);
+const isNew = x => !!(x && x.created && x.created > newSince());
+// baraja: primero lo NUEVO (subido desde el último lote o en los últimos 3 días); al final lo usado en los últimos Shorts
+const shuffle = a => { const rc = recentClips(), ns = newSince(); return a.map(x=>[Math.random() + (x && x.name && rc.has(x.name) ? 1 : 0) - (x && x.created > ns ? 1 : 0), x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]); };
 function skinClips(skin, nIntro=2, nGame=2, nReveal=1){
   const base = skin.split('_')[0];
   const mine = vids().filter(x => !/^(REACCION|EJEMPLO|REF|MAPA)__/.test(x.name) && (skinOf(x.name)===skin || skinOf(x.name).startsWith(base+'_Y_')));
@@ -248,8 +252,27 @@ function clipsFor(cat, skin){
     const t = vids().filter(x=>/01_TOKEN\/Clips_del_juego/.test(x.folder));
     const order = [/animacion|aparece/, /mapa_|maquinas/, /mapa_|cofres/, /pantalla_reclamar/];
     const out=[]; order.forEach(re=>{ const c = shuffle(t.filter(x=>re.test(x.name) && !out.includes(x)))[0]; if(c) out.push(c); });
-    const news = shuffle(vids().filter(x=>/01_TOKEN\/Tweets_y_noticias/.test(x.folder)))[0]; if(news) out.unshift(news);   // gancho: noticia/arte oficial (p. ej. Golden Week)
+    const nv = vids().filter(x=>/01_TOKEN\/Tweets_y_noticias/.test(x.folder) && !/eliminado|tweet_token|_FALSO/i.test(x.name));
+    const news = nv.find(x=>/^NOTICIA__/.test(x.name)) || shuffle(nv)[0]; if(news) out.unshift(news);   // gancho: noticia/arte oficial (p. ej. Golden Week)
     return {skin:'TOKEN', clips:out.map(B)};
+  }
+  if(cat==='SKIN_PLAY'){
+    // la skin (taquilla/estilo, nunca pantallas de recompensa) → partidas con la skin → al final: buscador + nuestra isla + código
+    const sc = skinClips(skin, 1, 3, 0);
+    const intro = sc.intro.filter(x=>!/recompensa|claim|restaurad/i.test(x.name));
+    const clips = [...intro, ...sc.game].map(B);
+    return {skin, clips, islandLast:true};
+  }
+  if(cat==='FORTNITE_NEWS'){
+    // noticia/tweet (vídeo o imagen de 01_TOKEN/Tweets_y_noticias) → «¡YA EN MI ISLA!» → buscador → isla → token en el mapa
+    // fuera los que parecen tweets inventados (p. ej. un «Epic Games» falso): nombre con «eliminado», «tweet_token» o «_FALSO»
+    const news = media().filter(x=>/01_TOKEN\/Tweets_y_noticias/.test(x.folder) && !/eliminado|tweet_token|_FALSO/i.test(x.name));
+    const vid = shuffle(news.filter(x=>isVideo(x.name)))[0], img = shuffle(news.filter(x=>isImage(x.name)))[0];
+    const tk = vids().filter(x=>/01_TOKEN\/Clips_del_juego/.test(x.folder));
+    const rev = tk.find(x=>/animacion_you_found_en_mapa/.test(x.name)) || shuffle(tk.filter(x=>/you_found|mapa_/.test(x.name)))[0];
+    const clips = [vid, img].filter(Boolean).map(x=>({item:x, start:0, dur:0, frame:'C'}));
+    if(rev) clips.push({item:rev, start:0.3, dur:0, frame:'auto'});
+    return {skin:'TOKEN', clips, reward:'token'};
   }
   if(cat==='STORY_TOKEN'){
     // Historia (con la skin o el lobby) → buscador → mapa → animación del token en NUESTRO mapa
@@ -262,7 +285,7 @@ function clipsFor(cat, skin){
     return {skin, clips, reward:'token'};
   }
   if(cat==='MAP_REWARD'){
-    const canTok = verified('token_pirata_en_mapa'), canXp = verified('xp_en_mapa');
+    const canTok = verified('token_pirata_en_mapa'), canXp = false;   // sin vídeos de XP
     const reward = canTok && canXp ? (preferReward || (Math.random()<0.5?'token':'xp')) : (canTok?'token':'xp');
     // Nunca pantallas de recompensa de la skin aquí: solo gameplay con la skin o la máquina de nuestro mapa
     let intro = skinClips(skin,0,1,0).game;
@@ -312,7 +335,7 @@ $('btnAutoClips').onclick = () => {
   const r = clipsFor($('cat').value, skin);
   if(!r.clips.length && $('cat').value==='MACHINE_SKIN' && !hasMachineClip()) return toast('Falta la caja fuerte: en Biblioteca abre un gameplay con «Ver», ponlo cuando sale la X y pulsa 📍.', 7000);
   if(!r.clips.length) return toast('No encuentro clips para esto en la biblioteca.');
-  st.basket = r.clips; st.reward = r.reward || null; if(r.skin && r.skin!=='TOKEN') $('skin').value = r.skin; renderBasket(); makeScript(false);
+  st.basket = r.clips; st.reward = r.reward || null; st.islandLast = !!r.islandLast; if(r.skin && r.skin!=='TOKEN') $('skin').value = r.skin; renderBasket(); makeScript(false);
   toast(r.clips.length+' clips añadidos.');
 };
 
@@ -367,8 +390,10 @@ function fakeWords(text, start, dur){ // sin ElevenLabs: reparte las palabras a 
 const cv = $('cv'), cx = cv.getContext('2d');
 const cxRef = { c: cx };
 const small = document.createElement('canvas'); small.width=54; small.height=96; const sx = small.getContext('2d');
+function loadStill(url){ return new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>{ Object.assign(im, {videoWidth:im.naturalWidth, videoHeight:im.naturalHeight, duration:Infinity, currentTime:0, play(){ return Promise.resolve(); }, pause(){}, isStill:true}); res(im); }; im.onerror=()=>rej(new Error('No se pudo leer una imagen')); im.src=url; }); }
+async function loadMedia(item){ const u = (await dBlob(item)).url; return isImage(item.name) ? loadStill(u) : loadVideo(u); }
 function loadVideo(url){ return new Promise((res,rej)=>{ const v=document.createElement('video'); v.muted=true; v.playsInline=true; v.preload='auto'; v.src=url; v.onloadeddata=()=>res(v); v.onerror=()=>rej(new Error('No se pudo leer un vídeo')); }); }
-function seek(v,t){ return new Promise(r=>{ if(Math.abs(v.currentTime-t)<0.02) return r(); v.onseeked=()=>{v.onseeked=null;r();}; v.currentTime=t; }); }
+function seek(v,t){ return new Promise(r=>{ if(v.isStill) return r(); if(Math.abs(v.currentTime-t)<0.02) return r(); v.onseeked=()=>{v.onseeked=null;r();}; v.currentTime=t; }); }
 function frameX(name, mode){
   if(mode==='L') return 0.27; if(mode==='C') return 0.5; if(mode==='R') return 0.66;
   const n = name.toLowerCase();
@@ -430,10 +455,10 @@ function drawCaption(groups, t, accent){
   parts.forEach((p,i)=>{ const w=g[i]; const on = t>=w.s && t<=w.e+0.05; const size = Math.round(96*scale); txt(p, x+widths[i]*scale/2, y + (on?-6:0), size, on?accent:'#ffffff', {maxW:9999}); x += (widths[i]+sp)*scale; });
   cx.restore();
 }
-// Clips de nuestro mapa: 01 = XP a lo bestia · 02/03 = ir a la máquina · 06 = XP y máquina · 04/05 = paseos (solo si no hay otro)
+// Clips de nuestro mapa: 02/03 = ir a la máquina · 06 = sala y máquina · 01 = XP (no se usa) · 04/05 = paseos (solo si no hay otro)
 function pickMapClip(mapItems){
   const cat = $('cat').value, purpose = (cat==='MAP_REWARD' && st.reward==='xp') ? 'xp' : /MAP_REWARD|STORY_TOKEN|FREE_TOKEN/.test(cat) ? 'machine' : 'any';
-  const prefs = { xp:[/gameplay_01/, /gameplay_06/, /gameplay_03/], machine:[/gameplay_02/, /gameplay_03/, /gameplay_06/], any:[/gameplay_01/, /gameplay_02/, /gameplay_03/, /gameplay_06/] }[purpose];
+  const prefs = { xp:[/gameplay_01/, /gameplay_06/, /gameplay_03/], machine:[/gameplay_02/, /gameplay_03/, /gameplay_06/], any:[/gameplay_02/, /gameplay_03/, /gameplay_06/] }[purpose];   // sin vídeos de XP: el 01 ya no se usa salvo que no haya otro
   const cands = prefs.map(re=>mapItems.find(x=>re.test(x.name))).filter(Boolean);
   if(!cands.length) return shuffle(mapItems)[0];
   const rc = recentClips(); const fresh = cands.filter(x=>!rc.has(x.name));
@@ -446,9 +471,9 @@ function plan(total, menuItem, mapItems){
   // montaje: gancho = clip del token en nuestro mapa más largo; revelación = animación «You found» en el mapa
   const mHook = st.montage ? (b.find(x=>/NOTICIA__|mapa_gold|mapa_pirate|maquinas/.test(x.item.name)) || b[0]) : null;
   const mRev = st.montage ? (b.find(x=>/animacion_you_found_en_mapa|you_found/.test(x.item.name) && x!==mHook) || null) : null;
-  const pre = st.montage ? [mHook] : (b.length>1 ? b.slice(0,-1) : b.slice());           // gancho + desarrollo
-  const last = st.montage ? (mRev || (b.length>1 ? b[b.length-1] : null)) : (b.length>1 ? b[b.length-1] : null);               // revelación
-  const per = st.montage ? 3.0 : st.fmt ? Math.min(3.2, Math.max(1.2, st.fmt.cut)) : 2.2; const preDur = Math.min(10, Math.max(3, pre.length*per));
+  const pre = st.islandLast ? b.slice() : st.montage ? [mHook] : (b.length>1 ? b.slice(0,-1) : b.slice());           // gancho + desarrollo
+  const last = st.islandLast ? null : st.montage ? (mRev || (b.length>1 ? b[b.length-1] : null)) : (b.length>1 ? b[b.length-1] : null);               // revelación
+  const per = st.islandLast ? 2.6 : st.montage ? 3.0 : st.fmt ? Math.min(3.2, Math.max(1.2, st.fmt.cut)) : 2.2; const preDur = Math.min(st.islandLast ? 11 : 10, Math.max(3, pre.length*per));
   if(st.teaser && last){ segs.push({item:last.item, start:last.start+0.6, dur:1.6, frame:last.frame, reveal:true}); t+=1.6; }   // variante: enseña primero la recompensa
   pre.forEach(x=>{ const d = preDur/pre.length; segs.push({item:x.item, start:x.start, dur:d, frame:x.frame}); t+=d; });
   const cuts = S.menuCuts.split(',').map(s=>s.trim().split(':').map(Number)).filter(a=>a.length===2 && !isNaN(a[0]) && !isNaN(a[1]));
@@ -583,7 +608,7 @@ async function renderOnce(mode){
   }catch(e){ toast('Audio extra no disponible: '+e.message, 6000); }
   // vídeos
   const vids = new Map();
-  for(const s of segs){ if(!vids.has(s.item.id)){ prog.textContent='Descargando '+s.item.name+'…'; vids.set(s.item.id, await loadVideo((await dBlob(s.item)).url)); } }
+  for(const s of segs){ if(!vids.has(s.item.id)){ prog.textContent='Descargando '+s.item.name+'…'; vids.set(s.item.id, await loadMedia(s.item)); } }
   // si un trozo pide más tiempo del que queda en el clip, empieza antes; si el clip es más corto que el trozo, se repite en bucle (nunca imagen congelada)
   for(const s of segs){ const v = vids.get(s.item.id); v.loop = true; const d = v.duration; if(isFinite(d) && d>0 && s.start + s.dur > d) s.start = Math.max(0, d - s.dur - 0.05); }
   // grabación: preferimos WebCodecs + MP4 (H.264/AAC, se abre en Windows y en cualquier móvil);
@@ -646,7 +671,7 @@ async function renderOnce(mode){
       drawVideo(v, frameX(seg.item.name, seg.frame), seg.frame==='full', zoomOn ? 1 + 0.07*Math.min(1.15, spring) : 1);
       if(seg.closing){ cx.fillStyle='rgba(0,0,0,.55)'; cx.fillRect(0,0,W,H); const k=Math.min(1,(t-segStart)/0.35); txt('CÓDIGO', 540, 760, 110, '#ffffff'); txt(S.code, 540, 900, Math.round(120+30*k), cat.accent==='#ffffff'?'#ffd400':cat.accent, {maxW:1020}); txt(S.map, 540, 1050, 90, '#ffffff'); }
       else {
-        const revCat = /MAP_REWARD|STORY_TOKEN/.test($('cat').value) || isMach;
+        const revCat = /MAP_REWARD|STORY_TOKEN|FORTNITE_NEWS/.test($('cat').value) || isMach;
         if(seg.machine){ const left = segStart+seg.dur - t; if(left < 1.1){ drawXButton((1.1-left)/1.1, left < 0.22); } }
         if(seg.reveal && st.revealText && revCat){ const k=Math.min(1,(t-segStart)/0.3); txt(st.revealText, 540, 400, Math.round(120*(0.6+0.4*k)), accent, {maxW:1020, rot:-0.04}); if(st.reveal2Text && isMach){ const k2=Math.max(0,Math.min(1,(t-segStart-0.25)/0.3)); if(k2>0) txt(st.reveal2Text, 540, 540, Math.round(104*(0.6+0.4*k2)), '#ffffff', {maxW:1000, rot:-0.04}); } }
         else if(seg.menu && isMach && t >= 2.1){ txt('CÓDIGO', 540, 330, 96, '#ffffff', {rot:-0.03}); txt(S.code, 540, 450, 112, '#ffd400', {maxW:1020, rot:-0.03}); }
@@ -705,7 +730,7 @@ async function makeCover(it, time, frame, text, catKey){
   // Estilo de las portadas de 04_PORTADAS: rayos de color, imagen enmarcada en el centro,
   // texto tipo pegatina grande arriba, flecha roja señalando y el código en una píldora amarilla.
   await document.fonts.load('96px "Luckiest Guy"');
-  const v = await loadVideo((await dBlob(it)).url); await seek(v, time);
+  const v = await loadMedia(it); await seek(v, time);
   const c = $('cvCover'), g = c.getContext('2d'); const cat = CATS[catKey];
   const acc = cat.accent==='#ffffff' ? '#ffd400' : cat.accent;
   const vw=v.videoWidth, vh=v.videoHeight;
@@ -765,20 +790,20 @@ const toPng = (src, w, h, fx=0.5) => { const c=document.createElement('canvas');
   g.drawImage(src, sx0, sy0, sw, sh, 0, 0, w, h); return new Promise(r=>c.toBlob(r,'image/png')); };
 const loadImg = url => new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=()=>rej(new Error('No se pudo leer una imagen de referencia')); im.src=url; });
 function coverRefs(catKey){
-  const tokenish = /FREE_TOKEN|STORY_TOKEN/.test(catKey) || (catKey==='MAP_REWARD' && st.reward==='token');
+  const tokenish = /FREE_TOKEN|STORY_TOKEN|FORTNITE_NEWS/.test(catKey) || (catKey==='MAP_REWARD' && st.reward==='token');
   const imgs = st.lib.filter(x=>isImage(x.name) && (tokenish ? /01_TOKEN\/Portadas/.test(x.folder) : /^04_PORTADAS/.test(x.folder)));
   return shuffle(imgs).slice(0,3);
 }
 async function makeCoverAI(it, time, frame, text, catKey){
-  const v = await loadVideo((await dBlob(it)).url); await seek(v, time);
+  const v = await loadMedia(it); await seek(v, time);
   const subjectPng = await toPng(v, 1024, 1536, frameX(it.name, frame));
   const refs = coverRefs(catKey); const refPngs = [];
   for(const r of refs){ try{ refPngs.push(await toPng(await loadImg((await dBlob(r)).url), 576, 1024)); }catch(e){} }
   const skin = ($('skin').value||'').replace(/_/g,' ').trim();
-  const subject = /FREE_TOKEN|STORY_TOKEN/.test(catKey) || (catKey==='MAP_REWARD' && st.reward==='token') ? 'the Fortnite Pirate Shop token in the game' : catKey==='MAP_REWARD' ? 'the XP reward in the Fortnite map' : (skin ? 'the Fortnite skin '+skin : 'the Fortnite gameplay scene');
+  const subject = /FREE_TOKEN|STORY_TOKEN|FORTNITE_NEWS/.test(catKey) || (catKey==='MAP_REWARD' && st.reward==='token') ? 'the Fortnite Pirate Shop token in the game' : catKey==='MAP_REWARD' ? 'the XP reward in the Fortnite map' : (skin ? 'the Fortnite skin '+skin : 'the Fortnite gameplay scene');
   const prompt = `Vertical YouTube Shorts thumbnail, 9:16. Image 1 is the main subject: ${subject} — keep it recognizable and big in the center.
 Images 2+ are thumbnails of the channel: copy ONLY their visual style — huge sticker-style headline with thick black outline and a colored 3D drop shadow, slightly tilted; bright saturated colors; light rays and glow behind the subject; a big red curved arrow pointing at the subject; high contrast Fortnite look.
-Headline text, spelled exactly and nothing else: "${(text||'').toUpperCase()}".
+Headline: big, max 2 lines, placed in the top 35% of the image, every letter fully inside the frame with at least 6% margin on both sides (never cut off), and it must not cover the subject's face. Spelled exactly and nothing else: "${(text||'').toUpperCase()}".
 Do NOT copy any other text, logos, creator names, map codes, menus, "CLAIM ALL" buttons, admin panels, prices or watermarks from the references. Do not write words like FREE or GRATIS unless they are in the headline.
 Keep the bottom 15% simple and without text (a code will be placed there).`;
   const fd = new FormData();
@@ -839,7 +864,11 @@ $('btnTextos').onclick = () => {
 $('pubOut').addEventListener('click', async e => { const b=e.target.closest('.cp'); if(!b) return; const f=b.parentElement.querySelector('input,textarea'); try{ await navigator.clipboard.writeText(f.value); b.textContent='Copiado ✓'; setTimeout(()=>b.textContent='Copiar',1500); }catch(err){ f.select(); toast('Pulsa Ctrl+C para copiar.'); } });
 
 // ---------------- Lote automático del día ----------------
-const LOTE_ORDER = ['FREE_SKIN','MACHINE_SKIN','MAP_REWARD','STORY_TOKEN','FREE_TOKEN','STREAMER_REACTION','SKIN_BUNDLE','TOP_COMPARISON','MAP_DISCOVERY','PICKAXE_ITEM'];
+// Las 6 ideas del día (simplificado). El hueco del token rota cada día: secretos/directo · historia · «mira lo que sale».
+// Si alguna no se puede hacer (faltan clips), entran las de reserva.
+const TOKEN_SLOT = ['FREE_TOKEN','STORY_TOKEN','MAP_REWARD'];
+function loteOrder(){ const k = Math.floor(Date.now()/864e5) % 3, tok = TOKEN_SLOT[k];
+  return ['FREE_SKIN','MACHINE_SKIN','SKIN_PLAY','STREAMER_REACTION', tok, 'FORTNITE_NEWS', ...TOKEN_SLOT.filter(x=>x!==tok), 'SKIN_BUNDLE','TOP_COMPARISON','MAP_DISCOVERY','PICKAXE_ITEM']; }
 async function skinPriority(){
   const it = st.lib.find(x=>x.name==='SKINS_PRIORIDAD.txt');
   let list = [];
@@ -853,11 +882,12 @@ const SIN_NOMBRE = /^(SKIN_\d+|MUNECO_AMARILLO|CARA_AMARILLA|DORADA_OREJAS_GATO|
 function planLote(n, prio, mainSkin){
   const usedSkins = new Set(hist.filter(h=>h.date===today()).map(h=>h.skin)); const out = [];
   const nextSkin = () => { const k = prio.find(x=>!usedSkins.has(x)); return k || prio[0]; };
-  for(const cat of LOTE_ORDER){
+  for(const cat of loteOrder()){
     if(out.length>=n) break;
     if(hist.some(h=>h.date===today() && h.cat===cat && h.lang===$('lang').value)) continue;
     let skin = '';
     if(cat==='FREE_SKIN') skin = mainSkin && !usedSkins.has(mainSkin) ? mainSkin : nextSkin();
+    if(cat==='SKIN_PLAY'){ const withG = skinsWith(/02_SKINS\/Gameplay_con_la_skin/); skin = [mainSkin, ...prio].find(k=>k && withG.includes(k) && !usedSkins.has(k) && !SIN_NOMBRE.test(k)) || ''; if(!skin) continue; }
     if(cat==='STORY_TOKEN'){ const ok = skinsWith(/02_SKINS/); skin = prio.find(k=>!usedSkins.has(k) && ok.includes(k) && !SIN_NOMBRE.test(k)) || ''; }
     preferReward = (cat==='MAP_REWARD' && n>=3) ? 'xp' : null;   // en lote grande, el token ya sale en la Historia
     if(cat==='MAP_REWARD'){ const withG = skinsWith(/02_SKINS\/Gameplay_con_la_skin/); skin = [mainSkin, ...prio].find(k=>k && withG.includes(k) && !usedSkins.has(k) && !SIN_NOMBRE.test(k)) || ''; }
@@ -867,7 +897,7 @@ function planLote(n, prio, mainSkin){
     const r = clipsFor(cat, skin);
     if(r.clips.length < (cat==='MAP_DISCOVERY'?2:2)) continue;
     if(r.skin && r.skin!=='TOKEN') usedSkins.add(r.skin);
-    out.push({cat, skin: r.skin==='TOKEN' ? '' : (r.skin||''), basket:r.clips, reward:r.reward||null});
+    out.push({cat, skin: r.skin==='TOKEN' ? '' : (r.skin||''), basket:r.clips, reward:r.reward||null, islandLast:!!r.islandLast});
   }
   return out;
 }
@@ -876,7 +906,12 @@ $('btnLote').onclick = async () => {
   const b=$('btnLote'); b.disabled=true; $('loteLog').innerHTML='';
   try{
     if(!st.lib.length || st.lib.some(x=>x.src==='drive')){ loteLog('Leyendo tu biblioteca de Drive (con lo último que hayas subido)…'); await new Promise(async (res,rej)=>{ try{ const root = await dFindFolder(S.root); if(!root) throw new Error('No encuentro la carpeta "'+S.root+'" en tu Drive.'); st.lib = st.lib.filter(x=>x.src==='local'); st.folderIds={'':root}; await dWalk(root,''); renderLib(); res(); }catch(e){ rej(e); } }); }
-    const prio = await skinPriority();
+    let prio = await skinPriority();
+    const fresh = st.lib.filter(x=>isNew(x) && (isVideo(x.name)||isImage(x.name)));
+    const cnt = {}; fresh.filter(x=>/^02_SKINS|^03_REACCIONES/.test(x.folder)).forEach(x=>{ const k=skinOf(x.name); if(!SIN_NOMBRE.test(k)) cnt[k]=(cnt[k]||0)+1; });
+    const newSkins = Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
+    if(fresh.length) loteLog('Novedades desde el último lote: '+fresh.length+' archivos'+(newSkins.length?' · skins: '+newSkins.slice(0,5).join(', '):'')+'. Van primero.', 'ok');
+    prio = [...newSkins, ...prio.filter(k=>!newSkins.includes(k))];
     const main = ($('loteSkin').value||'').trim().toUpperCase().replace(/\s+/g,'_') || prio[0];
     const jobs = planLote(+$('loteN').value, prio, main);
     if(!jobs.length) throw new Error('Hoy ya están hechos todos los formatos posibles en este idioma.');
@@ -887,7 +922,7 @@ $('btnLote').onclick = async () => {
     for(const [k,j] of jobs.entries()){
       const li = loteLog((k+1)+'/'+jobs.length+' · '+CATS[j.cat].label+(j.skin?' · '+j.skin:'')+' — preparando…');
       try{
-        $('cat').value = j.cat; $('skin').value = j.skin; st.basket = j.basket; st.reward = j.reward; renderBasket();
+        $('cat').value = j.cat; $('skin').value = j.skin; st.basket = j.basket; st.reward = j.reward; st.islandLast = !!j.islandLast; renderBasket();
         $('libMusic').value = ''; st.tplIdx = Math.floor(Math.random()*5); st.autoPick = true; makeScript(false); st.autoPick = false;
         st.voice=null; st.words=[];
         if(S.el){ li.textContent = li.textContent.replace(/—.*$/,'— voz…'); const voice = $('lang').value==='en'?S.voiceEn:S.voiceEs; const r = await ttsWithTimestamps($('voiceText').value.trim(), voice); st.voice=r.blob; st.words=r.words; }
@@ -895,7 +930,7 @@ $('btnLote').onclick = async () => {
         const blob = await render();
         const name = st.outName, baseName = name.replace(/\.\w+$/,'');
         li.textContent = li.textContent.replace(/—.*$/,'— portada y textos…');
-        const ci = /MAP_REWARD|STORY_TOKEN/.test(j.cat) ? j.basket.length-1 : j.basket.findIndex(x=>/02_SKINS|REACCION/.test(x.item.folder+x.item.name)); const cb = j.basket[Math.max(0,ci)];
+        const ci = /MAP_REWARD|STORY_TOKEN|FORTNITE_NEWS/.test(j.cat) ? j.basket.length-1 : j.basket.findIndex(x=>/02_SKINS|REACCION/.test(x.item.folder+x.item.name)); const cb = j.basket[Math.max(0,ci)];
         let cover;
         if($('loteAICover').checked && S.oa){ try{ li.textContent = li.textContent.replace(/—.*$/,'— portada con IA…'); cover = await makeCoverAI(cb.item, 2, cb.frame, st.coverText || $('screenTitle').value, j.cat); }catch(e){ loteLog('Portada con IA falló ('+e.message.slice(0,90)+'), uso la rápida.', 'bad'); } }
         if(!cover) cover = await makeCover(cb.item, 2, cb.frame, st.coverText || $('screenTitle').value, j.cat);
@@ -908,6 +943,7 @@ $('btnLote').onclick = async () => {
         done.push(name);
       }catch(e){ li.textContent = (k+1)+'/'+jobs.length+' ✗ '+CATS[j.cat].label+': '+e.message; li.className='bad'; }
     }
+    if(done.length) save('lastLote', Date.now());
     loteLog('Terminado: '+done.length+' de '+jobs.length+' Shorts'+($('loteDrive').checked?' guardados en 08_SHORTS_LISTOS.':'.'), done.length?'ok':'bad');
   }catch(e){ loteLog(e.message, 'bad'); }
   b.disabled=false;
