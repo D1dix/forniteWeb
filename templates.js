@@ -127,7 +127,7 @@ window.PZ_TEMPLATES = {
 
 // Textos de publicación por idioma
 window.PZ_PUB = {
-  es:{name:'Español', how:'Cómo entrar: Fortnite → Descubrir → busca el código {CODE}', cta:'¡Prueba el mapa y comenta qué te sale!', tags:'fortnite,fortnite españa,codigo fortnite,mapa fortnite,skins fortnite,fortnite gratis,{SKINTAG},lucky 1v1,premiazo,shorts', hash:'#fortnite #shorts #fortnitecodigo'},
+  es:{name:'Español', how:'Cómo entrar: Fortnite → Descubrir → busca el código {CODE}', cta:'¡Prueba el mapa y comenta qué te sale!', tags:'fortnite,fortnite en español,fortnite latino,fortnite españa,fortnite mexico,fortnite argentina,codigo fortnite,mapa fortnite,skins fortnite,fortnite gratis,{SKINTAG},lucky 1v1,premiazo,shorts', hash:'#fortnite #fortniteespañol #shorts #fortnitelatino #fortnitecodigo'},
   en:{name:'English', how:'How to play: Fortnite → Discover → search code {CODE}', cta:'Try the map and comment what you get!', tags:'fortnite,fortnite map code,fortnite creative,fortnite skins,free fortnite,{SKINTAG},lucky 1v1,premiazo,shorts', hash:'#fortnite #shorts #fortnitecreative'},
   pt:{name:'Português (BR)', how:'Como entrar: Fortnite → Descobrir → procure o código {CODE}', cta:'Teste o mapa e comente o que saiu pra você!', tags:'fortnite,codigo fortnite,mapa fortnite,skins fortnite,{SKINTAG},lucky 1v1,premiazo,shorts', hash:'#fortnite #shorts #fortnitebrasil'},
   fr:{name:'Français', how:'Comment jouer : Fortnite → Découvrir → cherche le code {CODE}', cta:'Teste la map et dis-moi ce que tu obtiens !', tags:'fortnite,code fortnite,map fortnite,skins fortnite,{SKINTAG},lucky 1v1,premiazo,shorts', hash:'#fortnite #shorts #fortnitefr'}
