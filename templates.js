@@ -32,6 +32,7 @@ window.PZ_TEMPLATES = {
       {hook:'PAVOS EN FORTNITE', voice:'Todo el mundo quiere pavos. Mira lo que sale en este mapa. Pon el código {CODE} en {MAP} y compruébalo tú mismo.', title:'MIRA ESTO', cover:'¿PAVOS?', needs:[]}
     ],
     FREE_TOKEN: [
+      {hook:'Todas las formas secretas de conseguir el token pirata 😳', bubble:true, montage:true, reveal:'¡TOKEN PIRATA!', voice:'Todos los secretos para conseguir el token pirata. Pon el código {CODE} y entra en {MAP}. Sube con el XP, recorre todo el mapa, busca la máquina… y dale al botón. Token pirata conseguido.', title:'TODOS LOS SECRETOS DEL TOKEN', cover:'TODOS LOS SECRETOS', needs:['token_pirata_en_mapa','xp_en_mapa']},
       {hook:'¡TOKEN PIRATA!', voice:'Así se consigue el token pirata. Entra en el mapa {MAP}, sube con el XP y abre la máquina. Pon el código {CODE} y consíguelo tú también.', title:'TOKEN PIRATA', cover:'TOKEN PIRATA', needs:['token_pirata_en_mapa','xp_en_mapa']},
       {hook:'¿NO TIENES EL TOKEN?', voice:'Si todavía no tienes el token pirata, mira esto. En {MAP} se consigue jugando. Código {CODE}, corre antes de que lo quiten.', title:'CONSIGUE EL TOKEN', cover:'CONSIGUE EL TOKEN', needs:['token_pirata_en_mapa']}
     ],
@@ -81,6 +82,7 @@ window.PZ_TEMPLATES = {
       {hook:'V-BUCKS IN FORTNITE', voice:'Everyone wants V-Bucks. See what drops in this map. Enter code {CODE} in {MAP} and check it yourself.', title:'LOOK AT THIS', cover:'V-BUCKS?', needs:[]}
     ],
     FREE_TOKEN: [
+      {hook:'Every secret way to get the Pirate Shop token 😳', bubble:true, montage:true, reveal:'PIRATE TOKEN!', voice:'Every secret to get the Pirate Shop token. Enter code {CODE} and jump into {MAP}. Level up with the XP, run through the whole map, find the machine… and press the button. Pirate token unlocked.', title:'ALL SECRETS TO GET THE TOKEN', cover:'ALL THE SECRETS', needs:['token_pirata_en_mapa','xp_en_mapa']},
       {hook:'PIRATE TOKEN!', voice:'This is how you get the Pirate Shop Token. Jump into {MAP}, level up with the XP and open the machine. Enter code {CODE} and get it too.', title:'PIRATE TOKEN', cover:'PIRATE TOKEN', needs:['token_pirata_en_mapa','xp_en_mapa']}
     ],
     PICKAXE_ITEM: [
@@ -126,8 +128,8 @@ window.PZ_PUB = {
 
 // Títulos y cierres traducidos para PT y FR (se basan en la versión EN)
 window.PZ_TITLE_TR = {
-  pt:{'NEW SKIN!':'SKIN NOVA!','PIRATE TOKEN':'TOKEN PIRATA','WHICH ONE?':'QUAL VOCÊ ESCOLHE?','HIS REACTION':'A REAÇÃO DELE','LOOK AT THIS':'OLHA ISSO','WANT IT?':'VOCÊ QUER?','A BUG?':'UM BUG?','NEW IN FORTNITE':'NOVIDADE NO FORTNITE','WHO WINS?':'QUAL GANHA?','SEE WHAT DROPS':'OLHA O QUE SAI','LOOK AT THIS SKIN':'OLHA ESSA SKIN','SEE WHAT YOU GET':'OLHA O QUE VOCÊ GANHA','WHAT DROPS HERE?':'O QUE SAI AQUI?','WHAT IS INSIDE?':'O QUE TEM DENTRO?','HOW HE GOT IT':'COMO ELE CONSEGUIU','FREE XP IN FORTNITE':'XP GRÁTIS NO FORTNITE','FREE PIRATE TOKEN':'TOKEN PIRATA GRÁTIS'},
-  fr:{'NEW SKIN!':'NOUVEAU SKIN !','PIRATE TOKEN':'JETON PIRATE','WHICH ONE?':'LEQUEL TU CHOISIS ?','HIS REACTION':'SA RÉACTION','LOOK AT THIS':'REGARDE ÇA','WANT IT?':'TU LE VEUX ?','A BUG?':'UN BUG ?','NEW IN FORTNITE':'NOUVEAU SUR FORTNITE','WHO WINS?':'QUI GAGNE ?','SEE WHAT DROPS':'REGARDE CE QUI TOMBE','LOOK AT THIS SKIN':'REGARDE CE SKIN','SEE WHAT YOU GET':'REGARDE CE QUE TU GAGNES','WHAT DROPS HERE?':"QU'EST-CE QUI TOMBE ?",'WHAT IS INSIDE?':"QU'Y A-T-IL DEDANS ?",'HOW HE GOT IT':'COMMENT IL L’A EU','FREE XP IN FORTNITE':'XP GRATUIT SUR FORTNITE','FREE PIRATE TOKEN':'JETON PIRATE GRATUIT'}
+  pt:{'NEW SKIN!':'SKIN NOVA!','PIRATE TOKEN':'TOKEN PIRATA','WHICH ONE?':'QUAL VOCÊ ESCOLHE?','HIS REACTION':'A REAÇÃO DELE','LOOK AT THIS':'OLHA ISSO','WANT IT?':'VOCÊ QUER?','A BUG?':'UM BUG?','NEW IN FORTNITE':'NOVIDADE NO FORTNITE','WHO WINS?':'QUAL GANHA?','SEE WHAT DROPS':'OLHA O QUE SAI','LOOK AT THIS SKIN':'OLHA ESSA SKIN','SEE WHAT YOU GET':'OLHA O QUE VOCÊ GANHA','WHAT DROPS HERE?':'O QUE SAI AQUI?','WHAT IS INSIDE?':'O QUE TEM DENTRO?','HOW HE GOT IT':'COMO ELE CONSEGUIU','ALL SECRETS TO GET THE TOKEN':'TODOS OS SEGREDOS DO TOKEN','FREE XP IN FORTNITE':'XP GRÁTIS NO FORTNITE','FREE PIRATE TOKEN':'TOKEN PIRATA GRÁTIS'},
+  fr:{'NEW SKIN!':'NOUVEAU SKIN !','PIRATE TOKEN':'JETON PIRATE','WHICH ONE?':'LEQUEL TU CHOISIS ?','HIS REACTION':'SA RÉACTION','LOOK AT THIS':'REGARDE ÇA','WANT IT?':'TU LE VEUX ?','A BUG?':'UN BUG ?','NEW IN FORTNITE':'NOUVEAU SUR FORTNITE','WHO WINS?':'QUI GAGNE ?','SEE WHAT DROPS':'REGARDE CE QUI TOMBE','LOOK AT THIS SKIN':'REGARDE CE SKIN','SEE WHAT YOU GET':'REGARDE CE QUE TU GAGNES','WHAT DROPS HERE?':"QU'EST-CE QUI TOMBE ?",'WHAT IS INSIDE?':"QU'Y A-T-IL DEDANS ?",'HOW HE GOT IT':'COMMENT IL L’A EU','ALL SECRETS TO GET THE TOKEN':'TOUS LES SECRETS DU JETON','FREE XP IN FORTNITE':'XP GRATUIT SUR FORTNITE','FREE PIRATE TOKEN':'JETON PIRATE GRATUIT'}
 };
 
 window.PZ_DEFAULT_FACTS = [

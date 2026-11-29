@@ -18,7 +18,7 @@ const cache = new Map(); // id -> {blob,url}
 function load(k, d){ try{ const v = localStorage.getItem(LS+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
 function toast(msg, ms=3500){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, ms); }
-const APP_VERSION='2.0';
+const APP_VERSION='2.1';
 function setStatus(){ const p=['v'+APP_VERSION]; p.push(S.el ? 'ElevenLabs ✓' : 'ElevenLabs ✗'); p.push(st.token ? 'Drive ✓' : 'Drive ✗'); $('status').textContent = p.join(' · '); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function today(){ return new Date().toISOString().slice(0,10); }
@@ -338,7 +338,7 @@ function makeScript(next){
   else if(st.autoPick){ const used = load('hist', []).filter(h=>h.cat===cat).slice(-4).map(h=>h.tpl); const off = Math.floor(Math.random()*ok.length);
     for(let k=0;k<ok.length;k++){ const c=(off+k)%ok.length; if(!used.includes(ok[c].hook+'|'+ok[c].title)){ st.tplIdx=c; break; } } }
   const t = ok[st.tplIdx % ok.length]; st.curTpl = t.hook+'|'+t.title;
-  $('hook').value = fill(t.hook); $('voiceText').value = fill(t.voice); $('screenTitle').value = fill(t.title); st.coverText = fill(t.cover); $('coverText').value = st.coverText; st.revealText = t.reveal ? fill(t.reveal) : ''; st.reveal2Text = t.reveal2 ? fill(t.reveal2).toUpperCase() : ''; st.midText = t.mid ? fill(t.mid) : ''; st.teaser = !!t.teaser; st.fixedTitle = !!t.fixed;
+  $('hook').value = fill(t.hook); $('voiceText').value = fill(t.voice); $('screenTitle').value = fill(t.title); st.coverText = fill(t.cover); $('coverText').value = st.coverText; st.revealText = t.reveal ? fill(t.reveal) : ''; st.reveal2Text = t.reveal2 ? fill(t.reveal2).toUpperCase() : ''; st.midText = t.mid ? fill(t.mid) : ''; st.teaser = !!t.teaser; st.fixedTitle = !!t.fixed; st.bubble = !!t.bubble; st.montage = !!t.montage;
   $('factsNote').textContent = t.needs.length ? 'Usa hechos comprobados: '+t.needs.join(', ') : 'Sin afirmaciones de recompensa.'; $('factsNote').className='hint ok';
   st.voice=null; st.words=[]; $('voicePlayer').hidden=true;
 }
@@ -388,6 +388,16 @@ function drawVideo(v, fx=0.45, full=false, z=1){
   if(z>1){ const nw=sw/z, nh=sh/z; sxx+= (sw-nw)/2; syy+=(sh-nh)/2; sw=nw; sh=nh; }
   cx.drawImage(v, sxx, syy, sw, sh, 0, PY, PW, PH);
 }
+function drawBubble(text){
+  // gancho en bocadillo blanco, como el texto de TikTok/Shorts del vídeo de referencia
+  const c = cxRef.c; c.save(); c.font = '600 58px Inter, "Segoe UI", Arial, sans-serif'; c.textBaseline='middle';
+  const words = text.split(/\s+/), lines=[]; let cur='';
+  words.forEach(w=>{ const tst = cur ? cur+' '+w : w; if(c.measureText(tst).width > 860 && cur){ lines.push(cur); cur=w; } else cur=tst; }); if(cur) lines.push(cur);
+  const lh=70, bw = Math.max(...lines.map(l=>c.measureText(l).width))+70, bh = lines.length*lh+44, bx=540-bw/2, by=300;
+  c.fillStyle='#fff'; c.shadowColor='rgba(0,0,0,.35)'; c.shadowBlur=18; c.beginPath(); c.roundRect(bx, by, bw, bh, 22); c.fill(); c.shadowBlur=0;
+  c.fillStyle='#111'; c.textAlign='left'; lines.forEach((l,k)=>c.fillText(l, bx+35, by+22+lh/2+k*lh));
+  c.restore();
+}
 function drawBanner(title, accent){
   const c = cxRef.c; c.save();
   c.fillStyle='rgba(8,10,28,.78)'; c.beginPath(); c.roundRect(24, 22, 1032, 214, 30); c.fill();
@@ -422,17 +432,20 @@ function drawCaption(groups, t, accent){
 function plan(total, menuItem, mapItems){
   const segs=[]; const b = st.basket; const closing = 2.2;
   let t = 0;
-  const pre = b.length>1 ? b.slice(0,-1) : b.slice();           // gancho + desarrollo
-  const last = b.length>1 ? b[b.length-1] : null;               // revelación
-  const per = st.fmt ? Math.min(3.2, Math.max(1.2, st.fmt.cut)) : 2.2; const preDur = Math.min(10, Math.max(3, pre.length*per));
+  // montaje: gancho = clip del token en nuestro mapa más largo; revelación = animación «You found» en el mapa
+  const mHook = st.montage ? (b.find(x=>/mapa_gold|mapa_pirate|maquinas/.test(x.item.name)) || b[0]) : null;
+  const mRev = st.montage ? (b.find(x=>/animacion_you_found_en_mapa|you_found/.test(x.item.name) && x!==mHook) || null) : null;
+  const pre = st.montage ? [mHook] : (b.length>1 ? b.slice(0,-1) : b.slice());           // gancho + desarrollo
+  const last = st.montage ? (mRev || (b.length>1 ? b[b.length-1] : null)) : (b.length>1 ? b[b.length-1] : null);               // revelación
+  const per = st.montage ? 3.0 : st.fmt ? Math.min(3.2, Math.max(1.2, st.fmt.cut)) : 2.2; const preDur = Math.min(10, Math.max(3, pre.length*per));
   if(st.teaser && last){ segs.push({item:last.item, start:last.start+0.6, dur:1.6, frame:last.frame, reveal:true}); t+=1.6; }   // variante: enseña primero la recompensa
   pre.forEach(x=>{ const d = preDur/pre.length; segs.push({item:x.item, start:x.start, dur:d, frame:x.frame}); t+=d; });
   const cuts = S.menuCuts.split(',').map(s=>s.trim().split(':').map(Number)).filter(a=>a.length===2 && !isNaN(a[0]) && !isNaN(a[1]));
   if(menuItem && cuts.length){ cuts.forEach(([s,d])=>{ segs.push({item:menuItem, start:s, dur:d, menu:true}); t+=d; }); }
   const revDur = last ? 2.0 : 0;
   let left = total - t - revDur - closing;
-  if(mapItems.length && left>0.5){ const n = Math.max(1, Math.min(mapItems.length, Math.round(left/(st.fmt? Math.max(1.2, st.fmt.cut) : 2.5)))); const seed = Math.floor(Math.random()*1000);
-    for(let i=0;i<n;i++){ const it = mapItems[(seed+i)%mapItems.length]; segs.push({item:it, start:2+((seed*7+i*13)%8), dur:left/n, map:true}); } t+=left; left=0; }
+  if(mapItems.length && left>0.5){ const n = st.montage ? Math.max(2, Math.round(left/0.8)) : Math.max(1, Math.min(mapItems.length, Math.round(left/(st.fmt? Math.max(1.2, st.fmt.cut) : 2.5)))); const seed = Math.floor(Math.random()*1000);
+    for(let i=0;i<n;i++){ const it = mapItems[(seed+i)%mapItems.length]; segs.push({item:it, start: st.montage ? +(1+Math.random()*14).toFixed(1) : 2+((seed*7+i*13)%8), dur:left/n, map:true}); } t+=left; left=0; }
   if(last){ segs.push({item:last.item, start:last.start, dur:revDur+Math.max(0,left), frame:last.frame, reveal:true}); t+=revDur+Math.max(0,left); }
   const endItem = menuItem && cuts.length ? {item:menuItem, start:cuts[cuts.length-1][0], dur:closing, closing:true} : (segs.length ? Object.assign({}, segs[segs.length-1], {dur:closing, closing:true}) : null);
   if(endItem) segs.push(endItem);
@@ -561,6 +574,8 @@ async function renderOnce(mode){
   // vídeos
   const vids = new Map();
   for(const s of segs){ if(!vids.has(s.item.id)){ prog.textContent='Descargando '+s.item.name+'…'; vids.set(s.item.id, await loadVideo((await dBlob(s.item)).url)); } }
+  // si un trozo pide más tiempo del que queda en el clip, empieza antes; si el clip es más corto que el trozo, se repite en bucle (nunca imagen congelada)
+  for(const s of segs){ const v = vids.get(s.item.id); v.loop = true; const d = v.duration; if(isFinite(d) && d>0 && s.start + s.dur > d) s.start = Math.max(0, d - s.dur - 0.05); }
   // grabación: preferimos WebCodecs + MP4 (H.264/AAC, se abre en Windows y en cualquier móvil);
   // si el navegador no puede, usamos MediaRecorder como antes.
   function scheduleAudio(ac, out, t0){
@@ -603,7 +618,7 @@ async function renderOnce(mode){
     const vf = new VideoFrame(cv, {timestamp: Math.round(fi*1e6/FPS), duration: Math.round(1e6/FPS)}); venc.encode(vf, {keyFrame: nFrames%60===0}); vf.close(); nFrames++; };
   // bucle de dibujo en tiempo real
   const groups = captionGroups(words), accent = cat.accent;
-  const hook = $('hook').value.trim().toUpperCase(), title = $('screenTitle').value.trim().toUpperCase();
+  const hookRaw = $('hook').value.trim(), hook = hookRaw.toUpperCase(), title = $('screenTitle').value.trim().toUpperCase();
   let idx=-1, segStart=0, flash=0; const starts=[]; { let a=0; segs.forEach(s=>{ starts.push(a); a+=s.dur; }); }
   await new Promise(resolve => {
     const frame = async () => {
@@ -626,7 +641,8 @@ async function renderOnce(mode){
         if(seg.reveal && st.revealText && revCat){ const k=Math.min(1,(t-segStart)/0.3); txt(st.revealText, 540, 400, Math.round(120*(0.6+0.4*k)), accent, {maxW:1020, rot:-0.04}); if(st.reveal2Text && isMach){ const k2=Math.max(0,Math.min(1,(t-segStart-0.25)/0.3)); if(k2>0) txt(st.reveal2Text, 540, 540, Math.round(104*(0.6+0.4*k2)), '#ffffff', {maxW:1000, rot:-0.04}); } }
         else if(seg.menu && isMach && t >= 2.1){ txt('CÓDIGO', 540, 330, 96, '#ffffff', {rot:-0.03}); txt(S.code, 540, 450, 112, '#ffd400', {maxW:1020, rot:-0.03}); }
         else if(seg.map && st.midText && revCat){ txt(st.midText, 540, 400, 104, '#ffffff', {maxW:1000, rot:-0.03}); }
-        if(t < 2.1 && !st.fixedTitle){ const k=Math.min(1,t/0.25), sz=Math.round(110*(0.8+0.2*k)); const hw=hook.split(/\s+/);
+        if(st.bubble && t < 3){ drawBubble(hookRaw); }
+        else if(t < 2.1 && !st.fixedTitle){ const k=Math.min(1,t/0.25), sz=Math.round(110*(0.8+0.2*k)); const hw=hook.split(/\s+/);
           if(hook.length>16 && hw.length>2){ const h=Math.ceil(hw.length/2); txt(hw.slice(0,h).join(' '), 540, 330, sz, '#ffffff', {maxW:1000, rot:-0.03}); txt(hw.slice(h).join(' '), 540, 450, sz, accent, {maxW:1000, rot:-0.03}); }
           else txt(hook, 540, 380, sz, '#ffffff', {maxW:1000, rot:-0.03}); }
         else drawBanner(title, accent);
