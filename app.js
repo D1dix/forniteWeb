@@ -18,7 +18,7 @@ const cache = new Map(); // id -> {blob,url}
 function load(k, d){ try{ const v = localStorage.getItem(LS+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
 function toast(msg, ms=3500){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, ms); }
-const APP_VERSION='2.4';
+const APP_VERSION='2.5';
 function setStatus(){ const p=['v'+APP_VERSION]; p.push(S.el ? 'ElevenLabs ✓' : 'ElevenLabs ✗'); p.push(st.token ? 'Drive ✓' : 'Drive ✗'); $('status').textContent = p.join(' · '); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function today(){ return new Date().toISOString().slice(0,10); }
@@ -65,7 +65,7 @@ async function kvSet(k,v){ try{ const db=await idb(); db.transaction('kv','readw
 async function sha(s){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
 
 async function ttsWithTimestamps(text, voiceId){
-  const settings = {stability:0.38, similarity_boost:0.8, style:0.55, use_speaker_boost:true, speed:1.08};
+  const settings = {stability:0.45, similarity_boost:0.8, style:0.45, use_speaker_boost:true, speed:1.04};   // algo más clara y natural
   const key = 'tts_'+await sha(JSON.stringify([text,voiceId,'eleven_multilingual_v2',settings]));
   let j = await kvGet(key);
   if(!j){
@@ -353,6 +353,11 @@ $('btnSugerir').onclick = () => {
   $('skin').value = pick; $('libSearch').value = pick.split('_')[0]; renderLib(); toast('Sugerida: '+pick+'. Mira la Biblioteca para añadir sus clips.');
 };
 function fill(t){ const skin = ($('skin').value||'').replace(/_/g,' ').trim() || 'esta skin'; return t.replace(/\{SKIN\}/g, skin).replace(/\{CODE\}/g, S.code).replace(/\{MAP\}/g, S.map); }
+// La voz no lee el código (son 12 cifras y tarda ~4 s): lo dice «en pantalla», que es donde está siempre
+function voiceNoCode(v){
+  return v.replace(/\bCódigo \{CODE\}/g, 'Código en pantalla').replace(/\bcódigo \{CODE\}/g, 'código de la pantalla').replace(/\b([Cc])ode \{CODE\}/g, (m,c)=> (c==='C'?'The code':'the code')+' on screen')
+          .replace(/\{CODE\}/g, 'el código de la pantalla').replace(/Enter the code on screen/g,'Enter the code on screen').replace(/enter the code on screen/g,'enter the code on screen');
+}
 function makeScript(next){
   const lang=$('lang').value, cat=$('cat').value;
   const all = (window.PZ_TEMPLATES[lang]||{})[cat]||[];
@@ -362,7 +367,7 @@ function makeScript(next){
   else if(st.autoPick){ const used = load('hist', []).filter(h=>h.cat===cat).slice(-4).map(h=>h.tpl); const off = Math.floor(Math.random()*ok.length);
     for(let k=0;k<ok.length;k++){ const c=(off+k)%ok.length; if(!used.includes(ok[c].hook+'|'+ok[c].title)){ st.tplIdx=c; break; } } }
   const t = ok[st.tplIdx % ok.length]; st.curTpl = t.hook+'|'+t.title;
-  $('hook').value = fill(t.hook); $('voiceText').value = fill(t.voice); $('screenTitle').value = fill(t.title); st.coverText = fill(t.cover); $('coverText').value = st.coverText; st.revealText = t.reveal ? fill(t.reveal) : ''; st.reveal2Text = t.reveal2 ? fill(t.reveal2).toUpperCase() : ''; st.midText = t.mid ? fill(t.mid) : ''; st.teaser = !!t.teaser; st.fixedTitle = !!t.fixed; st.bubble = !!t.bubble; st.montage = !!t.montage;
+  $('hook').value = fill(t.hook); $('voiceText').value = fill(voiceNoCode(t.voice)); $('screenTitle').value = fill(t.title); st.coverText = fill(t.cover); $('coverText').value = st.coverText; st.revealText = t.reveal ? fill(t.reveal) : ''; st.reveal2Text = t.reveal2 ? fill(t.reveal2).toUpperCase() : ''; st.midText = t.mid ? fill(t.mid) : ''; st.teaser = !!t.teaser; st.fixedTitle = !!t.fixed; st.bubble = !!t.bubble; st.montage = !!t.montage;
   $('factsNote').textContent = t.needs.length ? 'Usa hechos comprobados: '+t.needs.join(', ') : 'Sin afirmaciones de recompensa.'; $('factsNote').className='hint ok';
   st.voice=null; st.words=[]; $('voicePlayer').hidden=true;
 }
@@ -480,7 +485,8 @@ function plan(total, menuItem, mapItems){
   if(menuItem && cuts.length){ cuts.forEach(([s,d])=>{ segs.push({item:menuItem, start:s, dur:d, menu:true}); t+=d; }); }
   const revDur = last ? 2.0 : 0;
   let left = total - t - revDur - closing;
-  if(mapItems.length && left>0.5){ const it = pickMapClip(mapItems); segs.push({item:it, start:999, dur:left, map:true}); t+=left; left=0; }   // un solo clip, terminando en su mejor momento
+  if(mapItems.length && left>0.5){ const it = pickMapClip(mapItems); const md = last ? Math.min(left, 4.5) : left;   // el mapa, como mucho 4,5 s; lo que sobre va a la revelación
+    segs.push({item:it, start:999, dur:md, map:true}); t+=md; left-=md; }   // un solo clip, terminando en su mejor momento
   if(last){ segs.push({item:last.item, start:last.start, dur:revDur+Math.max(0,left), frame:last.frame, reveal:true}); t+=revDur+Math.max(0,left); }
   const endItem = menuItem && cuts.length ? {item:menuItem, start:cuts[cuts.length-1][0], dur:closing, closing:true} : (segs.length ? Object.assign({}, segs[segs.length-1], {dur:closing, closing:true}) : null);
   if(endItem) segs.push(endItem);
@@ -607,10 +613,15 @@ async function renderOnce(mode){
       if(segs.some(x=>x.reveal)) dingBuf = await decode(ctx, await elAudio('/v1/sound-generation', {text:'bright magical reward chime tada, video game item unlocked', duration_seconds:1.2, prompt_influence:0.6}, 'sfx|ding1')); }
   }catch(e){ toast('Audio extra no disponible: '+e.message, 6000); }
   // vídeos
-  const vids = new Map();
-  for(const s of segs){ if(!vids.has(s.item.id)){ prog.textContent='Descargando '+s.item.name+'…'; vids.set(s.item.id, await loadMedia(s.item)); } }
-  // si un trozo pide más tiempo del que queda en el clip, empieza antes; si el clip es más corto que el trozo, se repite en bucle (nunca imagen congelada)
-  for(const s of segs){ const v = vids.get(s.item.id); v.loop = true; const d = v.duration; if(isFinite(d) && d>0 && s.start + s.dur > d) s.start = Math.max(0, d - s.dur - 0.05); }
+  // Un reproductor por trozo, ya colocado en su segundo de inicio antes de grabar: los cortes son instantáneos (sin tirones al buscar)
+  const segV = [];
+  for(const [k,s] of segs.entries()){
+    prog.textContent='Preparando clip '+(k+1)+'/'+segs.length+'…';
+    const v = await loadMedia(s.item); v.loop = true;
+    const d = v.duration; if(isFinite(d) && d>0 && s.start + s.dur > d) s.start = Math.max(0, d - s.dur - 0.05);   // nunca imagen congelada
+    try{ await seek(v, s.start); }catch(e){} segV.push(v);
+  }
+  const vids = { get: () => null, forEach: f => segV.forEach(f) };
   // grabación: preferimos WebCodecs + MP4 (H.264/AAC, se abre en Windows y en cualquier móvil);
   // si el navegador no puede, usamos MediaRecorder como antes.
   function scheduleAudio(ac, out, t0){
@@ -633,7 +644,7 @@ async function renderOnce(mode){
     venc = new VideoEncoder({ output:(c,m)=>{ vCount++; muxer.addVideoChunk(c,m); }, error:e=>encErr=e });
     venc.configure(enc.vcfg);
     mixPromise = (async()=>{ const oc = new OfflineAudioContext(2, Math.ceil(SR*total), SR); scheduleAudio(oc, oc.destination, 0); return await oc.startRendering(); })();
-    const p0 = performance.now()+50; t0 = 0; now = () => (performance.now()-p0)/1000;
+    t0 = 0; now = null;   // reloj virtual (ver más abajo)
     await new Promise(r=>setTimeout(r,50));
   } else {
     const dest = ctx.createMediaStreamDestination();
@@ -652,18 +663,21 @@ async function renderOnce(mode){
   const pushFrame = t => { if(!venc) return; const fi = Math.round(t*FPS); if(fi<=lastFi || venc.encodeQueueSize>8) return; lastFi=fi;
     const vf = new VideoFrame(cv, {timestamp: Math.round(fi*1e6/FPS), duration: Math.round(1e6/FPS)}); venc.encode(vf, {keyFrame: nFrames%60===0}); vf.close(); nFrames++; };
   // bucle de dibujo en tiempo real
+  const RATE = enc ? 0.5 : 1; let vt = 0, lastP = 0;
+  const clock = () => { if(!enc) return now(); const p = performance.now(); if(!lastP){ lastP = p; return vt; }
+    let dt = (p-lastP)/1000*RATE; lastP = p; const cv0 = idx>=0 ? segV[idx] : null; if(cv0 && !cv0.isStill && cv0.readyState < 3) dt = 0; vt += Math.min(dt, 0.05); return vt; };
   const groups = captionGroups(words), accent = cat.accent;
   const hookRaw = $('hook').value.trim(), hook = hookRaw.toUpperCase(), title = $('screenTitle').value.trim().toUpperCase();
   let idx=-1, segStart=0, flash=0; const starts=[]; { let a=0; segs.forEach(s=>{ starts.push(a); a+=s.dur; }); }
   await new Promise(resolve => {
     const frame = async () => {
-      const t = now();
+      const t = clock();
       if(t >= total){ resolve(); return; }
       let i = starts.findIndex((s,k)=> t>=s && (k===segs.length-1 || t<starts[k+1]));
       if(i<0) i=0;
-      if(i!==idx){ const v=vids.get(segs[i].item.id); if(idx>=0){ const pv=vids.get(segs[idx].item.id); if(pv!==v) pv.pause(); }
-        idx=i; segStart=starts[i]; try{ await seek(v, segs[i].start); v.play().catch(()=>{}); }catch(e){} if(isMach ? (segs[i].reveal && segs[i-1] && segs[i-1].machine) : (i>0 && i%2===1 && !segs[i].menu)) flash=1; }
-      const v = vids.get(segs[idx].item.id);
+      if(i!==idx){ const v=segV[i]; if(idx>=0 && segV[idx]!==v) segV[idx].pause();
+        idx=i; segStart=starts[i]; try{ v.playbackRate = RATE; v.play().catch(()=>{}); }catch(e){} if(isMach ? (segs[i].reveal && segs[i-1] && segs[i-1].machine) : (i>0 && i%2===1 && !segs[i].menu)) flash=1; }
+      const v = segV[idx];
       cx.fillStyle='#000'; cx.fillRect(0,0,W,H);
       const seg = segs[idx];
       const u = t-segStart, zoomOn = !seg.menu && !seg.closing && idx%3!==2;
