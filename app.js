@@ -18,7 +18,7 @@ const cache = new Map(); // id -> {blob,url}
 function load(k, d){ try{ const v = localStorage.getItem(LS+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
 function toast(msg, ms=3500){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, ms); }
-const APP_VERSION='2.7';
+const APP_VERSION='2.8';
 function setStatus(){ const p=['v'+APP_VERSION]; p.push(S.el ? 'ElevenLabs ✓' : 'ElevenLabs ✗'); p.push(st.token ? 'Drive ✓' : 'Drive ✗'); $('status').textContent = p.join(' · '); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function today(){ return new Date().toISOString().slice(0,10); }
@@ -369,7 +369,7 @@ function makeScript(next){
   else if(st.autoPick){ const used = load('hist', []).filter(h=>h.cat===cat).slice(-4).map(h=>h.tpl); const off = Math.floor(Math.random()*ok.length);
     for(let k=0;k<ok.length;k++){ const c=(off+k)%ok.length; if(!used.includes(ok[c].hook+'|'+ok[c].title)){ st.tplIdx=c; break; } } }
   const t = ok[st.tplIdx % ok.length]; st.curTpl = t.hook+'|'+t.title;
-  $('hook').value = fill(t.hook); $('voiceText').value = fill(voiceNoCode(t.voice)) + ({es:' ¡Y suscríbete para más!', en:' And subscribe for more!', pt:' E se inscreva para mais!', fr:' Et abonne-toi pour plus !'}[lang]||''); $('screenTitle').value = fill(t.title); st.coverText = fill(t.cover); $('coverText').value = st.coverText; st.revealText = t.reveal ? fill(t.reveal) : ''; st.reveal2Text = t.reveal2 ? fill(t.reveal2).toUpperCase() : ''; st.midText = t.mid ? fill(t.mid) : ''; st.teaser = !!t.teaser; st.fixedTitle = !!t.fixed; st.bubble = !!t.bubble; st.montage = !!t.montage;
+  $('hook').value = fill(t.hook); $('voiceText').value = fill(voiceNoCode(t.voice)) + ({es:' ¡Suscríbete y sígueme en Fortnite!', en:' Subscribe and follow me in Fortnite!', pt:' Se inscreva e me siga no Fortnite!', fr:' Abonne-toi et suis-moi sur Fortnite !'}[lang]||''); $('screenTitle').value = fill(t.title); st.coverText = fill(t.cover); $('coverText').value = st.coverText; st.revealText = t.reveal ? fill(t.reveal) : ''; st.reveal2Text = t.reveal2 ? fill(t.reveal2).toUpperCase() : ''; st.midText = t.mid ? fill(t.mid) : ''; st.teaser = !!t.teaser; st.fixedTitle = !!t.fixed; st.bubble = !!t.bubble; st.montage = !!t.montage;
   $('factsNote').textContent = t.needs.length ? 'Usa hechos comprobados: '+t.needs.join(', ') : 'Sin afirmaciones de recompensa.'; $('factsNote').className='hint ok';
   st.voice=null; st.words=[]; $('voicePlayer').hidden=true;
 }
@@ -423,12 +423,19 @@ function drawVideo(v, fx=0.45, full=false, z=1){
 }
 // Botón rojo «SUSCRÍBETE» con pulso en el cierre
 const SUB_TXT = {es:'¡SUSCRÍBETE PARA MÁS!', en:'SUBSCRIBE FOR MORE!', pt:'INSCREVA-SE PARA MAIS!', fr:'ABONNE-TOI POUR PLUS !'};
+const FOLLOW_TXT = {es:'SÍGUEME EN FORTNITE: PREMIAZO', en:'FOLLOW ME IN FORTNITE: PREMIAZO', pt:'ME SIGA NO FORTNITE: PREMIAZO', fr:'SUIS-MOI SUR FORTNITE : PREMIAZO'};
 function drawSub(u){
   const c = cxRef.c, k = Math.min(1, Math.max(0, (u-0.25)/0.3)); if(!k) return;
   const s = (0.6+0.4*k) * (1+0.04*Math.sin(u*9)), w = 900*s, h = 150*s, x = 540-w/2, y = 1260-h/2;
   c.save(); c.globalAlpha = k; c.fillStyle='rgba(0,0,0,.45)'; c.beginPath(); c.roundRect(x+8, y+12, w, h, h/2); c.fill();
   c.fillStyle='#ff1f1f'; c.beginPath(); c.roundRect(x, y, w, h, h/2); c.fill(); c.lineWidth=8; c.strokeStyle='#ffffff'; c.stroke(); c.restore();
   if(k>0.5) txt(SUB_TXT[$('lang').value]||SUB_TXT.es, 540, 1262, Math.round(64*s), '#ffffff', {maxW:w-60});
+  // segundo botón: seguir al creador dentro de Fortnite (estilo Fortnite: azul con borde amarillo)
+  const k2 = Math.min(1, Math.max(0, (u-0.55)/0.3)); if(!k2) return;
+  const s2 = 0.6+0.4*k2, w2 = 960*s2, h2 = 120*s2, x2 = 540-w2/2, y2 = 1440-h2/2;
+  c.save(); c.globalAlpha = k2; c.fillStyle='rgba(0,0,0,.45)'; c.beginPath(); c.roundRect(x2+8, y2+10, w2, h2, 24); c.fill();
+  c.fillStyle='#1b5fff'; c.beginPath(); c.roundRect(x2, y2, w2, h2, 24); c.fill(); c.lineWidth=8; c.strokeStyle='#ffd400'; c.stroke(); c.restore();
+  if(k2>0.5) txt(FOLLOW_TXT[$('lang').value]||FOLLOW_TXT.es, 540, 1442, Math.round(54*s2), '#ffffff', {maxW:w2-60});
 }
 function drawBubble(text){
   // gancho en bocadillo blanco, como el texto de TikTok/Shorts del vídeo de referencia
