@@ -18,7 +18,7 @@ const cache = new Map(); // id -> {blob,url}
 function load(k, d){ try{ const v = localStorage.getItem(LS+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
 function toast(msg, ms=3500){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, ms); }
-const APP_VERSION='2.6';
+const APP_VERSION='2.7';
 function setStatus(){ const p=['v'+APP_VERSION]; p.push(S.el ? 'ElevenLabs ✓' : 'ElevenLabs ✗'); p.push(st.token ? 'Drive ✓' : 'Drive ✗'); $('status').textContent = p.join(' · '); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function today(){ return new Date().toISOString().slice(0,10); }
@@ -227,7 +227,7 @@ const shuffle = a => { const rc = recentClips(), ns = newSince(); return a.map(x
 function skinClips(skin, nIntro=2, nGame=2, nReveal=1){
   const base = skin.split('_')[0];
   // los picos/objetos van aparte (formato Pico): aquí solo la skin
-  const mine = vids().filter(x => !/^(REACCION|EJEMPLO|REF|MAPA)__/.test(x.name) && !/__pico/i.test(x.name) && (skinOf(x.name)===skin || skinOf(x.name).startsWith(base+'_Y_')));
+  const mine = vids().filter(x => !/^(REACCION|EJEMPLO|REF|MAPA)__/.test(x.name) && !/__pico|objetos/i.test(x.name) && (skinOf(x.name)===skin || skinOf(x.name).startsWith(base+'_Y_'))).filter((x,i,arr)=>arr.findIndex(y=>y.name===x.name)===i);
   const pick = (re, n, not=[]) => shuffle(mine.filter(x=>re.test(x.folder+'/'+x.name) && !not.includes(x))).slice(0,n);
   const game = pick(/Gameplay_con_la_skin|__(gameplay|victoria|lobby)/i, nGame);
   let intro = pick(/__(estilo|pose|fantasma|gesto|girando|inicio|cuerpo)/i, nIntro, game);
@@ -268,7 +268,7 @@ function clipsFor(cat, skin){
   if(cat==='FORTNITE_NEWS'){
     // noticia/tweet (vídeo o imagen de 01_TOKEN/Tweets_y_noticias) → «¡YA EN MI ISLA!» → buscador → isla → token en el mapa
     // fuera los que parecen tweets inventados (p. ej. un «Epic Games» falso): nombre con «eliminado», «tweet_token» o «_FALSO»
-    const news = media().filter(x=>/01_TOKEN\/Tweets_y_noticias/.test(x.folder));
+    const news = media().filter(x=>/01_TOKEN\/Tweets_y_noticias/.test(x.folder) && !/eliminado|tweet_token|_FALSO/i.test(x.name));
     const vid = shuffle(news.filter(x=>isVideo(x.name)))[0], img = shuffle(news.filter(x=>isImage(x.name)))[0];
     const tk = vids().filter(x=>/01_TOKEN\/Clips_del_juego/.test(x.folder));
     const rev = tk.find(x=>/animacion_you_found_en_mapa/.test(x.name)) || shuffle(tk.filter(x=>/you_found|mapa_/.test(x.name)))[0];
@@ -345,7 +345,7 @@ $('btnAutoClips').onclick = () => {
 const CATS = window.PZ_CATS;
 $('cat').innerHTML = Object.entries(CATS).map(([k,v])=>'<option value="'+k+'">'+esc(v.label)+'</option>').join('');
 const hist = load('hist', []);
-function checkCat(){ const used = hist.filter(h=>h.date===today() && h.lang===$('lang').value).map(h=>h.cat); $('catWarn').textContent = used.includes($('cat').value) ? '⚠️ Ya hiciste hoy un Short de esta categoría en este idioma.' : (used.length? 'Hoy ya: '+used.map(c=>CATS[c].label).join(', '):''); }
+function checkCat(){ const used = hist.filter(h=>h.date===today() && h.lang===$('lang').value).map(h=>h.cat); $('catWarn').textContent = used.includes($('cat').value) ? '⚠️ Ya hiciste hoy un Short de esta categoría en este idioma.' : (used.length? 'Hoy ya: '+used.map(c=>(CATS[c]||{label:c}).label).join(', '):''); }
 $('cat').onchange = checkCat; $('lang').onchange = checkCat; checkCat();
 $('btnSugerir').onclick = () => {
   const usedToday = hist.filter(h=>h.date===today()).map(h=>h.skin);
@@ -369,7 +369,7 @@ function makeScript(next){
   else if(st.autoPick){ const used = load('hist', []).filter(h=>h.cat===cat).slice(-4).map(h=>h.tpl); const off = Math.floor(Math.random()*ok.length);
     for(let k=0;k<ok.length;k++){ const c=(off+k)%ok.length; if(!used.includes(ok[c].hook+'|'+ok[c].title)){ st.tplIdx=c; break; } } }
   const t = ok[st.tplIdx % ok.length]; st.curTpl = t.hook+'|'+t.title;
-  $('hook').value = fill(t.hook); $('voiceText').value = fill(voiceNoCode(t.voice)); $('screenTitle').value = fill(t.title); st.coverText = fill(t.cover); $('coverText').value = st.coverText; st.revealText = t.reveal ? fill(t.reveal) : ''; st.reveal2Text = t.reveal2 ? fill(t.reveal2).toUpperCase() : ''; st.midText = t.mid ? fill(t.mid) : ''; st.teaser = !!t.teaser; st.fixedTitle = !!t.fixed; st.bubble = !!t.bubble; st.montage = !!t.montage;
+  $('hook').value = fill(t.hook); $('voiceText').value = fill(voiceNoCode(t.voice)) + ({es:' ¡Y suscríbete para más!', en:' And subscribe for more!', pt:' E se inscreva para mais!', fr:' Et abonne-toi pour plus !'}[lang]||''); $('screenTitle').value = fill(t.title); st.coverText = fill(t.cover); $('coverText').value = st.coverText; st.revealText = t.reveal ? fill(t.reveal) : ''; st.reveal2Text = t.reveal2 ? fill(t.reveal2).toUpperCase() : ''; st.midText = t.mid ? fill(t.mid) : ''; st.teaser = !!t.teaser; st.fixedTitle = !!t.fixed; st.bubble = !!t.bubble; st.montage = !!t.montage;
   $('factsNote').textContent = t.needs.length ? 'Usa hechos comprobados: '+t.needs.join(', ') : 'Sin afirmaciones de recompensa.'; $('factsNote').className='hint ok';
   st.voice=null; st.words=[]; $('voicePlayer').hidden=true;
 }
@@ -420,6 +420,15 @@ function drawVideo(v, fx=0.45, full=false, z=1){
   else { sw=vw; sh=vw/ar; sxx=0; syy=(vh-sh)/2; }
   if(z>1){ const nw=sw/z, nh=sh/z; sxx+= (sw-nw)/2; syy+=(sh-nh)/2; sw=nw; sh=nh; }
   cx.drawImage(v, sxx, syy, sw, sh, 0, PY, PW, PH);
+}
+// Botón rojo «SUSCRÍBETE» con pulso en el cierre
+const SUB_TXT = {es:'¡SUSCRÍBETE PARA MÁS!', en:'SUBSCRIBE FOR MORE!', pt:'INSCREVA-SE PARA MAIS!', fr:'ABONNE-TOI POUR PLUS !'};
+function drawSub(u){
+  const c = cxRef.c, k = Math.min(1, Math.max(0, (u-0.25)/0.3)); if(!k) return;
+  const s = (0.6+0.4*k) * (1+0.04*Math.sin(u*9)), w = 900*s, h = 150*s, x = 540-w/2, y = 1260-h/2;
+  c.save(); c.globalAlpha = k; c.fillStyle='rgba(0,0,0,.45)'; c.beginPath(); c.roundRect(x+8, y+12, w, h, h/2); c.fill();
+  c.fillStyle='#ff1f1f'; c.beginPath(); c.roundRect(x, y, w, h, h/2); c.fill(); c.lineWidth=8; c.strokeStyle='#ffffff'; c.stroke(); c.restore();
+  if(k>0.5) txt(SUB_TXT[$('lang').value]||SUB_TXT.es, 540, 1262, Math.round(64*s), '#ffffff', {maxW:w-60});
 }
 function drawBubble(text){
   // gancho en bocadillo blanco, como el texto de TikTok/Shorts del vídeo de referencia
@@ -472,8 +481,15 @@ function pickMapClip(mapItems){
   const pool = (fresh.length ? fresh : cands).slice(0, 3);
   return pool[Math.floor(Math.random()*pool.length)];
 }
+// Menú del código en UN trozo seguido (antes eran 3 microcortes y parecía que iba a saltos)
+function menuSpan(){
+  const c = S.menuCuts.split(',').map(s=>s.trim().split(':').map(Number)).filter(a=>a.length===2 && !isNaN(a[0]) && !isNaN(a[1]));
+  if(!c.length) return [];
+  const a = Math.min(...c.map(x=>x[0])), b = Math.max(...c.map(x=>x[0]+x[1]));
+  const d = Math.min(1.9, b-a); return [[Math.max(a, b-d), d]];   // resultado de la búsqueda → página de la isla (sin la pantalla vacía)
+}
 function plan(total, menuItem, mapItems){
-  const segs=[]; const b = st.basket; const closing = 2.2;
+  const segs=[]; const b = st.basket; const closing = 2.6;
   let t = 0;
   // montaje: gancho = clip del token en nuestro mapa más largo; revelación = animación «You found» en el mapa
   const mHook = st.montage ? (b.find(x=>/NOTICIA__|mapa_gold|mapa_pirate|maquinas/.test(x.item.name)) || b[0]) : null;
@@ -483,11 +499,11 @@ function plan(total, menuItem, mapItems){
   const per = st.islandLast ? 2.6 : st.montage ? 3.0 : st.fmt ? Math.min(3.2, Math.max(1.2, st.fmt.cut)) : 2.2; const preDur = Math.min(st.islandLast ? 11 : 10, Math.max(3, pre.length*per));
   if(st.teaser && last){ segs.push({item:last.item, start:last.start+0.6, dur:1.6, frame:last.frame, reveal:true}); t+=1.6; }   // variante: enseña primero la recompensa
   pre.forEach(x=>{ const d = preDur/pre.length; segs.push({item:x.item, start:x.start, dur:d, frame:x.frame}); t+=d; });
-  const cuts = S.menuCuts.split(',').map(s=>s.trim().split(':').map(Number)).filter(a=>a.length===2 && !isNaN(a[0]) && !isNaN(a[1]));
+  const cuts = menuSpan();
   if(menuItem && cuts.length){ cuts.forEach(([s,d])=>{ segs.push({item:menuItem, start:s, dur:d, menu:true}); t+=d; }); }
   const revDur = last ? 2.0 : 0;
   let left = total - t - revDur - closing;
-  if(mapItems.length && left>0.5){ const it = pickMapClip(mapItems); const md = last ? Math.min(left, 4.5) : left;   // el mapa, como mucho 4,5 s; lo que sobre va a la revelación
+  if(mapItems.length && left>0.5){ const it = pickMapClip(mapItems); const md = last ? Math.min(left, Math.max(4.5, left-1.2)) : left;   // el mapa, como mucho 4,5 s; lo que sobre va a la revelación
     segs.push({item:it, start:999, dur:md, map:true}); t+=md; left-=md; }   // un solo clip, terminando en su mejor momento
   if(last){ segs.push({item:last.item, start:last.start, dur:revDur+Math.max(0,left), frame:last.frame, reveal:true}); t+=revDur+Math.max(0,left); }
   const endItem = menuItem && cuts.length ? {item:menuItem, start:cuts[cuts.length-1][0], dur:closing, closing:true} : (segs.length ? Object.assign({}, segs[segs.length-1], {dur:closing, closing:true}) : null);
@@ -498,9 +514,9 @@ function plan(total, menuItem, mapItems){
 // buscar el código en el menú → gameplay del mapa → AL FINAL: máquina/caja fuerte con la X → sale la skin → cierre con código
 const MACH_T = 2.0, SKIN_T = [2.6, 1.6];
 function planMachine(total, menuItem, mapItems){
-  const segs=[]; const b = st.basket; const closing = 2.2; let t = 0;
+  const segs=[]; const b = st.basket; const closing = 2.6; let t = 0;
   const [mach, ...skins] = b;
-  const cuts = S.menuCuts.split(',').map(s=>s.trim().split(':').map(Number)).filter(a=>a.length===2 && !isNaN(a[0]) && !isNaN(a[1]));
+  const cuts = menuSpan();
   if(menuItem && cuts.length){ cuts.forEach(([s,d])=>{ segs.push({item:menuItem, start:s, dur:d, menu:true}); t+=d; }); }
   const tail = (mach?MACH_T:0) + skins.reduce((a,x,i)=>a+(SKIN_T[i]||1.4),0);
   let left = total - t - tail - closing;
@@ -685,7 +701,7 @@ async function renderOnce(mode){
       const u = t-segStart, zoomOn = !seg.menu && !seg.closing && idx%3!==2;
       const spring = 1 - Math.exp(-5*u)*Math.cos(7*u);              // entra con un pequeño rebote y se queda quieto
       drawVideo(v, frameX(seg.item.name, seg.frame), seg.frame==='full', zoomOn ? 1 + 0.07*Math.min(1.15, spring) : 1);
-      if(seg.closing){ cx.fillStyle='rgba(0,0,0,.55)'; cx.fillRect(0,0,W,H); const k=Math.min(1,(t-segStart)/0.35); txt('CÓDIGO', 540, 760, 110, '#ffffff'); txt(S.code, 540, 900, Math.round(120+30*k), cat.accent==='#ffffff'?'#ffd400':cat.accent, {maxW:1020}); txt(S.map, 540, 1050, 90, '#ffffff'); }
+      if(seg.closing){ cx.fillStyle='rgba(0,0,0,.55)'; cx.fillRect(0,0,W,H); const k=Math.min(1,(t-segStart)/0.35); txt('CÓDIGO', 540, 760, 110, '#ffffff'); txt(S.code, 540, 900, Math.round(120+30*k), cat.accent==='#ffffff'?'#ffd400':cat.accent, {maxW:1020}); txt(S.map, 540, 1050, 90, '#ffffff'); drawSub(t-segStart); }
       else {
         const revCat = /MAP_REWARD|STORY_TOKEN|FORTNITE_NEWS/.test($('cat').value) || isMach;
         if(seg.machine){ const left = segStart+seg.dur - t; if(left < 1.1){ drawXButton((1.1-left)/1.1, left < 0.22); } }
@@ -884,9 +900,9 @@ $('pubOut').addEventListener('click', async e => { const b=e.target.closest('.cp
 // Si alguna no se puede hacer (faltan clips), entran las de reserva.
 const TOKEN_SLOT = ['FREE_TOKEN','STORY_TOKEN','MAP_REWARD'];
 function loteOrder(){ const k = Math.floor(Date.now()/864e5) % 3, tok = TOKEN_SLOT[k];
-  return ['FREE_SKIN','MACHINE_SKIN','SKIN_PLAY','STREAMER_REACTION', tok, 'FORTNITE_NEWS', ...TOKEN_SLOT.filter(x=>x!==tok), 'SKIN_BUNDLE','TOP_COMPARISON','MAP_DISCOVERY','PICKAXE_ITEM']; }
+  return ['FREE_SKIN','MACHINE_SKIN','STREAMER_REACTION', tok, 'FORTNITE_NEWS', ...TOKEN_SLOT.filter(x=>x!==tok), 'PICKAXE_ITEM','SKIN_BUNDLE']; }   // orden fijo (no aleatorio)
 async function skinPriority(){
-  const it = st.lib.find(x=>x.name==='SKINS_PRIORIDAD.txt');
+  const it = st.lib.filter(x=>/^SKINS_PRIORIDAD.*\.txt$/i.test(x.name)).sort((a,b)=>(b.created||0)-(a.created||0) || (/ACTUAL/.test(b.name)-/ACTUAL/.test(a.name)))[0];   // la lista más reciente
   let list = [];
   if(it){ try{ const t = await (await dBlob(it)).blob.text(); list = [...t.matchAll(/^\s*-\s*([A-Z0-9_]+)/gm)].map(m=>m[1]); }catch(e){} }
   if(!list.length) list = ['LOBO_MUERTE','GATO_CON_BOTAS','TRAVIS_SCOTT','RENEGADA','LUFFY','ALASTOR','CHARLIE','FREDDY_FNAF','CRASH','SILVER','SORA','KIRIKO','GOKU_BLACK','ACE'];
@@ -926,7 +942,9 @@ $('btnLote').onclick = async () => {
     const fresh = st.lib.filter(x=>isNew(x) && (isVideo(x.name)||isImage(x.name)));
     const cnt = {}; fresh.filter(x=>/^02_SKINS|^03_REACCIONES/.test(x.folder)).forEach(x=>{ const k=skinOf(x.name); if(!SIN_NOMBRE.test(k)) cnt[k]=(cnt[k]||0)+1; });
     const lastUp = {}; fresh.forEach(x=>{ const k=skinOf(x.name); lastUp[k]=Math.max(lastUp[k]||0, x.created||0); });
-    const newSkins = Object.keys(cnt).sort((a,b)=>(lastUp[b]-lastUp[a]) || (cnt[b]-cnt[a]));   // primero la última que has subido
+    const hr = k => Math.floor((lastUp[k]||0)/(6*36e5));   // subidas en la misma tanda (6 h) empatan → gana la que más clips tiene
+    const pi = k => { const i = prio.indexOf(k); return i<0 ? 999 : i; };
+    const newSkins = Object.keys(cnt).sort((a,b)=>(hr(b)-hr(a)) || (pi(a)-pi(b)) || (cnt[b]-cnt[a]));   // primero la última que has subido
     if(fresh.length) loteLog('Novedades desde el último lote: '+fresh.length+' archivos'+(newSkins.length?' · skins: '+newSkins.slice(0,5).join(', '):'')+'. Van primero.', 'ok');
     prio = [...newSkins, ...prio.filter(k=>!newSkins.includes(k))];
     const main = ($('loteSkin').value||'').trim().toUpperCase().replace(/\s+/g,'_') || prio[0];

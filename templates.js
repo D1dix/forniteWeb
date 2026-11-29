@@ -4,17 +4,12 @@ window.PZ_CATS = {
   FREE_SKIN:        {label:'Skin nueva como conseguirla',            color:'#a06bff', accent:'#ffd400', music:'epic reveal, synth swell, energetic gaming, instrumental'},
   SKIN_BUNDLE:      {label:'Conjunto de skins',     color:'#ffcc33', accent:'#ffffff', music:'upbeat trap, gold luxury vibe, instrumental'},
   STREAMER_REACTION:{label:'Reacción de streamer',  color:'#ff4d4d', accent:'#ffd400', music:'hype funny meme beat, instrumental'},
-  FREE_VBUCKS:      {label:'Pavos / V-Bucks',       color:'#29d3ff', accent:'#ffffff', music:'bright electronic, coins, energetic, instrumental'},
   FREE_TOKEN:       {label:'Token / Pirate Shop',   color:'#ff9a1f', accent:'#ffe14d', music:'pirate adventure, fast orchestral hybrid, instrumental'},
   PICKAXE_ITEM:     {label:'Pico / objeto',         color:'#b388ff', accent:'#c0f0ff', music:'mysterious shimmering electronic, instrumental'},
-  FORTNITE_GLITCH:  {label:'Glitch / bug',          color:'#39ff88', accent:'#ff3df2', music:'glitchy dubstep, digital errors, instrumental'},
-  SKIN_PLAY:        {label:'Jugando con la skin', color:'#00c2ff', accent:'#ffd400', music:'energetic gaming action beat, hype, instrumental'},
   FORTNITE_NEWS:    {label:'Noticia / tweet → mi isla', color:'#3b82ff', accent:'#ffd400', music:'breaking news intro, punchy electronic, instrumental'},
-  TOP_COMPARISON:   {label:'Top / comparación',     color:'#ff3b3b', accent:'#3b8bff', music:'competitive hype countdown, instrumental'},
   MAP_REWARD:       {label:'Mira lo que sale en mi mapa', color:'#ffb300', accent:'#ffe14d', music:'suspense build up then big reward hit, energetic gaming, instrumental'},
   STORY_TOKEN:      {label:'Historia → Token pirata', color:'#ff2fd0', accent:'#ffe14d', music:'storytelling chill beat building to epic pirate reveal, instrumental'},
   MACHINE_SKIN:     {label:'Máquina / caja fuerte → sale skin', color:'#7a3cff', accent:'#ffd400', music:'suspense riser then big reveal hit, energetic gaming, instrumental'},
-  MAP_DISCOVERY:    {label:'Descubrir el mapa',     color:'#ff4fb8', accent:'#2ee6d6', music:'fun adventurous gaming, playful, instrumental'}
 };
 
 window.PZ_TEMPLATES = {
