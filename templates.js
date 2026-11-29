@@ -1,7 +1,7 @@
 // Plantillas editoriales de PREMIAZO. {SKIN} = skin/tema, {CODE} = código, {MAP} = nombre corto del mapa.
 // "needs" = ids de hechos que deben estar verificados para poder usar la plantilla.
 window.PZ_CATS = {
-  FREE_SKIN:        {label:'Skin nueva',            color:'#a06bff', accent:'#ffd400', music:'epic reveal, synth swell, energetic gaming, instrumental'},
+  FREE_SKIN:        {label:'Skin nueva como conseguirla',            color:'#a06bff', accent:'#ffd400', music:'epic reveal, synth swell, energetic gaming, instrumental'},
   SKIN_BUNDLE:      {label:'Conjunto de skins',     color:'#ffcc33', accent:'#ffffff', music:'upbeat trap, gold luxury vibe, instrumental'},
   STREAMER_REACTION:{label:'Reacción de streamer',  color:'#ff4d4d', accent:'#ffd400', music:'hype funny meme beat, instrumental'},
   FREE_VBUCKS:      {label:'Pavos / V-Bucks',       color:'#29d3ff', accent:'#ffffff', music:'bright electronic, coins, energetic, instrumental'},
@@ -18,11 +18,11 @@ window.PZ_CATS = {
 window.PZ_TEMPLATES = {
   es: {
     FREE_SKIN: [
-      {hook:'¡NUEVA SKIN!', voice:'Ha salido {SKIN} y es una pasada. Mira cómo se ve. Y si quieres subir de nivel rápido, entra al mapa {MAP} con el código {CODE}.', title:'{SKIN} YA ESTÁ AQUÍ', cover:'{SKIN} NUEVA', needs:['xp_en_mapa']},
-      {hook:'¿LA TIENES YA?', voice:'Esta es {SKIN}, la skin de la que habla todo el mundo. Fíjate en los estilos. Ahora pon el código {CODE} y prueba el mapa {MAP}.', title:'MIRA ESTA SKIN', cover:'¿LA TIENES?', needs:[]}
+      {hook:'¡COMO CONSEGUIR LA NUEVA SKIN!', voice:'Ha salido {SKIN} y es una pasada. Mira cómo se ve. Y si quieres conseguir la nueva skin , entra al mapa {MAP} con el código {CODE}.', title:'{SKIN} YA ESTÁ AQUÍ', cover:'{SKIN} NUEVA', needs:['xp_en_mapa']},
+      {hook:'¿LA TIENES YA?', voice:'Esta es {SKIN}, la skin de la que habla todo el mundo. Fíjate en los estilos. Ahora pon el código {CODE} y prueba el mapa {MAP} y consigue la skin {SKIN}.', title:'COMO TENER LA NUEVA {SKIN}', cover:'¿LA TIENES?', needs:[]}
     ],
     SKIN_BUNDLE: [
-      {hook:'TODAS ESTAS SKINS', voice:'Mira todas estas skins de golpe. ¿Cuál es tu favorita? Te leo en comentarios. Y para subir de nivel, entra a {MAP} con el código {CODE}.', title:'¿CUÁL ELIGES?', cover:'¿CUÁL ELIGES?', needs:['xp_en_mapa']}
+      {hook:'TODAS ESTAS SKINS', voice:'Mira todas estas skins de golpe. ¿Cuál es tu favorita? Te leo en comentarios. Y para subir de conseguir alguna de estas skin, entra a {MAP} con el código {CODE}.', title:'¿CUÁL ELIGES?', cover:'¿CUÁL ELIGES?', needs:['xp_en_mapa']}
     ],
     STREAMER_REACTION: [
       {hook:'¡MIRA SU CARA!', voice:'Así reaccionó al ver {SKIN}. No se lo podía creer. Ahora te toca a ti: pon el código {CODE} y entra en {MAP}.', title:'SU REACCIÓN', cover:'¡NO SE LO CREE!', needs:[]}
