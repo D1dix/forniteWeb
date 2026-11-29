@@ -18,7 +18,7 @@ const cache = new Map(); // id -> {blob,url}
 function load(k, d){ try{ const v = localStorage.getItem(LS+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
 function toast(msg, ms=3500){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, ms); }
-const APP_VERSION='2.5';
+const APP_VERSION='2.6';
 function setStatus(){ const p=['v'+APP_VERSION]; p.push(S.el ? 'ElevenLabs ✓' : 'ElevenLabs ✗'); p.push(st.token ? 'Drive ✓' : 'Drive ✗'); $('status').textContent = p.join(' · '); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function today(){ return new Date().toISOString().slice(0,10); }
@@ -226,10 +226,12 @@ const isNew = x => !!(x && x.created && x.created > newSince());
 const shuffle = a => { const rc = recentClips(), ns = newSince(); return a.map(x=>[Math.random() + (x && x.name && rc.has(x.name) ? 1 : 0) - (x && x.created > ns ? 1 : 0), x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]); };
 function skinClips(skin, nIntro=2, nGame=2, nReveal=1){
   const base = skin.split('_')[0];
-  const mine = vids().filter(x => !/^(REACCION|EJEMPLO|REF|MAPA)__/.test(x.name) && (skinOf(x.name)===skin || skinOf(x.name).startsWith(base+'_Y_')));
+  // los picos/objetos van aparte (formato Pico): aquí solo la skin
+  const mine = vids().filter(x => !/^(REACCION|EJEMPLO|REF|MAPA)__/.test(x.name) && !/__pico/i.test(x.name) && (skinOf(x.name)===skin || skinOf(x.name).startsWith(base+'_Y_')));
   const pick = (re, n, not=[]) => shuffle(mine.filter(x=>re.test(x.folder+'/'+x.name) && !not.includes(x))).slice(0,n);
   const game = pick(/Gameplay_con_la_skin|__(gameplay|victoria|lobby)/i, nGame);
   let intro = pick(/__(estilo|pose|fantasma|gesto|girando|inicio|cuerpo)/i, nIntro, game);
+  if(!intro.length) intro = pick(/__(taquilla|lobby|cuerpo)/i, nIntro, game);     // la skin, de cuerpo entero, siempre lo primero
   if(!intro.length) intro = pick(/./, nIntro, game);
   const reveal = pick(/__(taquilla|juntos|recompensa|mision|final)/i, nReveal, [...intro, ...game]);
   return {intro, game, reveal};
@@ -463,11 +465,11 @@ function drawCaption(groups, t, accent){
 // Clips de nuestro mapa: 02/03 = ir a la máquina · 06 = sala y máquina · 01 = XP (no se usa) · 04/05 = paseos (solo si no hay otro)
 function pickMapClip(mapItems){
   const cat = $('cat').value, purpose = (cat==='MAP_REWARD' && st.reward==='xp') ? 'xp' : /MAP_REWARD|STORY_TOKEN|FREE_TOKEN/.test(cat) ? 'machine' : 'any';
-  const prefs = { xp:[/gameplay_01/, /gameplay_06/, /gameplay_03/], machine:[/gameplay_02/, /gameplay_03/, /gameplay_06/], any:[/gameplay_02/, /gameplay_03/, /gameplay_06/] }[purpose];   // sin vídeos de XP: el 01 ya no se usa salvo que no haya otro
+  const prefs = { xp:[/gameplay_01/, /gameplay_06/, /gameplay_03/], machine:[/gameplay_02/, /gameplay_05/, /gameplay_03/, /gameplay_06/], any:[/gameplay_05/, /gameplay_02/, /gameplay_03/, /gameplay_06/] }[purpose];   // 05 = sala secreta   // sin vídeos de XP: el 01 ya no se usa salvo que no haya otro
   const cands = prefs.map(re=>mapItems.find(x=>re.test(x.name))).filter(Boolean);
   if(!cands.length) return shuffle(mapItems)[0];
   const rc = recentClips(); const fresh = cands.filter(x=>!rc.has(x.name));
-  const pool = (fresh.length ? fresh : cands).slice(0, 2);
+  const pool = (fresh.length ? fresh : cands).slice(0, 3);
   return pool[Math.floor(Math.random()*pool.length)];
 }
 function plan(total, menuItem, mapItems){
@@ -923,7 +925,8 @@ $('btnLote').onclick = async () => {
     let prio = await skinPriority();
     const fresh = st.lib.filter(x=>isNew(x) && (isVideo(x.name)||isImage(x.name)));
     const cnt = {}; fresh.filter(x=>/^02_SKINS|^03_REACCIONES/.test(x.folder)).forEach(x=>{ const k=skinOf(x.name); if(!SIN_NOMBRE.test(k)) cnt[k]=(cnt[k]||0)+1; });
-    const newSkins = Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
+    const lastUp = {}; fresh.forEach(x=>{ const k=skinOf(x.name); lastUp[k]=Math.max(lastUp[k]||0, x.created||0); });
+    const newSkins = Object.keys(cnt).sort((a,b)=>(lastUp[b]-lastUp[a]) || (cnt[b]-cnt[a]));   // primero la última que has subido
     if(fresh.length) loteLog('Novedades desde el último lote: '+fresh.length+' archivos'+(newSkins.length?' · skins: '+newSkins.slice(0,5).join(', '):'')+'. Van primero.', 'ok');
     prio = [...newSkins, ...prio.filter(k=>!newSkins.includes(k))];
     const main = ($('loteSkin').value||'').trim().toUpperCase().replace(/\s+/g,'_') || prio[0];
