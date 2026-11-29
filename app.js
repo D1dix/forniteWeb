@@ -18,7 +18,7 @@ const cache = new Map(); // id -> {blob,url}
 function load(k, d){ try{ const v = localStorage.getItem(LS+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
 function toast(msg, ms=3500){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, ms); }
-const APP_VERSION='2.8';
+const APP_VERSION='2.9';
 function setStatus(){ const p=['v'+APP_VERSION]; p.push(S.el ? 'ElevenLabs ✓' : 'ElevenLabs ✗'); p.push(st.token ? 'Drive ✓' : 'Drive ✗'); $('status').textContent = p.join(' · '); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function today(){ return new Date().toISOString().slice(0,10); }
@@ -422,20 +422,52 @@ function drawVideo(v, fx=0.45, full=false, z=1){
   cx.drawImage(v, sxx, syy, sw, sh, 0, PY, PW, PH);
 }
 // Botón rojo «SUSCRÍBETE» con pulso en el cierre
-const SUB_TXT = {es:'¡SUSCRÍBETE PARA MÁS!', en:'SUBSCRIBE FOR MORE!', pt:'INSCREVA-SE PARA MAIS!', fr:'ABONNE-TOI POUR PLUS !'};
-const FOLLOW_TXT = {es:'SÍGUEME EN FORTNITE: PREMIAZO', en:'FOLLOW ME IN FORTNITE: PREMIAZO', pt:'ME SIGA NO FORTNITE: PREMIAZO', fr:'SUIS-MOI SUR FORTNITE : PREMIAZO'};
+// Cierre animado: un cursor pulsa «SUSCRIBIRSE» (pasa a «SUSCRITO» + campana que suena)
+// y luego «SEGUIR» en Fortnite (pasa a «SIGUIENDO» + estrellas)
+const END_TXT = {
+  es:{sub:'SUSCRIBIRSE', subd:'SUSCRITO ✓', fol:'SEGUIR EN FORTNITE · PREMIAZO', fold:'SIGUIENDO A PREMIAZO ✓'},
+  en:{sub:'SUBSCRIBE', subd:'SUBSCRIBED ✓', fol:'FOLLOW IN FORTNITE · PREMIAZO', fold:'FOLLOWING PREMIAZO ✓'},
+  pt:{sub:'INSCREVER-SE', subd:'INSCRITO ✓', fol:'SEGUIR NO FORTNITE · PREMIAZO', fold:'SEGUINDO PREMIAZO ✓'},
+  fr:{sub:"S'ABONNER", subd:'ABONNÉ ✓', fol:'SUIVRE SUR FORTNITE · PREMIAZO', fold:'TU SUIS PREMIAZO ✓'} };
+const ease = x => 1-Math.pow(1-Math.min(1,Math.max(0,x)),3);
+const pop = (u,a) => { const x=(u-a)/0.28; if(x<=0) return 0; if(x>=1) return 1; return 1+0.25*Math.sin(x*Math.PI)*(1-x)+ (ease(x)-1); };
+function endButton(c, cy, w, h, sc, fill, stroke, label, txtCol, press){
+  const s = sc*(press?0.92:1), W2=w*s, H2=h*s, x=540-W2/2, y=cy-H2/2;
+  c.save(); c.fillStyle='rgba(0,0,0,.45)'; c.beginPath(); c.roundRect(x+8, y+12, W2, H2, H2/2); c.fill();
+  c.fillStyle=fill; c.beginPath(); c.roundRect(x, y, W2, H2, H2/2); c.fill(); c.lineWidth=8; c.strokeStyle=stroke; c.stroke(); c.restore();
+  txt(label, 540, cy+2, Math.round(h*0.42*s), txtCol, {maxW:W2-70});
+}
+function drawBell(c, x, y, r, ang){
+  c.save(); c.translate(x, y-r); c.rotate(ang); c.translate(0, r);
+  c.fillStyle='#ffd400'; c.strokeStyle='#000'; c.lineWidth=7;
+  c.beginPath(); c.moveTo(-r*0.8, r*0.45); c.quadraticCurveTo(-r*0.7, -r*0.9, 0, -r*0.95); c.quadraticCurveTo(r*0.7, -r*0.9, r*0.8, r*0.45); c.lineTo(r, r*0.7); c.lineTo(-r, r*0.7); c.closePath(); c.fill(); c.stroke();
+  c.beginPath(); c.arc(0, r*0.85, r*0.22, 0, Math.PI*2); c.fill(); c.stroke(); c.restore();
+}
+function drawCursor(c, x, y, press){
+  const s = press ? 0.85 : 1; c.save(); c.translate(x, y); c.scale(s*1.5, s*1.5); c.rotate(-0.35);
+  c.fillStyle='#fff'; c.strokeStyle='#000'; c.lineWidth=4; c.lineJoin='round';
+  c.beginPath(); c.moveTo(0,0); c.lineTo(0,62); c.lineTo(15,48); c.lineTo(26,72); c.lineTo(37,67); c.lineTo(26,44); c.lineTo(46,44); c.closePath(); c.fill(); c.stroke(); c.restore();
+  if(press){ c.save(); c.strokeStyle='rgba(255,255,255,.8)'; c.lineWidth=6; c.beginPath(); c.arc(x, y, 50, 0, Math.PI*2); c.stroke(); c.restore(); }
+}
 function drawSub(u){
-  const c = cxRef.c, k = Math.min(1, Math.max(0, (u-0.25)/0.3)); if(!k) return;
-  const s = (0.6+0.4*k) * (1+0.04*Math.sin(u*9)), w = 900*s, h = 150*s, x = 540-w/2, y = 1260-h/2;
-  c.save(); c.globalAlpha = k; c.fillStyle='rgba(0,0,0,.45)'; c.beginPath(); c.roundRect(x+8, y+12, w, h, h/2); c.fill();
-  c.fillStyle='#ff1f1f'; c.beginPath(); c.roundRect(x, y, w, h, h/2); c.fill(); c.lineWidth=8; c.strokeStyle='#ffffff'; c.stroke(); c.restore();
-  if(k>0.5) txt(SUB_TXT[$('lang').value]||SUB_TXT.es, 540, 1262, Math.round(64*s), '#ffffff', {maxW:w-60});
-  // segundo botón: seguir al creador dentro de Fortnite (estilo Fortnite: azul con borde amarillo)
-  const k2 = Math.min(1, Math.max(0, (u-0.55)/0.3)); if(!k2) return;
-  const s2 = 0.6+0.4*k2, w2 = 960*s2, h2 = 120*s2, x2 = 540-w2/2, y2 = 1440-h2/2;
-  c.save(); c.globalAlpha = k2; c.fillStyle='rgba(0,0,0,.45)'; c.beginPath(); c.roundRect(x2+8, y2+10, w2, h2, 24); c.fill();
-  c.fillStyle='#1b5fff'; c.beginPath(); c.roundRect(x2, y2, w2, h2, 24); c.fill(); c.lineWidth=8; c.strokeStyle='#ffd400'; c.stroke(); c.restore();
-  if(k2>0.5) txt(FOLLOW_TXT[$('lang').value]||FOLLOW_TXT.es, 540, 1442, Math.round(54*s2), '#ffffff', {maxW:w2-60});
+  const c = cxRef.c, L = END_TXT[$('lang').value] || END_TXT.es;
+  const Y1 = 1265, Y2 = 1445, T1 = 1.05, T2 = 2.05;           // clics en YouTube y en Fortnite
+  const p1 = pop(u, 0.3), p2 = pop(u, 1.25);
+  if(p1){ const done = u>=T1; endButton(c, Y1, 760, 150, p1, done?'#3a3a3a':'#ff1f1f', '#ffffff', done?L.subd:L.sub, '#ffffff', u>=T1 && u<T1+0.12);
+    if(done){ const k = pop(u, T1); drawBell(c, 540+760/2*p1+40, Y1-10, 52*k, 0.45*Math.sin((u-T1)*22)*Math.exp(-(u-T1)*1.6)); } }
+  if(p2){ const done = u>=T2; endButton(c, Y2, 980, 128, p2, done?'#ffd400':'#1b5fff', done?'#1b5fff':'#ffd400', done?L.fold:L.fol, '#ffffff', u>=T2 && u<T2+0.12);
+    if(done){ const k=(u-T2)/0.7; if(k<1){ c.save(); for(let i=0;i<12;i++){ const a=i/12*Math.PI*2, d=120+380*ease(k);
+      const x=540+Math.cos(a)*d, y=Y2+Math.sin(a)*d*0.45; c.globalAlpha=1-k; c.fillStyle=i%2?'#ffd400':'#ffffff'; c.beginPath();
+      for(let p=0;p<10;p++){ const rr=p%2?9:22, aa=p/10*Math.PI*2+k*3; c.lineTo(x+Math.cos(aa)*rr, y+Math.sin(aa)*rr); } c.closePath(); c.fill(); } c.restore(); } } }
+  // cursor: entra desde abajo a la derecha → clic en SUSCRIBIRSE → baja a SEGUIR → clic → se va
+  if(u>0.55 && u<T2+0.6){
+    let x, y; const tx1=640, ty1=Y1+30, tx2=700, ty2=Y2+25;
+    if(u<T1){ const k=ease((u-0.55)/(T1-0.55)); x=1000+(tx1-1000)*k; y=1800+(ty1-1800)*k; }
+    else if(u<T1+0.35){ x=tx1; y=ty1; }
+    else if(u<T2){ const k=ease((u-T1-0.35)/(T2-T1-0.35)); x=tx1+(tx2-tx1)*k; y=ty1+(ty2-ty1)*k; }
+    else { const k=ease((u-T2-0.2)/0.4); x=tx2+300*k; y=ty2+400*k; }
+    drawCursor(c, x, y, (u>=T1 && u<T1+0.15) || (u>=T2 && u<T2+0.15));
+  }
 }
 function drawBubble(text){
   // gancho en bocadillo blanco, como el texto de TikTok/Shorts del vídeo de referencia
@@ -496,7 +528,7 @@ function menuSpan(){
   const d = Math.min(1.9, b-a); return [[Math.max(a, b-d), d]];   // resultado de la búsqueda → página de la isla (sin la pantalla vacía)
 }
 function plan(total, menuItem, mapItems){
-  const segs=[]; const b = st.basket; const closing = 2.6;
+  const segs=[]; const b = st.basket; const closing = 3.0;
   let t = 0;
   // montaje: gancho = clip del token en nuestro mapa más largo; revelación = animación «You found» en el mapa
   const mHook = st.montage ? (b.find(x=>/NOTICIA__|mapa_gold|mapa_pirate|maquinas/.test(x.item.name)) || b[0]) : null;
@@ -521,7 +553,7 @@ function plan(total, menuItem, mapItems){
 // buscar el código en el menú → gameplay del mapa → AL FINAL: máquina/caja fuerte con la X → sale la skin → cierre con código
 const MACH_T = 2.0, SKIN_T = [2.6, 1.6];
 function planMachine(total, menuItem, mapItems){
-  const segs=[]; const b = st.basket; const closing = 2.6; let t = 0;
+  const segs=[]; const b = st.basket; const closing = 3.0; let t = 0;
   const [mach, ...skins] = b;
   const cuts = menuSpan();
   if(menuItem && cuts.length){ cuts.forEach(([s,d])=>{ segs.push({item:menuItem, start:s, dur:d, menu:true}); t+=d; }); }
