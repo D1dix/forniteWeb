@@ -18,7 +18,7 @@ const cache = new Map(); // id -> {blob,url}
 function load(k, d){ try{ const v = localStorage.getItem(LS+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
 function toast(msg, ms=3500){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, ms); }
-const APP_VERSION='1.8';
+const APP_VERSION='1.9';
 function setStatus(){ const p=['v'+APP_VERSION]; p.push(S.el ? 'ElevenLabs ✓' : 'ElevenLabs ✗'); p.push(st.token ? 'Drive ✓' : 'Drive ✗'); $('status').textContent = p.join(' · '); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function today(){ return new Date().toISOString().slice(0,10); }
@@ -239,6 +239,7 @@ const hasMachineClip = () => machineSources().length > 0;
 function showMarks(){ const n = machineMarks.length; $('markInfo').textContent = n ? n+' momento'+(n>1?'s':'')+' de caja fuerte marcado'+(n>1?'s':'')+': '+machineMarks.slice(-3).map(m=>m.name.replace(/\.\w+$/,'')+' @'+(m.t+2).toFixed(1)+'s').join(' · ') : 'Pon el vídeo justo cuando sale la X y pulsa 📍. La app usará los 2 s de antes (cuando te acercas).'; }
 const skinsWith = re => [...new Set(vids().filter(x=>re.test(x.folder+'/'+x.name)).map(x=>skinOf(x.name)))];
 // Clips para cada tipo de Short (devuelve la lista de clips y la skin usada)
+let preferReward = null;
 function clipsFor(cat, skin){
   const B = it => ({item:it, start:0.5, dur:0, frame:'auto'});
   if(cat==='FREE_TOKEN'){
@@ -247,9 +248,19 @@ function clipsFor(cat, skin){
     const out=[]; order.forEach(re=>{ const c = shuffle(t.filter(x=>re.test(x.name) && !out.includes(x)))[0]; if(c) out.push(c); });
     return {skin:'TOKEN', clips:out.map(B)};
   }
+  if(cat==='STORY_TOKEN'){
+    // Historia (con la skin o el lobby) → buscador → mapa → animación del token en NUESTRO mapa
+    const tk = vids().filter(x=>/01_TOKEN\/Clips_del_juego/.test(x.folder));
+    const rev = tk.find(x=>/animacion_you_found_en_mapa/.test(x.name)) || shuffle(tk.filter(x=>/you_found|mapa_/.test(x.name)))[0];
+    let story = skin ? [...skinClips(skin,1,1,0).game, ...skinClips(skin,1,0,0).intro.filter(x=>!/recompensa|claim/i.test(x.name))].slice(0,2) : [];
+    const ap = tk.find(x=>/aparece_en_partida/.test(x.name)); if(ap) story.push(ap);
+    if(!story.length) story = shuffle(vids().filter(x=>/^MAPA__gameplay/.test(x.name))).slice(0,1);
+    const clips = story.map(B); if(rev) clips.push({item:rev, start:0.3, dur:0, frame:'auto'});
+    return {skin, clips, reward:'token'};
+  }
   if(cat==='MAP_REWARD'){
     const canTok = verified('token_pirata_en_mapa'), canXp = verified('xp_en_mapa');
-    const reward = canTok && canXp ? (Math.random()<0.5?'token':'xp') : (canTok?'token':'xp');
+    const reward = canTok && canXp ? (preferReward || (Math.random()<0.5?'token':'xp')) : (canTok?'token':'xp');
     // Nunca pantallas de recompensa de la skin aquí: solo gameplay con la skin o la máquina de nuestro mapa
     let intro = skinClips(skin,0,1,0).game;
     if(!intro.length){ const m = vids().find(x=>/^MAPA__gameplay_0[23]/.test(x.name)) || shuffle(vids().filter(x=>/^MAPA__gameplay/.test(x.name)))[0]; intro = m ? [m] : []; skin = ''; }
@@ -323,7 +334,7 @@ function makeScript(next){
   if(!ok.length){ $('factsNote').textContent='No hay plantilla con hechos comprobados para esta categoría. Revisa Ajustes → Hechos.'; $('factsNote').className='hint bad'; return; }
   if(next) st.tplIdx++;
   const t = ok[st.tplIdx % ok.length];
-  $('hook').value = fill(t.hook); $('voiceText').value = fill(t.voice); $('screenTitle').value = fill(t.title); st.coverText = fill(t.cover); $('coverText').value = st.coverText; st.revealText = t.reveal ? fill(t.reveal) : ''; st.reveal2Text = t.reveal2 ? fill(t.reveal2).toUpperCase() : ''; st.midText = t.mid ? fill(t.mid) : '';
+  $('hook').value = fill(t.hook); $('voiceText').value = fill(t.voice); $('screenTitle').value = fill(t.title); st.coverText = fill(t.cover); $('coverText').value = st.coverText; st.revealText = t.reveal ? fill(t.reveal) : ''; st.reveal2Text = t.reveal2 ? fill(t.reveal2).toUpperCase() : ''; st.midText = t.mid ? fill(t.mid) : ''; st.teaser = !!t.teaser; st.fixedTitle = !!t.fixed;
   $('factsNote').textContent = t.needs.length ? 'Usa hechos comprobados: '+t.needs.join(', ') : 'Sin afirmaciones de recompensa.'; $('factsNote').className='hint ok';
   st.voice=null; st.words=[]; $('voicePlayer').hidden=true;
 }
@@ -390,7 +401,7 @@ function drawCaption(groups, t, accent){
   cx.save(); cx.font='96px "Luckiest Guy", Impact, sans-serif';
   const parts = g.map(w=>w.w.toUpperCase()); const sp = 34;
   let widths = parts.map(p=>cx.measureText(p).width); let total = widths.reduce((a,b)=>a+b,0)+sp*(parts.length-1);
-  const scale = Math.min(1, 980/total); let x = 540 - total*scale/2; const y = 1560;
+  const scale = Math.min(1, 980/total); let x = 540 - total*scale/2; const y = $('cat').value==='STORY_TOKEN' ? 1000 : 1560;
   parts.forEach((p,i)=>{ const w=g[i]; const on = t>=w.s && t<=w.e+0.05; const size = Math.round(96*scale); txt(p, x+widths[i]*scale/2, y + (on?-6:0), size, on?accent:'#ffffff', {maxW:9999}); x += (widths[i]+sp)*scale; });
   cx.restore();
 }
@@ -400,6 +411,7 @@ function plan(total, menuItem, mapItems){
   const pre = b.length>1 ? b.slice(0,-1) : b.slice();           // gancho + desarrollo
   const last = b.length>1 ? b[b.length-1] : null;               // revelación
   const per = st.fmt ? Math.min(3.2, Math.max(1.2, st.fmt.cut)) : 2.2; const preDur = Math.min(10, Math.max(3, pre.length*per));
+  if(st.teaser && last){ segs.push({item:last.item, start:last.start+0.6, dur:1.6, frame:last.frame, reveal:true}); t+=1.6; }   // variante: enseña primero la recompensa
   pre.forEach(x=>{ const d = preDur/pre.length; segs.push({item:x.item, start:x.start, dur:d, frame:x.frame}); t+=d; });
   const cuts = S.menuCuts.split(',').map(s=>s.trim().split(':').map(Number)).filter(a=>a.length===2 && !isNaN(a[0]) && !isNaN(a[1]));
   if(menuItem && cuts.length){ cuts.forEach(([s,d])=>{ segs.push({item:menuItem, start:s, dur:d, menu:true}); t+=d; }); }
@@ -489,7 +501,7 @@ async function renderOnce(mode){
   const nPre = Math.max(1, st.basket.length-1);
   const needed = isMach
     ? MACH_T + SKIN_T.slice(0, Math.max(0, st.basket.length-1)).reduce((a,b)=>a+b,0) + (menuItem?2.9:0) + (mapItems.length?5:0) + 2.2
-    : Math.min(9, Math.max(3, nPre*2.2)) + (menuItem?2.9:0) + (mapItems.length?3:0) + (st.basket.length>1?2:0) + 2.2;
+    : Math.min(9, Math.max(3, nPre*2.2)) + (menuItem?2.9:0) + (mapItems.length?3:0) + (st.basket.length>1?2:0) + 2.2 + (st.teaser?1.6:0);
   const total = Math.round(Math.min(28, Math.max(15, voiceDur + 0.25 + 0.6 + 2.5, needed, st.fmt ? Math.min(28, st.fmt.dur) : 0))*100)/100;
   if(!voiceBuf) words = fakeWords($('voiceText').value, 2.1, total-2.1-2.6);
   else words = words.map(w=>({w:w.w, s:w.s+0.25, e:w.e+0.25}));
@@ -559,12 +571,12 @@ async function renderOnce(mode){
       drawVideo(v, frameX(seg.item.name, seg.frame), seg.frame==='full');
       if(seg.closing){ cx.fillStyle='rgba(0,0,0,.55)'; cx.fillRect(0,0,W,H); const k=Math.min(1,(t-segStart)/0.35); txt('CÓDIGO', 540, 760, 110, '#ffffff'); txt(S.code, 540, 900, Math.round(120+30*k), cat.accent==='#ffffff'?'#ffd400':cat.accent, {maxW:1020}); txt(S.map, 540, 1050, 90, '#ffffff'); }
       else {
-        const revCat = $('cat').value==='MAP_REWARD' || isMach;
+        const revCat = /MAP_REWARD|STORY_TOKEN/.test($('cat').value) || isMach;
         if(seg.machine){ const left = segStart+seg.dur - t; if(left < 1.1){ drawXButton((1.1-left)/1.1, left < 0.22); } }
         if(seg.reveal && st.revealText && revCat){ const k=Math.min(1,(t-segStart)/0.3); txt(st.revealText, 540, 400, Math.round(120*(0.6+0.4*k)), accent, {maxW:1020, rot:-0.04}); if(st.reveal2Text && isMach){ const k2=Math.max(0,Math.min(1,(t-segStart-0.25)/0.3)); if(k2>0) txt(st.reveal2Text, 540, 540, Math.round(104*(0.6+0.4*k2)), '#ffffff', {maxW:1000, rot:-0.04}); } }
         else if(seg.menu && isMach && t >= 2.1){ txt('CÓDIGO', 540, 330, 96, '#ffffff', {rot:-0.03}); txt(S.code, 540, 450, 112, '#ffd400', {maxW:1020, rot:-0.03}); }
         else if(seg.map && st.midText && revCat){ txt(st.midText, 540, 400, 104, '#ffffff', {maxW:1000, rot:-0.03}); }
-        if(t < 2.1){ const k=Math.min(1,t/0.25), sz=Math.round(110*(0.8+0.2*k)); const hw=hook.split(/\s+/);
+        if(t < 2.1 && !st.fixedTitle){ const k=Math.min(1,t/0.25), sz=Math.round(110*(0.8+0.2*k)); const hw=hook.split(/\s+/);
           if(hook.length>16 && hw.length>2){ const h=Math.ceil(hw.length/2); txt(hw.slice(0,h).join(' '), 540, 330, sz, '#ffffff', {maxW:1000, rot:-0.03}); txt(hw.slice(h).join(' '), 540, 450, sz, accent, {maxW:1000, rot:-0.03}); }
           else txt(hook, 540, 380, sz, '#ffffff', {maxW:1000, rot:-0.03}); }
         else { txt(title, 540, 95, 92, '#ffffff'); txt(S.code, 540, 195, 76, '#ffd400'); }
@@ -667,7 +679,7 @@ $('btnTextos').onclick = () => {
 $('pubOut').addEventListener('click', async e => { const b=e.target.closest('.cp'); if(!b) return; const f=b.parentElement.querySelector('input,textarea'); try{ await navigator.clipboard.writeText(f.value); b.textContent='Copiado ✓'; setTimeout(()=>b.textContent='Copiar',1500); }catch(err){ f.select(); toast('Pulsa Ctrl+C para copiar.'); } });
 
 // ---------------- Lote automático del día ----------------
-const LOTE_ORDER = ['FREE_SKIN','MACHINE_SKIN','MAP_REWARD','FREE_TOKEN','STREAMER_REACTION','SKIN_BUNDLE','TOP_COMPARISON','MAP_DISCOVERY','PICKAXE_ITEM'];
+const LOTE_ORDER = ['FREE_SKIN','MACHINE_SKIN','MAP_REWARD','STORY_TOKEN','FREE_TOKEN','STREAMER_REACTION','SKIN_BUNDLE','TOP_COMPARISON','MAP_DISCOVERY','PICKAXE_ITEM'];
 async function skinPriority(){
   const it = st.lib.find(x=>x.name==='SKINS_PRIORIDAD.txt');
   let list = [];
@@ -686,6 +698,8 @@ function planLote(n, prio, mainSkin){
     if(hist.some(h=>h.date===today() && h.cat===cat && h.lang===$('lang').value)) continue;
     let skin = '';
     if(cat==='FREE_SKIN') skin = mainSkin && !usedSkins.has(mainSkin) ? mainSkin : nextSkin();
+    if(cat==='STORY_TOKEN'){ const ok = skinsWith(/02_SKINS/); skin = prio.find(k=>!usedSkins.has(k) && ok.includes(k) && !SIN_NOMBRE.test(k)) || ''; }
+    preferReward = (cat==='MAP_REWARD' && n>=3) ? 'xp' : null;   // en lote grande, el token ya sale en la Historia
     if(cat==='MAP_REWARD'){ const withG = skinsWith(/02_SKINS\/Gameplay_con_la_skin/); skin = [mainSkin, ...prio].find(k=>k && withG.includes(k) && !usedSkins.has(k) && !SIN_NOMBRE.test(k)) || ''; }
     else if(cat==='MACHINE_SKIN'){ const withS = skinsWith(/02_SKINS\/Cuando_sale|__(recompensa|sale|desbloque|restaurad)/i); skin = [mainSkin, ...prio].find(k=>k && withS.includes(k) && !usedSkins.has(k) && !SIN_NOMBRE.test(k)) || ''; if(!skin) continue; }
     else if(cat==='PICKAXE_ITEM'){ const p = shuffle(vids().filter(x=>/__pico/i.test(x.name) && /^02_SKINS/.test(x.folder)))[0]; if(!p) continue; skin = skinOf(p.name); }
@@ -721,7 +735,7 @@ $('btnLote').onclick = async () => {
         const blob = await render();
         const name = st.outName, baseName = name.replace(/\.\w+$/,'');
         li.textContent = li.textContent.replace(/—.*$/,'— portada y textos…');
-        const ci = j.cat==='MAP_REWARD' ? j.basket.length-1 : j.basket.findIndex(x=>/02_SKINS|REACCION/.test(x.item.folder+x.item.name)); const cb = j.basket[Math.max(0,ci)];
+        const ci = /MAP_REWARD|STORY_TOKEN/.test(j.cat) ? j.basket.length-1 : j.basket.findIndex(x=>/02_SKINS|REACCION/.test(x.item.folder+x.item.name)); const cb = j.basket[Math.max(0,ci)];
         const cover = await makeCover(cb.item, 2, cb.frame, st.coverText || $('screenTitle').value, j.cat);
         const texts = textsToTxt(pubTexts(['es','en','pt','fr']));
         if($('loteDrive').checked){ li.textContent = li.textContent.replace(/—.*$/,'— subiendo a Drive…');

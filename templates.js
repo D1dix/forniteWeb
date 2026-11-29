@@ -11,6 +11,7 @@ window.PZ_CATS = {
   FORTNITE_NEWS:    {label:'Novedades / tendencia', color:'#3b82ff', accent:'#ffd400', music:'breaking news intro, punchy electronic, instrumental'},
   TOP_COMPARISON:   {label:'Top / comparación',     color:'#ff3b3b', accent:'#3b8bff', music:'competitive hype countdown, instrumental'},
   MAP_REWARD:       {label:'Mira lo que sale en mi mapa', color:'#ffb300', accent:'#ffe14d', music:'suspense build up then big reward hit, energetic gaming, instrumental'},
+  STORY_TOKEN:      {label:'Historia → Token pirata', color:'#ff2fd0', accent:'#ffe14d', music:'storytelling chill beat building to epic pirate reveal, instrumental'},
   MACHINE_SKIN:     {label:'Máquina / caja fuerte → sale skin', color:'#7a3cff', accent:'#ffd400', music:'suspense riser then big reveal hit, energetic gaming, instrumental'},
   MAP_DISCOVERY:    {label:'Descubrir el mapa',     color:'#ff4fb8', accent:'#2ee6d6', music:'fun adventurous gaming, playful, instrumental'}
 };
@@ -47,6 +48,8 @@ window.PZ_TEMPLATES = {
       {hook:'¿CUÁL ES MEJOR?', voice:'Esta o esta. Las dos son increíbles, pero solo una gana. Comenta tu elección y entra en {MAP} con el código {CODE}.', title:'¿CUÁL GANA?', cover:'¿CUÁL ES MEJOR?', needs:[]}
     ],
     MAP_REWARD: [
+      {hook:'', fixed:true, teaser:true, mid:'VE A LA MÁQUINA…', reveal:'+XP SIN PARAR', reward:'xp', voice:'Esto es lo que sale en mi mapa. Pon el código {CODE}, entra en {MAP}, ve a la máquina… y XP sin parar. Sube de nivel rapidísimo.', title:'XP GRATIS EN FORTNITE', cover:'XP GRATIS', needs:['xp_en_mapa']},
+      {hook:'', fixed:true, teaser:true, mid:'VE A LA MÁQUINA…', reveal:'¡TOKEN PIRATA CONSEGUIDO!', reward:'token', voice:'Esto es lo que sale en mi mapa. Pon el código {CODE}, entra en {MAP}, ve a la máquina y dale al botón. Token pirata conseguido.', title:'TOKEN PIRATA GRATIS', cover:'TOKEN GRATIS', needs:['token_pirata_en_mapa']},
       {hook:'MIRA LO QUE SALE EN MI MAPA…', mid:'VE A LA MÁQUINA…', reveal:'¡TOKEN PIRATA CONSEGUIDO!', reward:'token', voice:'Mira lo que sale en mi mapa. Pon el código {CODE}, entra en {MAP}, ve a la máquina y dale al botón. ¡Token pirata conseguido! Pruébalo tú.', title:'MIRA LO QUE SALE', cover:'MIRA LO QUE SALE', needs:['token_pirata_en_mapa']},
       {hook:'MIRA LO QUE SALE EN MI MAPA…', mid:'VE A LA MÁQUINA…', reveal:'+XP SIN PARAR', reward:'xp', voice:'Mira lo que sale en mi mapa. Entro en {MAP}, voy a la máquina y… ¡XP sin parar! Sube de nivel rapidísimo con el código {CODE}.', title:'MIRA LO QUE SALE', cover:'XP SIN PARAR', needs:['xp_en_mapa']}
     ],
@@ -54,6 +57,10 @@ window.PZ_TEMPLATES = {
       {hook:'MIRA LO QUE SALE AL FINAL…', reveal:'¡NO ME LO CREO!', reveal2:'{SKIN}', mid:'+XP SIN PARAR', voice:'Pon el código {CODE} y entra en {MAP}. Subes con el XP sin parar, llegas a la caja fuerte, le doy a la X y… ¡no me lo creo! ¡{SKIN}!', title:'¿QUÉ SALE AQUÍ?', cover:'¿QUÉ SALE?', needs:['xp_en_mapa']},
       {hook:'ESPERA AL FINAL…', reveal:'¡NO ME LO CREO!', reveal2:'{SKIN}', mid:'+XP SIN PARAR', voice:'Código {CODE}, entra en {MAP} y sube de nivel rapidísimo con el XP. Y ahora, la máquina: le doy a la X y… ¡no me lo creo! Mira, {SKIN}.', title:'MIRA LO QUE SALE', cover:'¡DALE A LA X!', needs:['xp_en_mapa']},
       {hook:'¿QUÉ HAY EN LA CAJA FUERTE?', reveal:'¡NO ME LO CREO!', reveal2:'{SKIN}', mid:'¡TOKEN PIRATA!', voice:'Pon el código {CODE} y entra en {MAP}: ahí te llevas el token pirata. Pero mira la caja fuerte… le doy a la X y… ¡no me lo creo! ¡{SKIN}!', title:'¿QUÉ HAY DENTRO?', cover:'¿QUÉ HAY DENTRO?', needs:['token_pirata_en_mapa']}
+    ],
+    STORY_TOKEN: [
+      {hook:'NO ME LO CREÍA…', reveal:'¡TOKEN PIRATA!', reward:'token', voice:'Un chaval de clase me dijo que había un mapa donde sacabas el token pirata. Yo no me lo creía. Llegué a casa, puse el código {CODE}, entré en {MAP}, fui a por la máquina… y mira. Era verdad. Ahora te toca a ti.', title:'TOKEN PIRATA', cover:'¿ERA VERDAD?', needs:['token_pirata_en_mapa']},
+      {hook:'¿DE DÓNDE LO SACÓ?', reveal:'¡TOKEN PIRATA!', reward:'token', voice:'Mi colega tenía el token pirata y no me quería decir cómo lo consiguió. Al final me lo contó: un mapa, {MAP}. Código {CODE}. Entré, subí con el XP hasta la máquina… y ahora yo también lo tengo.', title:'ASÍ LO CONSIGUIÓ', cover:'¿CÓMO LO HIZO?', needs:['token_pirata_en_mapa','xp_en_mapa']}
     ],
     MAP_DISCOVERY: [
       {hook:'MIRA ESTE MAPA', voice:'Este es {MAP}. Subes con el XP, pasas por las salas y llegas a la máquina. Mira lo que sale. Código {CODE}.', title:'MIRA LO QUE SALE', cover:'MIRA ESTE MAPA', needs:['xp_en_mapa']}
@@ -89,6 +96,8 @@ window.PZ_TEMPLATES = {
       {hook:'WHICH IS BETTER?', voice:'This one or this one. Both are amazing, but only one wins. Comment your pick and play {MAP} with code {CODE}.', title:'WHO WINS?', cover:'WHICH IS BETTER?', needs:[]}
     ],
     MAP_REWARD: [
+      {hook:'', fixed:true, teaser:true, mid:'GO TO THE MACHINE…', reveal:'NONSTOP XP', reward:'xp', voice:'This is what drops in my map. Enter code {CODE}, jump into {MAP}, go to the machine… nonstop XP. Level up super fast.', title:'FREE XP IN FORTNITE', cover:'FREE XP', needs:['xp_en_mapa']},
+      {hook:'', fixed:true, teaser:true, mid:'GO TO THE MACHINE…', reveal:'PIRATE TOKEN UNLOCKED!', reward:'token', voice:'This is what drops in my map. Enter code {CODE}, jump into {MAP}, go to the machine and press the button. Pirate token unlocked.', title:'FREE PIRATE TOKEN', cover:'FREE TOKEN', needs:['token_pirata_en_mapa']},
       {hook:'SEE WHAT DROPS IN MY MAP…', mid:'GO TO THE MACHINE…', reveal:'PIRATE TOKEN UNLOCKED!', reward:'token', voice:'Look what drops in my map. Enter code {CODE}, jump into {MAP}, go to the machine and press the button. Pirate token unlocked! Try it yourself.', title:'SEE WHAT YOU GET', cover:'SEE WHAT YOU GET', needs:['token_pirata_en_mapa']},
       {hook:'SEE WHAT DROPS IN MY MAP…', mid:'GO TO THE MACHINE…', reveal:'NONSTOP XP', reward:'xp', voice:'Look what drops in my map. I jump into {MAP}, go to the machine and… nonstop XP! Level up super fast with code {CODE}.', title:'SEE WHAT YOU GET', cover:'NONSTOP XP', needs:['xp_en_mapa']}
     ],
@@ -96,6 +105,10 @@ window.PZ_TEMPLATES = {
       {hook:'WAIT FOR THE END…', reveal:'NO WAY!', reveal2:'{SKIN}', mid:'NONSTOP XP', voice:'Enter code {CODE} and jump into {MAP}. Level up with nonstop XP, reach the safe, press X and… no way! {SKIN}!', title:'WHAT DROPS HERE?', cover:'WHAT DROPS?', needs:['xp_en_mapa']},
       {hook:'WATCH UNTIL THE END…', reveal:'NO WAY!', reveal2:'{SKIN}', mid:'NONSTOP XP', voice:'Code {CODE}, jump into {MAP} and level up super fast with the XP. And now the machine: I press X and… no way! Look, {SKIN}.', title:'SEE WHAT DROPS', cover:'PRESS X!', needs:['xp_en_mapa']},
       {hook:'WHAT IS IN THE SAFE?', reveal:'NO WAY!', reveal2:'{SKIN}', mid:'PIRATE TOKEN!', voice:'Enter code {CODE} and jump into {MAP}: you get the pirate token there. But look at the safe… I press X and… no way! {SKIN}!', title:'WHAT IS INSIDE?', cover:'WHAT IS INSIDE?', needs:['token_pirata_en_mapa']}
+    ],
+    STORY_TOKEN: [
+      {hook:'I DID NOT BELIEVE IT…', reveal:'PIRATE TOKEN!', reward:'token', voice:'A kid at school told me there was a map where you get the pirate token. I did not believe him. So I got home, typed code {CODE}, jumped into {MAP}, went for the machine… and look. It was true. Your turn.', title:'PIRATE TOKEN', cover:'WAS IT TRUE?', needs:['token_pirata_en_mapa']},
+      {hook:'HOW DID HE GET IT?', reveal:'PIRATE TOKEN!', reward:'token', voice:'My friend had the pirate token and would not tell me how he got it. Finally he told me: a map called {MAP}. Code {CODE}. I jumped in, leveled up with the XP, reached the machine… and now I have it too.', title:'HOW HE GOT IT', cover:'HOW DID HE DO IT?', needs:['token_pirata_en_mapa','xp_en_mapa']}
     ],
     MAP_DISCOVERY: [
       {hook:'CHECK THIS MAP', voice:'This is {MAP}. Level up with the XP, run through the rooms and reach the machine. See what drops. Code {CODE}.', title:'SEE WHAT DROPS', cover:'CHECK THIS MAP', needs:['xp_en_mapa']}
@@ -113,8 +126,8 @@ window.PZ_PUB = {
 
 // Títulos y cierres traducidos para PT y FR (se basan en la versión EN)
 window.PZ_TITLE_TR = {
-  pt:{'NEW SKIN!':'SKIN NOVA!','PIRATE TOKEN':'TOKEN PIRATA','WHICH ONE?':'QUAL VOCÊ ESCOLHE?','HIS REACTION':'A REAÇÃO DELE','LOOK AT THIS':'OLHA ISSO','WANT IT?':'VOCÊ QUER?','A BUG?':'UM BUG?','NEW IN FORTNITE':'NOVIDADE NO FORTNITE','WHO WINS?':'QUAL GANHA?','SEE WHAT DROPS':'OLHA O QUE SAI','LOOK AT THIS SKIN':'OLHA ESSA SKIN','SEE WHAT YOU GET':'OLHA O QUE VOCÊ GANHA','WHAT DROPS HERE?':'O QUE SAI AQUI?','WHAT IS INSIDE?':'O QUE TEM DENTRO?'},
-  fr:{'NEW SKIN!':'NOUVEAU SKIN !','PIRATE TOKEN':'JETON PIRATE','WHICH ONE?':'LEQUEL TU CHOISIS ?','HIS REACTION':'SA RÉACTION','LOOK AT THIS':'REGARDE ÇA','WANT IT?':'TU LE VEUX ?','A BUG?':'UN BUG ?','NEW IN FORTNITE':'NOUVEAU SUR FORTNITE','WHO WINS?':'QUI GAGNE ?','SEE WHAT DROPS':'REGARDE CE QUI TOMBE','LOOK AT THIS SKIN':'REGARDE CE SKIN','SEE WHAT YOU GET':'REGARDE CE QUE TU GAGNES','WHAT DROPS HERE?':"QU'EST-CE QUI TOMBE ?",'WHAT IS INSIDE?':"QU'Y A-T-IL DEDANS ?"}
+  pt:{'NEW SKIN!':'SKIN NOVA!','PIRATE TOKEN':'TOKEN PIRATA','WHICH ONE?':'QUAL VOCÊ ESCOLHE?','HIS REACTION':'A REAÇÃO DELE','LOOK AT THIS':'OLHA ISSO','WANT IT?':'VOCÊ QUER?','A BUG?':'UM BUG?','NEW IN FORTNITE':'NOVIDADE NO FORTNITE','WHO WINS?':'QUAL GANHA?','SEE WHAT DROPS':'OLHA O QUE SAI','LOOK AT THIS SKIN':'OLHA ESSA SKIN','SEE WHAT YOU GET':'OLHA O QUE VOCÊ GANHA','WHAT DROPS HERE?':'O QUE SAI AQUI?','WHAT IS INSIDE?':'O QUE TEM DENTRO?','HOW HE GOT IT':'COMO ELE CONSEGUIU','FREE XP IN FORTNITE':'XP GRÁTIS NO FORTNITE','FREE PIRATE TOKEN':'TOKEN PIRATA GRÁTIS'},
+  fr:{'NEW SKIN!':'NOUVEAU SKIN !','PIRATE TOKEN':'JETON PIRATE','WHICH ONE?':'LEQUEL TU CHOISIS ?','HIS REACTION':'SA RÉACTION','LOOK AT THIS':'REGARDE ÇA','WANT IT?':'TU LE VEUX ?','A BUG?':'UN BUG ?','NEW IN FORTNITE':'NOUVEAU SUR FORTNITE','WHO WINS?':'QUI GAGNE ?','SEE WHAT DROPS':'REGARDE CE QUI TOMBE','LOOK AT THIS SKIN':'REGARDE CE SKIN','SEE WHAT YOU GET':'REGARDE CE QUE TU GAGNES','WHAT DROPS HERE?':"QU'EST-CE QUI TOMBE ?",'WHAT IS INSIDE?':"QU'Y A-T-IL DEDANS ?",'HOW HE GOT IT':'COMMENT IL L’A EU','FREE XP IN FORTNITE':'XP GRATUIT SUR FORTNITE','FREE PIRATE TOKEN':'JETON PIRATE GRATUIT'}
 };
 
 window.PZ_DEFAULT_FACTS = [
