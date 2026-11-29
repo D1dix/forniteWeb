@@ -18,7 +18,7 @@ const cache = new Map(); // id -> {blob,url}
 function load(k, d){ try{ const v = localStorage.getItem(LS+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
 function toast(msg, ms=3500){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, ms); }
-const APP_VERSION='2.3';
+const APP_VERSION='2.4';
 function setStatus(){ const p=['v'+APP_VERSION]; p.push(S.el ? 'ElevenLabs ✓' : 'ElevenLabs ✗'); p.push(st.token ? 'Drive ✓' : 'Drive ✗'); $('status').textContent = p.join(' · '); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function today(){ return new Date().toISOString().slice(0,10); }
@@ -252,6 +252,7 @@ function clipsFor(cat, skin){
     const t = vids().filter(x=>/01_TOKEN\/Clips_del_juego/.test(x.folder));
     const order = [/animacion|aparece/, /mapa_|maquinas/, /mapa_|cofres/, /pantalla_reclamar/];
     const out=[]; order.forEach(re=>{ const c = shuffle(t.filter(x=>re.test(x.name) && !out.includes(x)))[0]; if(c) out.push(c); });
+    const nv = vids().filter(x=>/01_TOKEN\/Tweets_y_noticias/.test(x.folder) && !/eliminado|tweet_token|_FALSO/i.test(x.name));
     const news = nv.find(x=>/^NOTICIA__/.test(x.name)) || shuffle(nv)[0]; if(news) out.unshift(news);   // gancho: noticia/arte oficial (p. ej. Golden Week)
     return {skin:'TOKEN', clips:out.map(B)};
   }
@@ -266,6 +267,7 @@ function clipsFor(cat, skin){
     // noticia/tweet (vídeo o imagen de 01_TOKEN/Tweets_y_noticias) → «¡YA EN MI ISLA!» → buscador → isla → token en el mapa
     // fuera los que parecen tweets inventados (p. ej. un «Epic Games» falso): nombre con «eliminado», «tweet_token» o «_FALSO»
     const news = media().filter(x=>/01_TOKEN\/Tweets_y_noticias/.test(x.folder) && !/eliminado|tweet_token|_FALSO/i.test(x.name));
+    const vid = shuffle(news.filter(x=>isVideo(x.name)))[0], img = shuffle(news.filter(x=>isImage(x.name)))[0];
     const tk = vids().filter(x=>/01_TOKEN\/Clips_del_juego/.test(x.folder));
     const rev = tk.find(x=>/animacion_you_found_en_mapa/.test(x.name)) || shuffle(tk.filter(x=>/you_found|mapa_/.test(x.name)))[0];
     const clips = [vid, img].filter(Boolean).map(x=>({item:x, start:0, dur:0, frame:'C'}));
