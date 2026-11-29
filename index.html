@@ -6,7 +6,7 @@
 <title>PREMIAZO Studio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=21">
+<link rel="stylesheet" href="styles.css?v=22">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -31,6 +31,7 @@
       <label>Skin protagonista del día<input id="loteSkin" placeholder="vacío = la primera de SKINS_PRIORIDAD"></label>
       <label>Cuántos Shorts<select id="loteN"><option>6</option><option>3</option><option>1</option></select></label>
       <label class="chk"><input type="checkbox" id="loteDrive" checked> Guardar en Drive</label>
+      <label class="chk"><input type="checkbox" id="loteAICover" checked> Portadas con IA (OpenAI)</label>
     </div>
     <div class="row"><button id="btnLote">🤖 Hacer los Shorts del día</button></div>
     <ol id="loteLog" class="lotelog"></ol>
@@ -132,7 +133,7 @@
           <label>Segundo<input id="coverTime" type="number" value="1" step="0.1" min="0"></label>
         </div>
         <label>Texto de la portada (2-4 palabras)<input id="coverText"></label>
-        <div class="row"><button id="btnCover">Hacer portada</button><button id="btnCoverDl" class="ghost">Descargar JPG</button><button id="btnCoverDrive" class="ghost">Guardar en Drive</button></div>
+        <div class="row"><button id="btnCoverAI">🎨 Portada con IA</button><button id="btnCover" class="ghost">Portada rápida</button><button id="btnCoverDl" class="ghost">Descargar JPG</button><button id="btnCoverDrive" class="ghost">Guardar en Drive</button></div>
         <div class="stage small"><canvas id="cvCover" width="1080" height="1920"></canvas></div>
       </div>
     </div>
@@ -165,6 +166,13 @@
         <div class="row"><button id="btnTestEl" class="ghost">Probar conexión</button><span class="hint" id="elTest"></span></div>
       </div>
       <div class="card">
+        <h2>OpenAI (portadas con IA)</h2>
+        <label>Clave API de OpenAI (se guarda solo en este navegador)<input id="setOa" type="password" autocomplete="off"></label>
+        <label>Modelo de imagen<input id="setOaModel" placeholder="gpt-image-2"></label>
+        <p class="hint">Hace la portada copiando el estilo de tus portadas de <b>04_PORTADAS</b> y <b>01_TOKEN/Portadas</b>, con la skin o el token del Short. Cada portada gasta créditos de OpenAI.</p>
+        <div class="row"><button id="btnTestOa" class="ghost">Probar conexión</button><span class="hint" id="oaTest"></span></div>
+      </div>
+      <div class="card">
         <h2>Google Drive</h2>
         <label>ID de cliente OAuth de Google<input id="setGid" placeholder="xxxxxxxx.apps.googleusercontent.com"></label>
         <label>Carpeta raíz de la biblioteca<input id="setRoot"></label>
@@ -192,8 +200,8 @@
 </section>
 </main>
 <div id="toast" class="toast" hidden></div>
-<script src="templates.js?v=21"></script>
-<script src="mp4-muxer.js?v=21"></script>
-<script src="app.js?v=21"></script>
+<script src="templates.js?v=22"></script>
+<script src="mp4-muxer.js?v=22"></script>
+<script src="app.js?v=22"></script>
 </body>
 </html>

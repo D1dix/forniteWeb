@@ -8,7 +8,7 @@ const DEF = {
   el:'', voiceEs:'9iaRiYAiGlZImkI1Ruyh', voiceEn:'TX3LPaxmHKxFdv7VOQHJ',
   gid:'', root:'PREMIAZO_Biblioteca_FINAL',
   map:'LUCKY 1V1', code:'2678-6238-9804', mapFull:'LUCKY 1V1 CHRISTMAS 🎄 TODAS LAS ARMAS',
-  menuCuts:'26.1:0.9, 27.08:0.72, 29.3:1.2',
+  menuCuts:'26.1:0.9, 27.08:0.72, 29.3:1.2', oa:'', oaModel:'gpt-image-2',
   facts: JSON.stringify(window.PZ_DEFAULT_FACTS, null, 1)
 };
 const S = Object.assign({}, DEF, load('settings', {}));
@@ -18,7 +18,7 @@ const cache = new Map(); // id -> {blob,url}
 function load(k, d){ try{ const v = localStorage.getItem(LS+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
 function toast(msg, ms=3500){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, ms); }
-const APP_VERSION='2.1';
+const APP_VERSION='2.2';
 function setStatus(){ const p=['v'+APP_VERSION]; p.push(S.el ? 'ElevenLabs ✓' : 'ElevenLabs ✗'); p.push(st.token ? 'Drive ✓' : 'Drive ✗'); $('status').textContent = p.join(' · '); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function today(){ return new Date().toISOString().slice(0,10); }
@@ -36,7 +36,7 @@ $('tabs').addEventListener('click', e => {
 });
 
 // ---------------- Ajustes ----------------
-const setMap = {setEl:'el',setVoiceEs:'voiceEs',setVoiceEn:'voiceEn',setGid:'gid',setRoot:'root',setMap:'map',setCode:'code',setMapFull:'mapFull',setMenuCuts:'menuCuts',setFacts:'facts'};
+const setMap = {setEl:'el',setVoiceEs:'voiceEs',setVoiceEn:'voiceEn',setGid:'gid',setRoot:'root',setMap:'map',setCode:'code',setMapFull:'mapFull',setMenuCuts:'menuCuts',setFacts:'facts',setOa:'oa',setOaModel:'oaModel'};
 for(const [id,k] of Object.entries(setMap)) $(id).value = S[k] || '';
 $('btnSave').onclick = () => {
   for(const [id,k] of Object.entries(setMap)) S[k] = $(id).value.trim();
@@ -248,6 +248,7 @@ function clipsFor(cat, skin){
     const t = vids().filter(x=>/01_TOKEN\/Clips_del_juego/.test(x.folder));
     const order = [/animacion|aparece/, /mapa_|maquinas/, /mapa_|cofres/, /pantalla_reclamar/];
     const out=[]; order.forEach(re=>{ const c = shuffle(t.filter(x=>re.test(x.name) && !out.includes(x)))[0]; if(c) out.push(c); });
+    const news = shuffle(vids().filter(x=>/01_TOKEN\/Tweets_y_noticias/.test(x.folder)))[0]; if(news) out.unshift(news);   // gancho: noticia/arte oficial (p. ej. Golden Week)
     return {skin:'TOKEN', clips:out.map(B)};
   }
   if(cat==='STORY_TOKEN'){
@@ -429,11 +430,21 @@ function drawCaption(groups, t, accent){
   parts.forEach((p,i)=>{ const w=g[i]; const on = t>=w.s && t<=w.e+0.05; const size = Math.round(96*scale); txt(p, x+widths[i]*scale/2, y + (on?-6:0), size, on?accent:'#ffffff', {maxW:9999}); x += (widths[i]+sp)*scale; });
   cx.restore();
 }
+// Clips de nuestro mapa: 01 = XP a lo bestia · 02/03 = ir a la máquina · 06 = XP y máquina · 04/05 = paseos (solo si no hay otro)
+function pickMapClip(mapItems){
+  const cat = $('cat').value, purpose = (cat==='MAP_REWARD' && st.reward==='xp') ? 'xp' : /MAP_REWARD|STORY_TOKEN|FREE_TOKEN/.test(cat) ? 'machine' : 'any';
+  const prefs = { xp:[/gameplay_01/, /gameplay_06/, /gameplay_03/], machine:[/gameplay_02/, /gameplay_03/, /gameplay_06/], any:[/gameplay_01/, /gameplay_02/, /gameplay_03/, /gameplay_06/] }[purpose];
+  const cands = prefs.map(re=>mapItems.find(x=>re.test(x.name))).filter(Boolean);
+  if(!cands.length) return shuffle(mapItems)[0];
+  const rc = recentClips(); const fresh = cands.filter(x=>!rc.has(x.name));
+  const pool = (fresh.length ? fresh : cands).slice(0, 2);
+  return pool[Math.floor(Math.random()*pool.length)];
+}
 function plan(total, menuItem, mapItems){
   const segs=[]; const b = st.basket; const closing = 2.2;
   let t = 0;
   // montaje: gancho = clip del token en nuestro mapa más largo; revelación = animación «You found» en el mapa
-  const mHook = st.montage ? (b.find(x=>/mapa_gold|mapa_pirate|maquinas/.test(x.item.name)) || b[0]) : null;
+  const mHook = st.montage ? (b.find(x=>/NOTICIA__|mapa_gold|mapa_pirate|maquinas/.test(x.item.name)) || b[0]) : null;
   const mRev = st.montage ? (b.find(x=>/animacion_you_found_en_mapa|you_found/.test(x.item.name) && x!==mHook) || null) : null;
   const pre = st.montage ? [mHook] : (b.length>1 ? b.slice(0,-1) : b.slice());           // gancho + desarrollo
   const last = st.montage ? (mRev || (b.length>1 ? b[b.length-1] : null)) : (b.length>1 ? b[b.length-1] : null);               // revelación
@@ -444,8 +455,7 @@ function plan(total, menuItem, mapItems){
   if(menuItem && cuts.length){ cuts.forEach(([s,d])=>{ segs.push({item:menuItem, start:s, dur:d, menu:true}); t+=d; }); }
   const revDur = last ? 2.0 : 0;
   let left = total - t - revDur - closing;
-  if(mapItems.length && left>0.5){ const n = st.montage ? Math.max(2, Math.round(left/0.8)) : Math.max(1, Math.min(mapItems.length, Math.round(left/(st.fmt? Math.max(1.2, st.fmt.cut) : 2.5)))); const seed = Math.floor(Math.random()*1000);
-    for(let i=0;i<n;i++){ const it = mapItems[(seed+i)%mapItems.length]; segs.push({item:it, start: st.montage ? +(1+Math.random()*14).toFixed(1) : 2+((seed*7+i*13)%8), dur:left/n, map:true}); } t+=left; left=0; }
+  if(mapItems.length && left>0.5){ const it = pickMapClip(mapItems); segs.push({item:it, start:999, dur:left, map:true}); t+=left; left=0; }   // un solo clip, terminando en su mejor momento
   if(last){ segs.push({item:last.item, start:last.start, dur:revDur+Math.max(0,left), frame:last.frame, reveal:true}); t+=revDur+Math.max(0,left); }
   const endItem = menuItem && cuts.length ? {item:menuItem, start:cuts[cuts.length-1][0], dur:closing, closing:true} : (segs.length ? Object.assign({}, segs[segs.length-1], {dur:closing, closing:true}) : null);
   if(endItem) segs.push(endItem);
@@ -740,6 +750,56 @@ async function makeCover(it, time, frame, text, catKey){
   g.restore();
   return await new Promise(r=>c.toBlob(r, 'image/jpeg', 0.92));
 }
+// ---------------- Portadas con IA (OpenAI) ----------------
+async function oaFetch(path, opts={}){
+  if(!S.oa) throw new Error('Falta la clave de OpenAI (Ajustes).');
+  opts.headers = Object.assign({Authorization:'Bearer '+S.oa}, opts.headers||{});
+  const r = await fetch('https://api.openai.com/v1'+path, opts);
+  if(!r.ok){ let t=''; try{ t = await r.text(); }catch(e){} throw new Error('OpenAI '+r.status+': '+t.slice(0,240)); }
+  return r;
+}
+$('btnTestOa').onclick = async () => { S.oa = $('setOa').value.trim(); $('oaTest').textContent='Probando…';
+  try{ await oaFetch('/models'); $('oaTest').textContent='Conectado ✓'; $('oaTest').className='hint ok'; }catch(e){ $('oaTest').textContent=e.message; $('oaTest').className='hint bad'; } };
+const toPng = (src, w, h, fx=0.5) => { const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d'); const sw0=src.videoWidth||src.naturalWidth||src.width, sh0=src.videoHeight||src.naturalHeight||src.height, ar=w/h; let sw,sh,sx0,sy0;
+  if(sw0/sh0>ar){ sh=sh0; sw=sh0*ar; sx0=Math.max(0,Math.min(sw0-sw, sw0*fx-sw/2)); sy0=0; } else { sw=sw0; sh=sw0/ar; sx0=0; sy0=(sh0-sh)/2; }
+  g.drawImage(src, sx0, sy0, sw, sh, 0, 0, w, h); return new Promise(r=>c.toBlob(r,'image/png')); };
+const loadImg = url => new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=()=>rej(new Error('No se pudo leer una imagen de referencia')); im.src=url; });
+function coverRefs(catKey){
+  const tokenish = /FREE_TOKEN|STORY_TOKEN/.test(catKey) || (catKey==='MAP_REWARD' && st.reward==='token');
+  const imgs = st.lib.filter(x=>isImage(x.name) && (tokenish ? /01_TOKEN\/Portadas/.test(x.folder) : /^04_PORTADAS/.test(x.folder)));
+  return shuffle(imgs).slice(0,3);
+}
+async function makeCoverAI(it, time, frame, text, catKey){
+  const v = await loadVideo((await dBlob(it)).url); await seek(v, time);
+  const subjectPng = await toPng(v, 1024, 1536, frameX(it.name, frame));
+  const refs = coverRefs(catKey); const refPngs = [];
+  for(const r of refs){ try{ refPngs.push(await toPng(await loadImg((await dBlob(r)).url), 576, 1024)); }catch(e){} }
+  const skin = ($('skin').value||'').replace(/_/g,' ').trim();
+  const subject = /FREE_TOKEN|STORY_TOKEN/.test(catKey) || (catKey==='MAP_REWARD' && st.reward==='token') ? 'the Fortnite Pirate Shop token in the game' : catKey==='MAP_REWARD' ? 'the XP reward in the Fortnite map' : (skin ? 'the Fortnite skin '+skin : 'the Fortnite gameplay scene');
+  const prompt = `Vertical YouTube Shorts thumbnail, 9:16. Image 1 is the main subject: ${subject} — keep it recognizable and big in the center.
+Images 2+ are thumbnails of the channel: copy ONLY their visual style — huge sticker-style headline with thick black outline and a colored 3D drop shadow, slightly tilted; bright saturated colors; light rays and glow behind the subject; a big red curved arrow pointing at the subject; high contrast Fortnite look.
+Headline text, spelled exactly and nothing else: "${(text||'').toUpperCase()}".
+Do NOT copy any other text, logos, creator names, map codes, menus, "CLAIM ALL" buttons, admin panels, prices or watermarks from the references. Do not write words like FREE or GRATIS unless they are in the headline.
+Keep the bottom 15% simple and without text (a code will be placed there).`;
+  const fd = new FormData();
+  fd.append('model', S.oaModel || 'gpt-image-2'); fd.append('prompt', prompt); fd.append('size','1024x1536'); fd.append('quality','medium'); fd.append('n','1');
+  fd.append('image[]', subjectPng, 'subject.png'); refPngs.forEach((b,k)=>fd.append('image[]', b, 'ref'+k+'.png'));
+  const j = await (await oaFetch('/images/edits', {method:'POST', body:fd})).json();
+  const b64 = j.data && j.data[0] && j.data[0].b64_json; if(!b64) throw new Error('OpenAI no devolvió imagen');
+  const im = await loadImg('data:image/png;base64,'+b64);
+  const c = $('cvCover'), g = c.getContext('2d'); const sc = Math.max(W/im.width, H/im.height), dw = im.width*sc, dh = im.height*sc;
+  g.drawImage(im, (W-dw)/2, (H-dh)/2, dw, dh);
+  // el código lo ponemos nosotros (la IA a veces cambia números)
+  g.save(); g.fillStyle='#ffd400'; g.beginPath(); g.roundRect(150, 1690, 780, 150, 75); g.fill(); g.lineWidth=10; g.strokeStyle='#000'; g.stroke();
+  g.font='96px "Luckiest Guy", Impact, sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#000'; g.fillText(S.code, 540, 1772); g.restore();
+  return await new Promise(r=>c.toBlob(r, 'image/jpeg', 0.92));
+}
+$('btnCoverAI').onclick = async () => {
+  const i = $('coverClip').value; if(i==='') return toast('Añade clips al Short primero.');
+  const b=$('btnCoverAI'); b.disabled=true; toast('Creando portada con IA… (puede tardar 30-60 s)', 8000);
+  try{ st.cover = await makeCoverAI(st.basket[+i].item, +$('coverTime').value||1, st.basket[+i].frame, $('coverText').value, $('cat').value); toast('Portada con IA lista.'); }catch(e){ toast(e.message, 8000); }
+  b.disabled=false;
+};
 $('btnCover').onclick = async () => {
   const i = $('coverClip').value; if(i==='') return toast('Añade clips al Short primero.');
   try{ st.cover = await makeCover(st.basket[+i].item, +$('coverTime').value||1, st.basket[+i].frame, $('coverText').value, $('cat').value); toast('Portada lista.'); }catch(e){ toast(e.message, 6000); }
@@ -836,7 +896,9 @@ $('btnLote').onclick = async () => {
         const name = st.outName, baseName = name.replace(/\.\w+$/,'');
         li.textContent = li.textContent.replace(/—.*$/,'— portada y textos…');
         const ci = /MAP_REWARD|STORY_TOKEN/.test(j.cat) ? j.basket.length-1 : j.basket.findIndex(x=>/02_SKINS|REACCION/.test(x.item.folder+x.item.name)); const cb = j.basket[Math.max(0,ci)];
-        const cover = await makeCover(cb.item, 2, cb.frame, st.coverText || $('screenTitle').value, j.cat);
+        let cover;
+        if($('loteAICover').checked && S.oa){ try{ li.textContent = li.textContent.replace(/—.*$/,'— portada con IA…'); cover = await makeCoverAI(cb.item, 2, cb.frame, st.coverText || $('screenTitle').value, j.cat); }catch(e){ loteLog('Portada con IA falló ('+e.message.slice(0,90)+'), uso la rápida.', 'bad'); } }
+        if(!cover) cover = await makeCover(cb.item, 2, cb.frame, st.coverText || $('screenTitle').value, j.cat);
         const texts = textsToTxt(pubTexts(['es','en','pt','fr']));
         if($('loteDrive').checked){ li.textContent = li.textContent.replace(/—.*$/,'— subiendo a Drive…');
           await dUpload(blob, name, '08_SHORTS_LISTOS'); await dUpload(cover, baseName+'_PORTADA.jpg', '08_SHORTS_LISTOS'); await dUpload(new Blob([texts],{type:'text/plain'}), baseName+'_TEXTOS.txt', '08_SHORTS_LISTOS'); }
