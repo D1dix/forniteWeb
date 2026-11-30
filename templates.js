@@ -120,8 +120,8 @@ window.PZ_TEMPLATES = {
     ],
     MAP_REWARD: [
       {hook:'¿HAS VISTO ESTE MAPA?', voice:'Mira este recorrido de {MAP}. ¿Encuentras todas las zonas secretas? Te dejo el código {CODE} para que lo pruebes.', title:'CONOCE NUESTRO MAPA', cover:'MIRA EL MAPA', needs:[]},
-      {hook:'MIRA LO QUE SALE EN MI MAPA…', mid:'SIGUE EL PASILLO…', reveal:'¡LA CAJA FUERTE!', voice:'Mi mapa tiene una sala secreta. Cuando acaba la cuenta atrás, corre por el pasillo hasta la caja fuerte… y mira lo que hay dentro. Entra en {MAP} con el código {CODE} y encuéntrala.', title:'SALA SECRETA', cover:'¿LA HAS VISTO?', needs:[]},
-      {hook:'NADIE ENCUENTRA ESTA SALA…', mid:'SIGUE EL PASILLO…', reveal:'¡LA CAJA FUERTE!', voice:'Casi nadie encuentra esta sala de mi mapa. Espera a la cuenta atrás, cruza el pasillo rosa… y llegas a la caja fuerte. Código {CODE}, a ver si la encuentras.', title:'¿LA ENCUENTRAS?', cover:'SALA SECRETA', needs:[]}
+      {hook:'MIRA LO QUE SALE EN MI MAPA…', mid:'SIGUE EL PASILLO…', reveal:'¡LA CAJA FUERTE!', voice:'Mi mapa tiene una sala secreta. Pasa la zona de XP y corre por el pasillo rosa hasta la caja fuerte… y mira lo que hay dentro. Entra en {MAP} con el código {CODE} y encuéntrala.', title:'SALA SECRETA', cover:'¿LA HAS VISTO?', needs:[]},
+      {hook:'NADIE ENCUENTRA ESTA SALA…', mid:'SIGUE EL PASILLO…', reveal:'¡LA CAJA FUERTE!', voice:'Casi nadie encuentra esta sala de mi mapa. Sigue las flechas, cruza el pasillo rosa… y llegas a la caja fuerte. Código {CODE}, a ver si la encuentras.', title:'¿LA ENCUENTRAS?', cover:'SALA SECRETA', needs:[]}
     ],
     MAP_DISCOVERY: [
       {hook:'MIRA ESTE MAPA', voice:'Este es {MAP}: una sala secreta con una caja fuerte al final. Pasa por las salas y llega hasta el tesoro. Código {CODE}.', title:'MIRA ESTE MAPA', cover:'MIRA ESTE MAPA', needs:[]},
@@ -188,7 +188,7 @@ window.PZ_TEMPLATES = {
     ],
     MAP_REWARD: [
       {hook:'HAVE YOU SEEN THIS MAP?', voice:'Take a look at this area in {MAP}. Can you find every hidden corner? Try code {CODE} to explore it.', title:'EXPLORE OUR MAP', cover:'CHECK THIS MAP', needs:[]},
-      {hook:'MY MAP HAS A SECRET ROOM…', mid:'FOLLOW THE HALLWAY…', reveal:'THE VAULT!', voice:'My map has a secret room. When the countdown ends, run down the hallway to the vault… and look what is inside. Jump into {MAP} with code {CODE} and find it.', title:'SECRET ROOM', cover:'SECRET ROOM', needs:[]}
+      {hook:'MY MAP HAS A SECRET ROOM…', mid:'FOLLOW THE HALLWAY…', reveal:'THE VAULT!', voice:'My map has a secret room. Pass the XP zone and run down the pink hallway to the vault… and look what is inside. Jump into {MAP} with code {CODE} and find it.', title:'SECRET ROOM', cover:'SECRET ROOM', needs:[]}
     ],
     MAP_DISCOVERY: [
       {hook:'CHECK THIS MAP', voice:'Inside {MAP}, discover a secret room and a vault with hidden rewards. Run through the rooms and reach the treasure. Code {CODE}.', title:'CHECK THIS MAP', cover:'CHECK THIS MAP', needs:[]}
