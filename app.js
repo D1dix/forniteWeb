@@ -18,7 +18,7 @@ const cache = new Map(); // id -> {blob,url}
 function load(k, d){ try{ const v = localStorage.getItem(LS+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
 function toast(msg, ms=3500){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, ms); }
-const APP_VERSION='4.0';
+const APP_VERSION='4.3';
 function setStatus(){ const p=['v'+APP_VERSION]; p.push(S.el ? 'ElevenLabs ✓' : 'ElevenLabs ✗'); p.push(st.token ? 'Drive ✓' : 'Drive ✗'); $('status').textContent = p.join(' · '); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function today(){ return new Date().toISOString().slice(0,10); }
@@ -132,11 +132,21 @@ async function dWalk(id, path){
     else st.lib.push({id:'d_'+k.id, did:k.id, name:k.name, folder:path||'(raíz)', size:+k.size||0, created:Date.parse(k.createdTime||'')||0, src:'drive'});
   }
 }
+// Descarga de Drive con límite de tiempo y mensaje de archivo concreto.
 async function dBlob(item){
   if(cache.has(item.id)) return cache.get(item.id);
   let blob;
   if(item.src==='local') blob = item.file;
-  else blob = await (await gfetch(DQ+'/'+item.did+'?alt=media&supportsAllDrives=true')).blob();
+  else {
+    const controller = new AbortController();
+    const timer = setTimeout(()=>controller.abort(), 60000);
+    try {
+      const response = await gfetch(DQ+'/'+item.did+'?alt=media&supportsAllDrives=true', {signal:controller.signal});
+      blob = await response.blob();
+    } catch(e) {
+      throw new Error('No se pudo descargar '+item.name+' de Drive: '+(e.name==='AbortError'?'superó 60 s':e.message));
+    } finally { clearTimeout(timer); }
+  }
   const v = {blob, url:URL.createObjectURL(blob)}; cache.set(item.id, v); return v;
 }
 async function dUpload(blob, name, folderPath){
@@ -332,13 +342,40 @@ function pickRewardPath(advance){
   if(advance) save('skinRewardRotation', n+1);
   return {kind:hit[0], src:shuffle(hit[1])[0]};
 }
-// Tuits / noticias / capturas como gancho (fuera los que parecen inventados o atribuidos a Epic: «eliminado», «tweet_token», «_FALSO»)
+// Biblioteca editorial: todos los vídeos/capturas sobre el tema pueden servir de GANCHO.
+// La apariencia de un tuit no acredita autoría; la comprobación de hechos es independiente.
+// Detecta automáticamente los tuits, capturas y vídeos que YA tienes en Drive,
+// independientemente de la carpeta. No hace falta renombrarlos ni clasificarlos.
+const tweetMedia = x => /tweet|twitter|hypex|epicgames|epic_games|captura|screenshot|golden[_ .-]?week|noticia/i.test((x.name||'')+' '+(x.folder||''));
+const tokenMedia = x => /token|pirat|golden[_ .-]?week|pirate.shop|gold.skin/i.test((x.name||'')+' '+(x.folder||''));
+function newsScore(x, topic){
+  const n=(x.name||'').toLowerCase(), f=(x.folder||'').toLowerCase();
+  let score=0;
+  if(tweetMedia(x)) score+=8;
+  if(/tweet|hypex/.test(n)) score+=9;
+  if(/golden[_ .-]?week/.test(n)) score+=topic==='token'?12:4;
+  if(/token|pirat/.test(n)) score+=topic==='token'?10:2;
+  if(/noticia/.test(n)) score+=4;
+  if(/captura|screenshot/.test(n)) score+=3;
+  if(/eliminado/.test(n)) score+=3; // título del archivo no implica que la afirmación sea real
+  if(/con_fondo/.test(n)) score+=1;
+  if(/05_videos_ejemplo|09_nuestros_shorts_hechos/.test(f)) score-=8;
+  if(/08_shorts_listos/.test(f)) score-=99;
+  if(recentClips().has(x.name)) score-=7;
+  return score;
+}
 function hookMedia(topic, skin){
-  const re = topic==='token' ? /token|pirat/i : topic==='pavos' ? /pavos|vbucks|v-bucks/i : topic==='skin' ? (skin ? new RegExp(skin.split('_')[0],'i') : /skin/i) : /./;
-  const pool = media().filter(x => (/Tweets_y_noticias|10_CLIPS_IMPORTADOS|05_VIDEOS_EJEMPLO|01_TOKEN|04_PORTADAS/.test(x.folder) || /^(GLITCH|BUG|NOTICIA)__/i.test(x.name)) && !/eliminado|_FALSO/i.test(x.name));
-  const relevant = pool.filter(x=>re.test(x.name));
-  // El nombre no siempre menciona la skin/token; preferimos material temático sin bloquear formatos por nomenclatura.
-  return shuffle(relevant.length?relevant:pool);
+  const subject = topic==='token' ? /token|pirat|golden[_ .-]?week/i :
+    topic==='pavos' ? /pavos|v.bucks|vbucks/i :
+    topic==='skin' ? (skin ? new RegExp(skin.split('_')[0].replace(/[^a-zA-Z0-9]/g,''),'i') : /skin|golden[_ .-]?week/i) : /./;
+  const pool=media().filter(x=> !/^08_SHORTS_LISTOS|^09_NUESTROS_SHORTS_HECHOS/i.test(x.folder||'') &&
+    (tweetMedia(x) || /^(GLITCH|BUG|NOTICIA|TOKEN__|SCREENSHOT|PAVOS__)/i.test(x.name) ||
+    /^(01_TOKEN|02_SKINS|04_PORTADAS|10_CLIPS_IMPORTADOS)/i.test(x.folder||'')));
+  const relevant=pool.filter(x=>subject.test((x.name||'')+' '+(x.folder||'')));
+  const chosen = relevant.length?relevant:pool;
+  // Prioridad al material informativo específico; rotación entre los de puntuación similar.
+  return chosen.map(x=>({x,score:newsScore(x,topic)+Math.random()*1.5}))
+    .sort((a,b)=>b.score-a.score).map(v=>v.x);
 }
 const ownGameplay = () => vids().filter(x=>ownMap(x) && /^MAPA__gameplay/.test(x.name));
 // Complementos editoriales de la biblioteca; NO son demostraciones de premios en nuestra isla.
@@ -368,10 +405,10 @@ function clipsFor(cat, skin){
     // Token SOLO con caja fuerte/registradora propia + clip real del token en nuestro mapa. Sin cofres de Battle Royale ni nodo XP.
     const ev = tokenEvidence();
     const pre = shuffle(ownGameplay().filter(x=>/sala_secreta/.test(x.name) && !/tesoro/.test(x.name)))[0];
-    if(ev.ok) return {skin:'TOKEN', clips:filler([...(pre?[B(pre)]:[]), {item:ev.vault.item,start:ev.vault.start,dur:0,frame:'auto'}, B(ev.reveal)],2), reward:'token'};
+    if(ev.ok) return {skin:'TOKEN', clips:filler([...hookMedia('token').filter(tweetMedia).slice(0,1).map(B), ...(pre?[B(pre)]:[]), {item:ev.vault.item,start:ev.vault.start,dur:0,frame:'auto'}, B(ev.reveal)],2), reward:'token'};
     // Sin la prueba del token: noticia/token de la biblioteca + caja fuerte propia si existe, sin afirmar resultado.
     const vault = shuffle(machineSources())[0];
-    const hooks = hookMedia('token').slice(0,1);
+    const hooks = [...hookMedia('token').filter(tweetMedia), ...hookMedia('token')].slice(0,1);
     const clips = uniqueBasket([...(hooks.length?hooks.map(B):topicClips('token',1).map(B)), ...(pre?[B(pre)]:[]), ...(vault?[{item:vault.item,start:vault.start,dur:0,frame:'auto'}]:[])]);
     return {skin:'TOKEN', clips:filler(clips,2,topicClips('token',2)), islandLast:!vault};
   }
@@ -384,7 +421,7 @@ function clipsFor(cat, skin){
   }
   if(cat==='FORTNITE_NEWS'){
     // Noticia / tendencia (como rumor) → si hay pruebas del token en NUESTRO mapa: caja fuerte + token; si no, gameplay propio al final
-    const news = hookMedia('any').slice(0,1);
+    const news = [...hookMedia('token').filter(tweetMedia), ...hookMedia('token'), ...hookMedia('any')].slice(0,1);
     if(!news.length) return {skin:'',clips:filler(shuffle(ownGameplay()).slice(0,2).map(B),2),islandLast:true};
     const ev = tokenEvidence();
     if(ev.ok && /token|pirat/i.test(news[0].name)) return {skin:'TOKEN', clips:[{item:news[0], start:0, dur:0, frame:'C'}, {item:ev.vault.item, start:ev.vault.start, dur:0, frame:'auto'}, {item:ev.reveal, start:0.2, dur:0, frame:'auto'}], reward:'token'};
@@ -396,7 +433,8 @@ function clipsFor(cat, skin){
     const ev = tokenEvidence();
     const story = skin ? [...skinClips(skin,1,1,0).game, ...skinClips(skin,1,0,0).intro.filter(x=>!/recompensa|claim/i.test(x.name))].slice(0,2) : [];
     const vault = ev.vault || shuffle(machineSources())[0];
-    const clips = [...story.map(B), ...(vault?[{item:vault.item,start:vault.start,dur:0,frame:'auto'}]:[]), ...(ev.ok?[B(ev.reveal)]:topicClips('token',1).map(B))];
+    const tweet=hookMedia('token').filter(tweetMedia).slice(0,1);
+    const clips = [...tweet.map(B), ...story.map(B), ...(vault?[{item:vault.item,start:vault.start,dur:0,frame:'auto'}]:[]), ...(ev.ok?[B(ev.reveal)]:topicClips('token',1).map(B))];
     return {skin, clips:filler(clips,2,topicClips('token',2)), reward:ev.ok?'token':null, islandLast:!ev.ok};
   }
   if(cat==='MAP_REWARD'){
@@ -486,7 +524,9 @@ $('btnAutoClips').onclick = () => {
 
 // ---------------- Categorías y guion ----------------
 const CATS = window.PZ_CATS;
-$('cat').innerHTML = Object.entries(CATS).map(([k,v])=>'<option value="'+k+'">'+esc(v.label)+'</option>').join('');
+const prominent=['MAP_REWARD','FREE_TOKEN','FREE_SKIN','MACHINE_SKIN','MAP_DISCOVERY','FORTNITE_NEWS'];
+$('cat').innerHTML = '<optgroup label="⭐ PRINCIPALES: atraen jugadores">'+prominent.map(k=>'<option value="'+k+'">'+esc(CATS[k].label)+'</option>').join('')+'</optgroup>'+
+  '<optgroup label="🎬 MÁS FORMATOS">'+Object.entries(CATS).filter(([k])=>!prominent.includes(k)).map(([k,v])=>'<option value="'+k+'">'+esc(v.label)+'</option>').join('')+'</optgroup>';
 const hist = load('hist', []);
 function checkCat(){ const used = hist.filter(h=>h.date===today() && h.lang===$('lang').value).map(h=>h.cat); $('catWarn').textContent = used.includes($('cat').value) ? '⚠️ Ya hiciste hoy un Short de esta categoría en este idioma.' : (used.length? 'Hoy ya: '+used.map(c=>(CATS[c]||{label:c}).label).join(', '):''); }
 $('cat').onchange = checkCat; $('lang').onchange = checkCat; checkCat();
@@ -518,14 +558,27 @@ function makeScript(next){
   const lang=$('lang').value, cat=$('cat').value;
   const all = (window.PZ_TEMPLATES[lang]||{})[cat]||[];
   if(!st.reward && st.basket.length) st.reward = inferReward(st.basket);
-  const ok = all.filter(tplOk);
+  let ok = all.filter(tplOk);
+  const goldenMedia = st.basket.some(b=>/golden.week|golden_week/i.test(b.item.name));
+  // Priorizar guiones de noticia comprobada solo cuando el vídeo realmente contiene Golden Week.
+  if(goldenMedia && ['FORTNITE_NEWS','FREE_TOKEN','TOKEN_GLITCH','STORY_TOKEN'].includes(cat)){
+    const special=(window.PZ_NEWS_TEMPLATES?.[lang]||[]);
+    if(special.length) ok=special;
+  } else if (['FORTNITE_NEWS','FREE_TOKEN','TOKEN_GLITCH','STORY_TOKEN'].includes(cat) &&
+    st.basket.some(b=>/tweet_token_eliminado|token.*eliminado/i.test(b.item.name))) {
+    // Captura sobre cofres aleatorios: gancho fuerte, sin atribuir a Epic una imagen no verificada.
+    const special=(window.PZ_TWEET_TOKEN_TEMPLATES?.[lang]||[]);
+    if(special.length) ok=special;
+  }
   if(!ok.length){ $('factsNote').textContent='No hay una plantilla aplicable a los clips seleccionados. Añade clips o revisa los hechos comprobados.'; $('factsNote').className='hint bad'; return; }
   if(next) st.tplIdx++;
   else if(st.autoPick){ const used = load('hist', []).filter(h=>h.cat===cat).slice(-4).map(h=>h.tpl); const off = Math.floor(Math.random()*ok.length);
     for(let k=0;k<ok.length;k++){ const c=(off+k)%ok.length; if(!used.includes(ok[c].hook+'|'+ok[c].title)){ st.tplIdx=c; break; } } }
   const t = ok[st.tplIdx % ok.length]; st.curTpl = t.hook+'|'+t.title;
   $('hook').value = fill(t.hook); $('voiceText').value = fill(voiceNoCode(t.voice)) + ({es:' ¡Suscríbete y sígueme en Fortnite!', en:' Subscribe and follow me in Fortnite!', pt:' Se inscreva e me siga no Fortnite!', fr:' Abonne-toi et suis-moi sur Fortnite !'}[lang]||''); $('screenTitle').value = fill(t.title); st.coverText = fill(t.cover); $('coverText').value = st.coverText; st.revealText = t.reveal ? fill(t.reveal) : ''; st.reveal2Text = t.reveal2 ? fill(t.reveal2).toUpperCase() : ''; st.midText = t.mid ? fill(t.mid) : ''; st.teaser = !!t.teaser; st.fixedTitle = !!t.fixed; st.bubble = !!t.bubble; st.montage = !!t.montage;
-  $('factsNote').textContent = t.reward ? 'Recompensa respaldada por clips clasificados: '+t.reward : 'Montaje editorial: los clips de apoyo no prueban una recompensa dentro del mapa.'; $('factsNote').className='hint ok';
+  $('factsNote').textContent = t.reward ? 'Recompensa respaldada por clips clasificados: '+t.reward :
+    st.basket.some(b=>tweetMedia(b.item)) ? 'Gancho elegido automáticamente de tus tuits/capturas: '+st.basket.filter(b=>tweetMedia(b.item)).map(b=>b.item.name).slice(0,2).join(' · ') :
+    'Montaje editorial: los clips de apoyo no prueban una recompensa dentro del mapa.'; $('factsNote').className='hint ok';
   st.voice=null; st.words=[]; $('voicePlayer').hidden=true;
 }
 $('btnGuion').onclick = () => makeScript(false); $('btnOtro').onclick = () => makeScript(true);
@@ -554,8 +607,22 @@ const cxRef = { c: cx };
 const small = document.createElement('canvas'); small.width=54; small.height=96; const sx = small.getContext('2d');
 function loadStill(url){ return new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>{ Object.assign(im, {videoWidth:im.naturalWidth, videoHeight:im.naturalHeight, duration:Infinity, currentTime:0, play(){ return Promise.resolve(); }, pause(){}, isStill:true}); res(im); }; im.onerror=()=>rej(new Error('No se pudo leer una imagen')); im.src=url; }); }
 async function loadMedia(item){ const u = (await dBlob(item)).url; return isImage(item.name) ? loadStill(u) : loadVideo(u); }
-function loadVideo(url){ return new Promise((res,rej)=>{ const v=document.createElement('video'); v.muted=true; v.playsInline=true; v.preload='auto'; v.src=url; v.onloadeddata=()=>res(v); v.onerror=()=>rej(new Error('No se pudo leer un vídeo')); }); }
-function seek(v,t){ return new Promise(r=>{ if(v.isStill) return r(); if(Math.abs(v.currentTime-t)<0.02) return r(); v.onseeked=()=>{v.onseeked=null;r();}; v.currentTime=t; }); }
+// Las promesas de vídeo antes podían quedar esperando para siempre al cargar o buscar un fotograma.
+function loadVideo(url){ return new Promise((res,rej)=>{
+  const v=document.createElement('video'); v.muted=true; v.playsInline=true; v.preload='auto';
+  const timer=setTimeout(()=>finish(new Error('Tiempo agotado al decodificar vídeo (30 s)')),30000);
+  function finish(err){clearTimeout(timer); v.onloadeddata=null; v.onerror=null; err?rej(err):res(v);}
+  v.onloadeddata=()=>finish(); v.onerror=()=>finish(new Error('No se pudo decodificar el vídeo'));
+  v.src=url; v.load();
+}); }
+function seek(v,t){ return new Promise((res,rej)=>{
+  if(v.isStill || Math.abs(v.currentTime-t)<0.02) return res();
+  const timer=setTimeout(()=>finish(new Error('Tiempo agotado al buscar fotograma (15 s)')),15000);
+  function finish(err){clearTimeout(timer); v.onseeked=null; v.onerror=null; err?rej(err):res();}
+  v.onseeked=()=>finish(); v.onerror=()=>finish(new Error('Error al buscar un fotograma'));
+  try { v.currentTime=Math.max(0, Math.min(t, Number.isFinite(v.duration)&&v.duration>0 ? Math.max(0,v.duration-.05) : t)); }
+  catch(e){finish(e);}
+}); }
 function frameX(name, mode){
   if(mode==='L') return 0.27; if(mode==='C') return 0.5; if(mode==='R') return 0.66;
   const n = name.toLowerCase();
@@ -839,10 +906,17 @@ async function renderOnce(mode){
   // Un reproductor por trozo, ya colocado en su segundo de inicio antes de grabar: los cortes son instantáneos (sin tirones al buscar)
   const segV = [];
   for(const [k,s] of segs.entries()){
-    prog.textContent='Preparando clip '+(k+1)+'/'+segs.length+'…';
-    const v = await loadMedia(s.item); v.loop = true;
-    const d = v.duration; if(isFinite(d) && d>0 && s.start + s.dur > d) s.start = Math.max(0, d - s.dur - 0.05);   // nunca imagen congelada
-    try{ await seek(v, s.start); }catch(e){} segV.push(v);
+    prog.textContent='Preparando clip '+(k+1)+'/'+segs.length+': '+s.item.name+'…';
+    let v;
+    try {
+      v = await loadMedia(s.item); v.loop = true;
+      const d = v.duration;
+      if(isFinite(d) && d>0 && s.start+s.dur>d) s.start=Math.max(0,d-s.dur-0.05);
+      await seek(v,s.start);
+    } catch(e) {
+      throw new Error('Problema en clip '+(k+1)+'/'+segs.length+' ('+s.item.name+'): '+e.message+'. Prueba a retirar ese clip o convertirlo a MP4 H.264.');
+    }
+    segV.push(v);
   }
   const vids = { get: () => null, forEach: f => segV.forEach(f) };
   // grabación: preferimos WebCodecs + MP4 (H.264/AAC, se abre en Windows y en cualquier móvil);
@@ -1086,7 +1160,12 @@ function pubTexts(langs){
   return langs.map(l => {
     const P = window.PZ_PUB[l];
     const baseLang = (l==='es') ? 'es' : 'en';
-    const tpls = ((window.PZ_TEMPLATES[baseLang]||{})[cat]||[]).filter(tplOk);
+    const goldenPub = st.basket.some(b=>/golden.week|golden_week/i.test(b.item.name));
+    const tweetEliminado=st.basket.some(b=>/tweet_token_eliminado|token.*eliminado/i.test(b.item.name));
+    const specialCat=['FORTNITE_NEWS','FREE_TOKEN','TOKEN_GLITCH','STORY_TOKEN'].includes(cat);
+    const tpls = goldenPub && specialCat ? (window.PZ_NEWS_TEMPLATES?.[baseLang]||[]) :
+      tweetEliminado && specialCat ? (window.PZ_TWEET_TOKEN_TEMPLATES?.[baseLang]||[]) :
+      ((window.PZ_TEMPLATES[baseLang]||{})[cat]||[]).filter(tplOk);
     const tp = tpls[st.tplIdx % Math.max(1,tpls.length)] || {title:'', voice:''};
     let titleCore = fill(tp.title);
     if(window.PZ_TITLE_TR[l] && window.PZ_TITLE_TR[l][tp.title]) titleCore = fill(window.PZ_TITLE_TR[l][tp.title]);
@@ -1094,7 +1173,8 @@ function pubTexts(langs){
     let tc = titleCore.charAt(0)+titleCore.slice(1).toLowerCase(); if(skin) tc = tc.replace(new RegExp(skin.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'), skin.toUpperCase()); tc = tc.replace(/\bfortnite\b/gi,'Fortnite').replace(/\blucky 1v1\b/gi,'LUCKY 1V1');
     const title = (tc + (skin && !titleCore.toUpperCase().includes(skin.toUpperCase())? ' · '+skin : '') + ' 😱 #shorts').slice(0,100);
     const sum = (l===$('lang').value) ? $('voiceText').value : fill(tp.voice);
-    const note = /TOKEN|VBUCKS|GLITCH|MACHINE_SKIN|MAP_REWARD|NEWS/.test(cat) && P.note ? '\n\n'+P.note : '';
+    const golden = st.basket.some(b=>/golden.week|golden_week/i.test(b.item.name));
+    const note = /TOKEN|VBUCKS|GLITCH|MACHINE_SKIN|MAP_REWARD|NEWS/.test(cat) && P.note ? '\n\n'+(golden ? (P.verifiedNewsNote||P.note) : P.note) : '';
     const desc = sum + note + '\n\n🗺️ '+S.mapFull+'\n🔑 '+(l==='es'||l==='pt'?'Código':'Code')+': '+S.code+'\n'+P.how.replace('{CODE}',S.code)+'\n\n'+P.cta+'\n\n'+P.hash+musicCredit;
     const tags = P.tags.replace('{SKINTAG}', skin? skin.toLowerCase()+' fortnite' : 'fortnite skin').slice(0,500);
     const pin = (l==='es'?'🔑 Código del mapa: ':l==='pt'?'🔑 Código do mapa: ':l==='fr'?'🔑 Code de la map : ':'🔑 Map code: ')+S.code;
@@ -1115,9 +1195,18 @@ $('pubOut').addEventListener('click', async e => { const b=e.target.closest('.cp
 // Recompensas solo DENTRO del mapa; nunca objetos o moneda añadidos a la cuenta.
 const FAMILY = {FREE_TOKEN:'token', STORY_TOKEN:'token', FORTNITE_GLITCH:'glitch', SKIN_GLITCH:'glitch', TOKEN_GLITCH:'glitch', VBUCKS_GLITCH:'glitch', FREE_VBUCKS:'pavos'};
 function loteOrder(){
-  const day = Math.floor(Date.now()/864e5), g = ['TOKEN_GLITCH','SKIN_GLITCH','VBUCKS_GLITCH','FORTNITE_GLITCH'];
-  const glitch = g.map((_,i)=>g[(i+day)%g.length]);   // el bug que va primero rota cada día
-  return ['MACHINE_SKIN','FREE_SKIN','FREE_TOKEN','STORY_TOKEN','MAP_REWARD', ...glitch, 'STREAMER_REACTION','PICKAXE_ITEM','SKIN_BUNDLE','FORTNITE_NEWS','TOP_COMPARISON','SKIN_PLAY','FREE_VBUCKS','MAP_DISCOVERY'].filter(c=>CATS[c]);
+  // Seis ángulos distintos para motivar visitas; las 17 categorías siguen disponibles en manual.
+  const day=Math.floor(Date.now()/864e5);
+  const skinAngles=['FREE_SKIN','SKIN_PLAY','MACHINE_SKIN'];
+  const newsAngles=['FORTNITE_NEWS','FREE_TOKEN','STORY_TOKEN'];
+  const gameAngles=['MAP_REWARD','MAP_DISCOVERY','FORTNITE_GLITCH'];
+  const socialAngles=['STREAMER_REACTION','TOP_COMPARISON','SKIN_BUNDLE','PICKAXE_ITEM'];
+  const rotate=(xs)=>xs.map((_,i)=>xs[(i+day)%xs.length]);
+  const glitch=['TOKEN_GLITCH','SKIN_GLITCH','VBUCKS_GLITCH'];
+  return [skinAngles[day%skinAngles.length],newsAngles[day%newsAngles.length],gameAngles[day%gameAngles.length],
+    socialAngles[day%socialAngles.length], ...rotate(skinAngles), ...rotate(newsAngles), ...rotate(gameAngles),
+    ...rotate(glitch), ...rotate(socialAngles), 'FREE_VBUCKS']
+    .filter((c,i,all)=>CATS[c] && all.indexOf(c)===i);
 }
 async function skinPriority(){
   const it = st.lib.filter(x=>/^SKINS_PRIORIDAD.*\.txt$/i.test(x.name)).sort((a,b)=>(b.created||0)-(a.created||0) || (/ACTUAL/.test(b.name)-/ACTUAL/.test(a.name)))[0];   // la lista más reciente
@@ -1215,5 +1304,5 @@ $('btnLote').onclick = async () => {
 };
 
 renderBasket(); setStatus(); showMarks();
-window.PZ_DEBUG = { st, S, render, plan, planMachine, normalizeLoudness, measureLufs, addToBasket, renderLib, planLote, skinPriority, clipsFor, tokenEvidence, pickRewardPath, loteOrder, makeScript, pubTexts, inferReward, ownMap };
+window.PZ_DEBUG = { st, S, render, plan, planMachine, normalizeLoudness, measureLufs, addToBasket, renderLib, planLote, skinPriority, clipsFor, tokenEvidence, pickRewardPath, loteOrder, makeScript, pubTexts, inferReward, ownMap, hookMedia, tweetMedia };
 })();

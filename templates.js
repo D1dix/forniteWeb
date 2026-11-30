@@ -5,7 +5,7 @@
 // REGLAS (v4):
 //  · Todo lo que sale en el mapa ocurre DENTRO de la partida: nunca decir que se añade a la cuenta.
 //  · Token pirata: SOLO caja fuerte o máquina registradora de nuestra isla. Nunca nodo de XP ni cofres de Battle Royale.
-//  · Tweets / capturas / bugs = gancho «¿REAL O FAKE?». Se presentan como rumor, nunca como hecho ni como algo de Epic.
+//  · Noticias verificadas (Golden Week) pueden contarse como hechos. Capturas sin fuente comprobable sirven para debatir, no para hacerse pasar por Epic.
 window.PZ_CATS = {
   FREE_SKIN:        {label:'Skin nueva',                                  color:'#a06bff', accent:'#ffd400', music:'epic reveal, synth swell, energetic gaming, instrumental'},
   MACHINE_SKIN:     {label:'Skin en mi mapa (nodo XP / caja fuerte)',     color:'#ff9e00', accent:'#ffffff', music:'suspense build, reveal hit, upbeat gaming, instrumental'},
@@ -24,6 +24,33 @@ window.PZ_CATS = {
   VBUCKS_GLITCH:    {label:'¿Bug de pavos? (real o fake)',                color:'#ffda00', accent:'#ffffff', music:'quirky glitch, suspense, instrumental'},
   MAP_REWARD:       {label:'Mira lo que sale en mi mapa (sala secreta)',  color:'#ffb300', accent:'#ffe14d', music:'suspense build up then big reward hit, energetic gaming, instrumental'},
   MAP_DISCOVERY:    {label:'Descubre nuestro mapa',                       color:'#33bbee', accent:'#ffffff', music:'gaming exploration, upbeat, instrumental'},
+};
+
+// Golden Week: confirmado por Epic Games (28 nov.–5 dic. 2026).
+// Los porcentajes son probabilidades, NO premios garantizados ni desbloqueos por visitar esta isla.
+window.PZ_NEWS_TEMPLATES = {
+  es:[
+    {hook:'¡GOLDEN WEEK YA ESTÁ AQUÍ!', mid:'SKINS DORADAS + TOKEN', reveal:'¡MIRA LAS NOVEDADES!', voice:'Fortnite anunció Golden Week: suben las probabilidades de skins doradas y del acceso a la tienda pirata. Mira esta noticia y después entra a nuestro LUCKY 1V1 para explorar la caja fuerte. Código {CODE}.', title:'GOLDEN WEEK EN FORTNITE', cover:'¡GOLDEN WEEK!', needs:[]},
+    {hook:'¡ATENCIÓN AL TOKEN PIRATA!', mid:'GOLDEN WEEK', reveal:'¿LO HAS CONSEGUIDO?', voice:'Durante Golden Week, Fortnite aumenta las oportunidades relacionadas con el Pirate Shop Access. No es una recompensa garantizada. ¿Tú lo has visto? Y prueba la sala secreta de {MAP}, código {CODE}.', title:'TOKEN PIRATA: GOLDEN WEEK', cover:'¡TOKEN PIRATA!', needs:[]}
+  ],
+  en:[
+    {hook:'GOLDEN WEEK IS LIVE!', mid:'GOLD SKINS + PIRATE ACCESS', reveal:'CHECK THIS OUT!', voice:'Fortnite announced Golden Week, with boosted odds for gold outfits and Pirate Shop Access. Watch the news, then explore the secret vault in {MAP}. Code {CODE}.', title:'FORTNITE GOLDEN WEEK', cover:'GOLDEN WEEK!', needs:[]},
+    {hook:'PIRATE SHOP ACCESS UPDATE!', mid:'GOLDEN WEEK', reveal:'DID YOU GET IT?', voice:'During Golden Week, Fortnite boosts Pirate Shop Access odds. It is not guaranteed. Have you found one? Then check out the secret room in {MAP}. Code {CODE}.', title:'PIRATE SHOP ACCESS', cover:'PIRATE TOKEN!', needs:[]}
+  ]
+};
+
+
+// Plantillas específicas para las capturas del token 'eliminado':
+// la captura se puede mostrar y comentar sin tratarla automáticamente como anuncio oficial.
+window.PZ_TWEET_TOKEN_TEMPLATES = {
+  es: [
+    {hook:'¡CAMBIÓ LO DEL TOKEN PIRATA!', mid:'MIRA ESTA CAPTURA', reveal:'¿YA LO HABÍAS VISTO?', voice:'Mira la captura que está circulando sobre el token pirata y los cofres aleatorios. Hay mucha gente comentándolo. Si te gustan los secretos, entra en {MAP} y descubre nuestra caja fuerte y la registradora. Código {CODE}.', title:'TOKEN PIRATA: MIRA ESTA CAPTURA', cover:'¡TOKEN PIRATA!', needs:[]},
+    {hook:'¡ATENCIÓN AL TOKEN!', mid:'COFRES VS. CAJA FUERTE', reveal:'¿QUÉ OPINAS?', voice:'Esta imagen está dando que hablar: menciona el token pirata y un cambio en los cofres aleatorios. Mira el clip y dime qué opinas. Después busca la sala secreta de {MAP}, código {CODE}.', title:'TOKEN PIRATA: EL CAMBIO', cover:'¿LO HAS VISTO?', needs:[]}
+  ],
+  en: [
+    {hook:'PIRATE TOKEN UPDATE!', mid:'LOOK AT THIS POST', reveal:'DID YOU SEE THIS?', voice:'Check out this screenshot about the Pirate token and random chests. People are talking about it. Want to explore a secret? Visit the safe and cash register in {MAP}. Code {CODE}.', title:'PIRATE TOKEN: SCREENSHOT', cover:'PIRATE TOKEN!', needs:[]},
+    {hook:'LOOK AT THE PIRATE TOKEN!', mid:'CHESTS VS. SAFE', reveal:'WHAT DO YOU THINK?', voice:'This image mentions a change involving the Pirate token and random chests. Watch it and tell me what you think. Then find the secret room in {MAP}, code {CODE}.', title:'PIRATE TOKEN CHANGE', cover:'DID YOU SEE IT?', needs:[]}
+  ]
 };
 
 window.PZ_TEMPLATES = {
@@ -69,7 +96,7 @@ window.PZ_TEMPLATES = {
     ],
     FORTNITE_NEWS: [
       // sin afirmar nada del token: noticia/tendencia como gancho → nuestra isla
-      {hook:'¿HAS VISTO ESTO?', reveal:'¿REAL O RUMOR?', voice:'Esto es lo que se está moviendo hoy en Fortnite. Ojo, de momento es un rumor: espera a que lo confirme Epic. Mientras tanto, entra en {MAP} con el código {CODE}.', title:'TODOS HABLAN DE ESTO', cover:'¿REAL O FAKE?', needs:[]},
+      {hook:'¿HAS VISTO ESTA NOTICIA?', reveal:'¿QUÉ HA CAMBIADO?', voice:'Esto es lo que se está moviendo hoy en Fortnite. Comprueba siempre qué información está confirmada y cuál es solo una captura. Mientras tanto, entra en {MAP} con el código {CODE}.', title:'TODOS HABLAN DE ESTO', cover:'¿REAL O FAKE?', needs:[]},
       {hook:'¡LO MÁS VISTO HOY!', reveal:'¿TÚ QUÉ CREES?', voice:'La tendencia de hoy en Fortnite. ¿Te lo crees o es fake? Déjalo en comentarios. Y para jugar, {MAP}, código {CODE}.', title:'TENDENCIA DE HOY', cover:'¿LO HAS VISTO?', needs:[]},
       {hook:'¿Y EL TOKEN PIRATA?', reveal:'¡EN MI MAPA!', reward:'token', voice:'Todo el mundo habla del token pirata. En {MAP} lo puedes ver al abrir la caja fuerte o la registradora, dentro de la partida. Código {CODE}.', title:'TOKEN: LO QUE SE VE EN MI MAPA', cover:'¿LO HAS VISTO?', needs:['token_pirata_en_mapa']}
     ],
@@ -138,7 +165,7 @@ window.PZ_TEMPLATES = {
       {hook:'THIS PICKAXE!', voice:'Look at this item, one of the most wanted. Check how it looks. Then play {MAP} with code {CODE}.', title:'WANT IT?', cover:'THIS PICKAXE', needs:[]}
     ],
     FORTNITE_NEWS: [
-      {hook:'DID YOU SEE THIS?', reveal:'REAL OR RUMOR?', voice:'This is what everyone is talking about in Fortnite today. Careful, for now it is just a rumor: wait for Epic to confirm it. Meanwhile, jump into {MAP} with code {CODE}.', title:'EVERYONE TALKS ABOUT THIS', cover:'REAL OR FAKE?', needs:[]},
+      {hook:'DID YOU SEE THE UPDATE?', reveal:'WHAT CHANGED?', voice:'This is what everyone is talking about in Fortnite today. Always check what is confirmed and what is just a screenshot. Meanwhile, jump into {MAP} with code {CODE}.', title:'EVERYONE TALKS ABOUT THIS', cover:'REAL OR FAKE?', needs:[]},
       {hook:'TRENDING TODAY!', reveal:'WHAT DO YOU THINK?', voice:'Today in Fortnite. Do you believe it or is it fake? Tell me in the comments. And to play, {MAP}, code {CODE}.', title:'TRENDING TODAY', cover:'DID YOU SEE IT?', needs:[]},
       {hook:'WHAT ABOUT THE PIRATE TOKEN?', reveal:'IN MY MAP!', reward:'token', voice:'Everyone is talking about the Pirate token. In {MAP} you can see it when you open the safe or the cash register, inside the match. Code {CODE}.', title:'TOKEN: WHAT YOU SEE IN MY MAP', cover:'DID YOU SEE IT?', needs:['token_pirata_en_mapa']}
     ],
@@ -172,10 +199,10 @@ window.PZ_TEMPLATES = {
 // Textos de publicación por idioma
 // note = aviso honesto que se añade a la descripción en los formatos con recompensas, token, pavos o bugs
 window.PZ_PUB = {
-  es:{name:'Español', how:'Cómo entrar: Fortnite → Descubrir → busca el código {CODE}', cta:'¡Prueba el mapa y comenta qué te sale!', tags:'fortnite,fortnite en español,fortnite latino,fortnite españa,fortnite mexico,fortnite argentina,codigo fortnite,mapa fortnite,skins fortnite,{SKINTAG},lucky 1v1,premiazo,shorts', hash:'#fortnite #fortniteespañol #shorts #fortnitelatino #fortnitecodigo', note:'ℹ️ Lo que aparece en el mapa se ve dentro de la partida; no se añade a tu cuenta de Fortnite. Los tweets y bugs del vídeo son rumores sin confirmar.'},
-  en:{name:'English', how:'How to play: Fortnite → Discover → search code {CODE}', cta:'Try the map and comment what you get!', tags:'fortnite,fortnite map code,fortnite creative,fortnite skins,{SKINTAG},lucky 1v1,premiazo,shorts', hash:'#fortnite #shorts #fortnitecreative', note:'ℹ️ What appears in the map is shown inside the match; it is not added to your Fortnite account. Tweets and glitches in the video are unconfirmed rumors.'},
-  pt:{name:'Português (BR)', how:'Como entrar: Fortnite → Descobrir → procure o código {CODE}', cta:'Teste o mapa e comente o que saiu pra você!', tags:'fortnite,codigo fortnite,mapa fortnite,skins fortnite,{SKINTAG},lucky 1v1,premiazo,shorts', hash:'#fortnite #shorts #fortnitebrasil', note:'ℹ️ O que aparece no mapa é mostrado dentro da partida; não é adicionado à sua conta do Fortnite. Tweets e bugs do vídeo são rumores não confirmados.'},
-  fr:{name:'Français', how:'Comment jouer : Fortnite → Découvrir → cherche le code {CODE}', cta:'Teste la map et dis-moi ce que tu obtiens !', tags:'fortnite,code fortnite,map fortnite,skins fortnite,{SKINTAG},lucky 1v1,premiazo,shorts', hash:'#fortnite #shorts #fortnitefr', note:'ℹ️ Ce qui apparaît dans la map est visible pendant la partie ; ce n’est pas ajouté à ton compte Fortnite. Les tweets et bugs de la vidéo sont des rumeurs non confirmées.'}
+  es:{verifiedNewsNote:'📰 Golden Week: evento oficial de Fortnite. Las probabilidades aumentan, pero ningún premio está garantizado. Verifica las capturas no atribuidas.', name:'Español', how:'Cómo entrar: Fortnite → Descubrir → busca el código {CODE}', cta:'¡Prueba el mapa y comenta qué te sale!', tags:'fortnite,fortnite en español,fortnite latino,fortnite españa,fortnite mexico,fortnite argentina,codigo fortnite,mapa fortnite,skins fortnite,{SKINTAG},lucky 1v1,premiazo,shorts', hash:'#fortnite #fortniteespañol #shorts #fortnitelatino #fortnitecodigo', note:'ℹ️ Lo que aparece en el mapa se ve dentro de la partida; no se añade a tu cuenta de Fortnite. Las noticias verificadas se distinguen de capturas, rumores o recreaciones no confirmadas.'},
+  en:{verifiedNewsNote:'📰 Golden Week is an official Fortnite event. Odds are boosted, not guaranteed. Unverified screenshots are not official announcements.', name:'English', how:'How to play: Fortnite → Discover → search code {CODE}', cta:'Try the map and comment what you get!', tags:'fortnite,fortnite map code,fortnite creative,fortnite skins,{SKINTAG},lucky 1v1,premiazo,shorts', hash:'#fortnite #shorts #fortnitecreative', note:'ℹ️ What appears in the map is shown inside the match; it is not added to your Fortnite account. Verified news is separate from unverified screenshots, rumors or edits.'},
+  pt:{verifiedNewsNote:'📰 Golden Week é um evento oficial de Fortnite. Chances maiores não garantem recompensas.', name:'Português (BR)', how:'Como entrar: Fortnite → Descobrir → procure o código {CODE}', cta:'Teste o mapa e comente o que saiu pra você!', tags:'fortnite,codigo fortnite,mapa fortnite,skins fortnite,{SKINTAG},lucky 1v1,premiazo,shorts', hash:'#fortnite #shorts #fortnitebrasil', note:'ℹ️ O que aparece no mapa é mostrado dentro da partida; não é adicionado à sua conta do Fortnite. Notícias verificadas são diferentes de capturas ou rumores não confirmados.'},
+  fr:{verifiedNewsNote:'📰 Golden Week est un événement officiel Fortnite. Les chances augmentent, sans garantie de récompense.', name:'Français', how:'Comment jouer : Fortnite → Découvrir → cherche le code {CODE}', cta:'Teste la map et dis-moi ce que tu obtiens !', tags:'fortnite,code fortnite,map fortnite,skins fortnite,{SKINTAG},lucky 1v1,premiazo,shorts', hash:'#fortnite #shorts #fortnitefr', note:'ℹ️ Ce qui apparaît dans la map est visible pendant la partie ; ce n’est pas ajouté à ton compte Fortnite. Les tweets et bugs de la vidéo sont des rumeurs non confirmées.'}
 };
 
 // Títulos y cierres traducidos para PT y FR (se basan en la versión EN)
