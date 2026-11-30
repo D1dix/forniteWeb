@@ -18,7 +18,7 @@ const cache = new Map(); // id -> {blob,url}
 function load(k, d){ try{ const v = localStorage.getItem(LS+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
 function toast(msg, ms=3500){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, ms); }
-const APP_VERSION='3.2';
+const APP_VERSION='3.3';
 function setStatus(){ const p=['v'+APP_VERSION]; p.push(S.el ? 'ElevenLabs ✓' : 'ElevenLabs ✗'); p.push(st.token ? 'Drive ✓' : 'Drive ✗'); $('status').textContent = p.join(' · '); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function today(){ return new Date().toISOString().slice(0,10); }
@@ -216,8 +216,15 @@ $('basket').addEventListener('click', e => {
 });
 
 // Rellena el Short con clips de la skin: presentación (gancho), gameplay con la skin y taquilla (revelación)
-const vids = () => st.lib.filter(x => isVideo(x.name));
-const media = () => st.lib.filter(x => isVideo(x.name) || (isImage(x.name) && /Tweets_y_noticias|02_SKINS\/Imagenes/.test(x.folder)));
+// Biblioteca limpia: un solo archivo por nombre (el de la carpeta buena), sin las versiones «con_titulo» si existe la «sin_titulo»,
+// y nada que no sea del mapa dentro de 07_CLIPS_NUESTRO_MAPA/Gameplay (copias puestas ahí por error)
+function cleanLib(list){
+  const names = new Set(list.map(x=>x.name));
+  const bad = x => (/_con_titulo/i.test(x.name) && names.has(x.name.replace(/_con_titulo/i,'_sin_titulo'))) || (/07_CLIPS_NUESTRO_MAPA\/Gameplay/.test(x.folder) && !/^MAPA__/.test(x.name));
+  const seen = new Set(); return list.filter(x => { if(bad(x)) return false; const k = x.name.toLowerCase(); if(seen.has(k)) return false; seen.add(k); return true; });
+}
+const vids = () => cleanLib(st.lib.filter(x => isVideo(x.name)));
+const media = () => cleanLib(st.lib.filter(x => isVideo(x.name) || (isImage(x.name) && /Tweets_y_noticias|02_SKINS\/Imagenes/.test(x.folder))));
 const recentClips = () => new Set(load('hist', []).slice(-8).flatMap(h=>h.clips||[]));
 // baraja; si son clips de la biblioteca, los usados en los últimos Shorts van al final (para no repetir)
 const newSince = () => Math.min(load('lastLote', 0) || Date.now(), Date.now() - 3*864e5);
