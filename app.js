@@ -6,7 +6,7 @@ const W = 1080, H = 1920, FPS = 30;
 const LS = 'premiazo_v1_';
 const DEF = {
   el:'', voiceEs:'9iaRiYAiGlZImkI1Ruyh', voiceEn:'TX3LPaxmHKxFdv7VOQHJ',
-  gid:'', root:'PREMIAZO_Biblioteca_FINAL',
+  gid:'', root:'PREMIAZO_Biblioteca_V2',
   map:'LUCKY 1V1', code:'2678-6238-9804', mapFull:'LUCKY 1V1 CHRISTMAS 🎄 TODAS LAS ARMAS',
   menuCuts:'26.1:0.9, 27.08:0.72, 29.3:1.2', oa:'', oaModel:'gpt-image-2',
   facts: JSON.stringify(window.PZ_DEFAULT_FACTS, null, 1)
@@ -18,7 +18,7 @@ const cache = new Map(); // id -> {blob,url}
 function load(k, d){ try{ const v = localStorage.getItem(LS+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
 function toast(msg, ms=3500){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, ms); }
-const APP_VERSION='5.1';
+const APP_VERSION='5.2';
 function setStatus(){ const p=['v'+APP_VERSION]; p.push(S.el ? 'ElevenLabs ✓' : 'ElevenLabs ✗'); p.push(st.token ? 'Drive ✓' : 'Drive ✗'); $('status').textContent = p.join(' · '); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function today(){ return new Date().toISOString().slice(0,10); }
@@ -116,7 +116,7 @@ const DQ = 'https://www.googleapis.com/drive/v3/files';
 async function dList(q){
   let files=[], page='';
   do{
-    const r = await gfetch(DQ+'?q='+encodeURIComponent(q)+'&fields=nextPageToken,files(id,name,mimeType,size,createdTime)&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true'+(page?'&pageToken='+page:''));
+    const r = await gfetch(DQ+'?q='+encodeURIComponent(q)+'&fields=nextPageToken,files(id,name,mimeType,size,createdTime,shortcutDetails(targetId,targetMimeType))&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true'+(page?'&pageToken='+page:''));
     const j = await r.json(); files = files.concat(j.files||[]); page = j.nextPageToken||'';
   } while(page);
   return files;
@@ -129,7 +129,20 @@ async function dWalk(id, path){
   const kids = await dList("'"+id+"' in parents and trashed=false");
   for(const k of kids){
     if(k.mimeType==='application/vnd.google-apps.folder'){ st.folderIds[path? path+'/'+k.name : k.name] = k.id; await dWalk(k.id, path? path+'/'+k.name : k.name); }
-    else st.lib.push({id:'d_'+k.id, did:k.id, name:k.name, folder:path||'(raíz)', size:+k.size||0, created:Date.parse(k.createdTime||'')||0, src:'drive'});
+    else {
+      // Google Docs y shortcuts no son MP4 binarios aunque se llamen .mp4.
+      // Evita el error Drive 403: Only files with binary content can be downloaded.
+      const native = /^application\/vnd\.google-apps\./.test(k.mimeType||'');
+      const wrongVideoMime = isVideo(k.name) && !!k.mimeType &&
+        !/^video\//.test(k.mimeType) && k.mimeType!=='application/octet-stream';
+      if(native || wrongVideoMime){
+        st.driveSkipped=st.driveSkipped||[];
+        st.driveSkipped.push({name:k.name, folder:path, mimeType:k.mimeType, id:k.id});
+        continue;
+      }
+      st.lib.push({id:'d_'+k.id, did:k.id, name:k.name, folder:path||'(raíz)', size:+k.size||0,
+        mimeType:k.mimeType||'', created:Date.parse(k.createdTime||'')||0, src:'drive'});
+    }
   }
 }
 // Descarga de Drive con límite de tiempo y mensaje de archivo concreto.
@@ -138,6 +151,8 @@ async function dBlob(item){
   let blob;
   if(item.src==='local') blob = item.file;
   else {
+    if(/^application\/vnd\.google-apps\./.test(item.mimeType||''))
+      throw new Error('El archivo '+item.name+' es un documento/atajo de Google, no un MP4. Vuelve a subir el archivo binario original.');
     const controller = new AbortController();
     const timer = setTimeout(()=>controller.abort(), 60000);
     try {
@@ -167,9 +182,13 @@ async function loadDrive(){
     $('libInfo').textContent='Leyendo tu Drive…';
     const root = await dFindFolder(S.root);
     if(!root) throw new Error('No encuentro la carpeta "'+S.root+'" en tu Drive.');
-    st.lib = st.lib.filter(x=>x.src==='local'); st.folderIds = {'':root};
+    st.lib = st.lib.filter(x=>x.src==='local'); st.folderIds = {'':root}; st.driveSkipped=[];
     await dWalk(root, '');
-    renderLib(); toast('Biblioteca cargada: '+st.lib.length+' archivos.');
+    renderLib();
+    const skipped=st.driveSkipped.length;
+    const msg='Biblioteca cargada: '+st.lib.length+' archivos binarios'+
+      (skipped?' · '+skipped+' documento(s) o atajo(s) excluidos para evitar errores 403.':'');
+    $('libInfo').textContent=msg; toast(msg,skipped?8000:3500);
 }
 $('btnDriveLoad').onclick = async () => { const b=$('btnDriveLoad'); b.disabled=true; try{ await loadDrive(); }catch(e){ $('libInfo').textContent = e.message; } b.disabled=false; };
 async function dEnsureFolder(name, parent){
@@ -249,7 +268,7 @@ function renderLib(){
   $('libGrid').innerHTML = items.slice(0,500).map(x => '<div class="item"><div class="nm">'+(isPreferred(x)?'⭐ ':'')+esc(x.name)+'</div><div class="fd">'+esc(x.folder)+(x.size?' · '+(x.size/1048576).toFixed(1)+' MB':'')+'</div><div class="acts">'+(isVideo(x.name)?'<button class="ghost" data-v="'+esc(x.id)+'">Ver</button><button data-a="'+esc(x.id)+'">＋</button><button class="ghost" data-star="'+esc(x.id)+'" title="'+(isPreferred(x)?'Quitar prioridad':'Marcar clip favorito')+'">'+(isPreferred(x)?'⭐':'☆')+'</button>':'')+'</div></div>').join('');
   const skins = [...new Set(st.lib.filter(x=>x.folder.startsWith('02_SKINS')||x.folder.startsWith('03_')||x.folder.startsWith('10_CLIPS_IMPORTADOS')).map(x=>skinOf(x.name)))].filter(s=>!['TOKEN','BUG','OTRO','NOTICIA','MAPA'].includes(s)).sort();
   $('skinlist').innerHTML = skins.map(s=>'<option value="'+esc(s)+'">').join('');
-  const mus = st.lib.filter(x=>isAudio(x.name) && x.folder.startsWith('06_'));
+  const mus = st.lib.filter(x=>isAudio(x.name) && /^06_MUSICA_Y_SONIDOS\/Musica_libre/.test(x.folder));
   $('libMusic').innerHTML = '<option value="">— ninguna —</option>' + mus.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');
 }
 $('libSearch').oninput = renderLib; $('libFolder').onchange = renderLib;
@@ -293,7 +312,7 @@ function cleanLib(list){
   const seen = new Set(); return list.filter(x => { if(bad(x)) return false; const k = String(x.did || (x.folder+'|'+x.name)).toLowerCase(); if(seen.has(k)) return false; seen.add(k); return true; });
 }
 // Los 447 archivos se muestran en Biblioteca; los exports/referencias quedan fuera del montaje automatico.
-const editorialAllowed = x => !/^(05_VIDEOS_EJEMPLO|08_SHORTS_LISTOS|09_NUESTROS_SHORTS_HECHOS)/i.test(x.folder||'') && !/^(EJEMPLO|NUESTRO|REF)__/i.test(x.name||'') && !(/07_CLIPS_NUESTRO_MAPA\/Gameplay/i.test(x.folder||'') && !/^MAPA__/.test(x.name||''));
+const editorialAllowed = x => !/^(05_VIDEOS_EJEMPLO|08_SHORTS_LISTOS|09_NUESTROS_SHORTS_HECHOS)/i.test(x.folder||'') && !/\/(?:Fuentes_pesadas|Variantes|Archivados_metodos_antiguos)(?:\/|$)/i.test(x.folder||'') && !/^(EJEMPLO|NUESTRO|REF)__/i.test(x.name||'') && !(/07_CLIPS_NUESTRO_MAPA\/Gameplay/i.test(x.folder||'') && !/^MAPA__/.test(x.name||''));
 const vids = () => cleanLib(st.lib.filter(x => isVideo(x.name) && editorialAllowed(x)));
 const media = () => cleanLib(st.lib.filter(x => (isVideo(x.name) || isImage(x.name)) && editorialAllowed(x)));
 const recentClips = () => new Set(load('hist', []).slice(-8).flatMap(h=>h.clips||[]));
@@ -374,7 +393,7 @@ const machineMarks = load('machineMarks', []);
 // Nombres que reconoce (ver GUIA_CLIPS.md): MAPA__nodo_xp__01 · MAPA__caja_fuerte__01 · MAPA__registradora__01 ·
 // MAPA__skin_aparece__<SKIN>__01 · MAPA__token_reveal__01 (o TOKEN__mapa_token_reveal_01 en 01_TOKEN).
 const NOT_OWN = /^(EJEMPLO|REF|NUESTRO|NOTICIA|REACCION)__|_(externo|youtube|ref)(_|\.|$)/i;
-const ownMap = x => !!x && /^07_CLIPS_NUESTRO_MAPA/.test(x.folder||'') && /^MAPA__/.test(x.name) && !NOT_OWN.test(x.name);
+const ownMap = x => !!x && /^07_CLIPS_NUESTRO_MAPA/.test(x.folder||'') && !/\/Variantes(?:\/|$)/i.test(x.folder||'') && /^MAPA__/.test(x.name) && !NOT_OWN.test(x.name);
 const xpNodeClips = () => vids().filter(x=>ownMap(x) && /^MAPA__nodo_xp__/i.test(x.name)); // maquina_xp sin confirmar NO equivale a nodo XP
 const vaultClips = () => vids().filter(x=>ownMap(x) && (/^MAPA__caja_fuerte__(?:\d+)/i.test(x.name) || /^MAPA__(registradora|caja_abierta|boton)__/.test(x.name)));
 // Llegada, maquina roja y senales XP no acreditan automaticamente apertura ni entrega.
@@ -1690,7 +1709,7 @@ function loteLog(msg, cls){ const li=document.createElement('li'); li.textConten
 $('btnLote').onclick = async () => {
   const b=$('btnLote'); b.disabled=true; $('loteLog').innerHTML='';
   try{
-    if(!st.lib.length || st.lib.some(x=>x.src==='drive')){ loteLog('Leyendo tu biblioteca de Drive (con lo último que hayas subido)…'); await new Promise(async (res,rej)=>{ try{ const root = await dFindFolder(S.root); if(!root) throw new Error('No encuentro la carpeta "'+S.root+'" en tu Drive.'); st.lib = st.lib.filter(x=>x.src==='local'); st.folderIds={'':root}; await dWalk(root,''); renderLib(); res(); }catch(e){ rej(e); } }); }
+    if(!st.lib.length || st.lib.some(x=>x.src==='drive')){ loteLog('Leyendo tu biblioteca de Drive (con lo último que hayas subido)…'); await new Promise(async (res,rej)=>{ try{ const root = await dFindFolder(S.root); if(!root) throw new Error('No encuentro la carpeta "'+S.root+'" en tu Drive.'); st.lib = st.lib.filter(x=>x.src==='local'); st.folderIds={'':root}; st.driveSkipped=[]; await dWalk(root,''); renderLib(); res(); }catch(e){ rej(e); } }); }
     let prio = await skinPriority();
     const fresh = st.lib.filter(x=>isNew(x) && (isVideo(x.name)||isImage(x.name)));
     const cnt = {}; fresh.filter(x=>/^02_SKINS|^03_REACCIONES/.test(x.folder)).forEach(x=>{ const k=skinOf(x.name); if(!SIN_NOMBRE.test(k)) cnt[k]=(cnt[k]||0)+1; });
