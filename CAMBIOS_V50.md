@@ -26,3 +26,16 @@
 ## No probado
 - Con tu sesión de Drive, la voz de OpenAI y la música de ElevenLabs (no se han llamado).
 - Lote de 6 Shorts seguidos en el navegador.
+
+# v5.1 — historias con lógica y Battle Royale sin mapa (30/11, tarde)
+- **Llegar no es un premio**: llegar a la máquina «?», a la señal de XP o a la puerta de la caja sin que pase nada se marca
+  como `llegada` y ningún Short termina ahí. Premio = la caja se abre, el tesoro o las ráfagas de XP del 01.
+- **Gameplay 06, 7,3–9,5 s (vallas de madera) fuera**: no encajaba con nada; marcado como aburrido.
+- **Mismo personaje en toda la historia** (`PZ_CHAR`): Freddy (01–06) y la chica de rojo (07–12) no se mezclan.
+- **Sala secreta**: alterna personaje; camino → código → la caja abriéndose y el tesoro en UNA toma continua
+  (el tiempo que sobra va a la carrerilla del pasillo, no a otra escena suelta). «¡LA CAJA FUERTE!» y el sonido
+  salen cuando se abre. Si la toma final ya trae el recorrido (05), basta un gancho (ráfagas de XP).
+- **Nuevo formato «Skins en Battle Royale (sin mapa)»** (`BR_SKINS`): 3–5 partidas de skins distintas en BR,
+  sin gameplay del mapa, y al final el código. Guion honesto: «¿Cómo subo de nivel tan rápido con todas estas skins?
+  Jugando a mi mapa: da XP y tiene recompensas dentro de la partida». No dice que el mapa dé skins.
+- El cierre ya no se estira: si faltan imágenes, el Short dura menos.
