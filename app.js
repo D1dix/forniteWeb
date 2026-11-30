@@ -18,7 +18,7 @@ const cache = new Map(); // id -> {blob,url}
 function load(k, d){ try{ const v = localStorage.getItem(LS+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
 function toast(msg, ms=3500){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, ms); }
-const APP_VERSION='3.0';
+const APP_VERSION='3.1';
 function setStatus(){ const p=['v'+APP_VERSION]; p.push(S.el ? 'ElevenLabs ✓' : 'ElevenLabs ✗'); p.push(st.token ? 'Drive ✓' : 'Drive ✗'); $('status').textContent = p.join(' · '); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function today(){ return new Date().toISOString().slice(0,10); }
@@ -251,12 +251,13 @@ let preferReward = null;
 function clipsFor(cat, skin){
   const B = it => ({item:it, start:+(0.2+Math.random()*1.2).toFixed(2), dur:0, frame:'auto'});
   if(cat==='FREE_TOKEN'){
-    const t = vids().filter(x=>/01_TOKEN\/Clips_del_juego/.test(x.folder));
-    const order = [/animacion|aparece/, /mapa_|maquinas/, /mapa_|cofres/, /pantalla_reclamar/];
-    const out=[]; order.forEach(re=>{ const c = shuffle(t.filter(x=>re.test(x.name) && !out.includes(x)))[0]; if(c) out.push(c); });
-    const nv = vids().filter(x=>/01_TOKEN\/Tweets_y_noticias/.test(x.folder));
-    const news = nv.find(x=>/^NOTICIA__/.test(x.name)) || shuffle(nv)[0]; if(news) out.unshift(news);   // gancho: noticia/arte oficial (p. ej. Golden Week)
-    return {skin:'TOKEN', clips:out.map(B)};
+    // Dónde sale DE VERDAD el token: cofres de Battle Royale. Al final, el mapa solo como sitio para practicar 1v1.
+    const t = vids().filter(x=>/01_TOKEN\/Clips_del_juego/.test(x.folder) && /^TOKEN__br_/.test(x.name));
+    const fin = t.find(x=>/tokens_desierto/.test(x.name));
+    const mid = shuffle(t.filter(x=>x!==fin && !/coche/.test(x.name))).slice(0,3);
+    const nv = vids().filter(x=>/01_TOKEN\/Tweets_y_noticias/.test(x.folder) && /^NOTICIA__/.test(x.name));
+    const out = [...(nv.length?[shuffle(nv)[0]]:[]), ...mid, ...(fin?[fin]:[])];
+    return {skin:'TOKEN', clips:out.map(B), islandLast:true};
   }
   if(cat==='SKIN_PLAY'){
     // la skin (taquilla/estilo, nunca pantallas de recompensa) → partidas con la skin → al final: buscador + nuestra isla + código
@@ -287,16 +288,12 @@ function clipsFor(cat, skin){
     return {skin, clips, reward:'token'};
   }
   if(cat==='MAP_REWARD'){
-    const canTok = verified('token_pirata_en_mapa'), canXp = false;   // sin vídeos de XP
-    const reward = canTok && canXp ? (preferReward || (Math.random()<0.5?'token':'xp')) : (canTok?'token':'xp');
-    // Nunca pantallas de recompensa de la skin aquí: solo gameplay con la skin o la máquina de nuestro mapa
-    let intro = skinClips(skin,0,1,0).game;
-    if(!intro.length){ const m = vids().find(x=>/^MAPA__gameplay_0[23]/.test(x.name)) || shuffle(vids().filter(x=>/^MAPA__gameplay/.test(x.name)))[0]; intro = m ? [m] : []; skin = ''; }
-    let rev = null;
-    if(reward==='token'){ const tk = vids().filter(x=>/01_TOKEN\/Clips_del_juego/.test(x.folder)); rev = tk.find(x=>/animacion_you_found_en_mapa/.test(x.name)) || shuffle(tk.filter(x=>/you_found|mapa_/.test(x.name)))[0]; }
-    else rev = vids().find(x=>/^MAPA__gameplay_01/.test(x.name)) || shuffle(vids().filter(x=>/^MAPA__gameplay/.test(x.name)))[0];
-    const clips = [...intro.map(B)]; if(rev) clips.push({item:rev, start: reward==='xp' && /gameplay_01/.test(rev.name) ? 5 : 0.3, dur:0, frame:'auto'});
-    return {skin, clips, reward};
+    // Sala secreta: cuenta atrás (gancho) → pasillo (lo pone el montaje como «mapa») → la caja fuerte con el tesoro
+    const g = vids().filter(x=>/^MAPA__gameplay_\d+_sala_secreta/.test(x.name));
+    const hook = g.find(x=>/cuenta_atras/.test(x.name)) || shuffle(g)[0];
+    const rev = shuffle(g.filter(x=>/tesoro/.test(x.name)))[0];
+    const clips = [hook, rev].filter(Boolean).map(x=>({item:x, start: x===rev ? 1.0 : 0.2, dur:0, frame:'auto'}));
+    return {skin:'', clips, reward:'sala'};
   }
   if(cat==='MACHINE_SKIN'){
     // 1) acercarse a la máquina / caja fuerte con el botón X  2) sale la skin  (luego el montaje añade menú+código y gameplay del mapa)
@@ -321,11 +318,17 @@ function clipsFor(cat, skin){
     const sc = skinClips(rs, 1, 1, 0);
     return {skin:rs, clips:[...sc.intro, ini, ...sc.game, fin].filter(Boolean).map(B)};
   }
+  if(cat==='PICKAXE_ITEM'){
+    // Pico / objeto: SOLO clips de picos (nunca la skin). Mismo dueño primero, luego otros picos para completar.
+    const all = vids().filter(x=>/__pico|^PICO_/i.test(x.name) && /^02_SKINS/.test(x.folder) && !/reaccion/i.test(x.name));
+    const mine = shuffle(all.filter(x=>skinOf(x.name)===skin)), rest = shuffle(all.filter(x=>skinOf(x.name)!==skin));
+    return {skin, clips:[...mine, ...rest].slice(0,3).map(B)};
+  }
   if(cat==='SKIN_BUNDLE' || cat==='TOP_COMPARISON'){
     let out = [];
     if(cat==='TOP_COMPARISON') out = shuffle(vids().filter(x=>/Comparaciones/.test(x.folder))).slice(0,1);
-    const others = shuffle(skinsWith(/02_SKINS\/(Cuando_sale|Gameplay_con)/).filter(k=>!k.includes('_Y_'))).slice(0, 4-out.length);
-    others.forEach(k=>{ const c = skinClips(k,1,0,0).intro[0]; if(c) out.push(c); });
+    const others = shuffle(skinsWith(/02_SKINS\/(Cuando_sale|Gameplay_con)/).filter(k=>!k.includes('_Y_') && !/^(PAVOS|PICO|TOKEN|MAPA|SKIN_\d)/.test(k))).slice(0, 4-out.length);   // solo skins con nombre (sin pavos ni picos)
+    others.forEach(k=>{ const c = skinClips(k,1,0,0).intro.find(x=>!/recompensa|claim|__pico|pavos/i.test(x.name)); if(c) out.push(c); });
     return {skin:'', clips:out.map(B)};
   }
   const sc = skinClips(skin); // FREE_SKIN y el resto
@@ -513,8 +516,8 @@ function drawCaption(groups, t, accent){
 }
 // Clips de nuestro mapa: 02/03 = ir a la máquina · 06 = sala y máquina · 01 = XP (no se usa) · 04/05 = paseos (solo si no hay otro)
 function pickMapClip(mapItems){
-  const cat = $('cat').value, purpose = (cat==='MAP_REWARD' && st.reward==='xp') ? 'xp' : /MAP_REWARD|STORY_TOKEN|FREE_TOKEN/.test(cat) ? 'machine' : 'any';
-  const prefs = { xp:[/gameplay_01/, /gameplay_06/, /gameplay_03/], machine:[/sala_secreta/, /gameplay_02/, /gameplay_05/, /gameplay_03/, /gameplay_06/], any:[/sala_secreta/, /gameplay_05/, /gameplay_02/, /gameplay_03/, /gameplay_06/] }[purpose];   // 05 = sala secreta   // sin vídeos de XP: el 01 ya no se usa salvo que no haya otro
+  const cat = $('cat').value, purpose = cat==='MAP_REWARD' ? 'sala' : /STORY_TOKEN|FREE_TOKEN/.test(cat) ? 'machine' : 'any';
+  const prefs = { sala:[/sala_secreta_pasillo/, /sala_secreta_hacia_la_caja/], xp:[/gameplay_01/, /gameplay_06/, /gameplay_03/], machine:[/sala_secreta/, /gameplay_02/, /gameplay_05/, /gameplay_03/, /gameplay_06/], any:[/sala_secreta/, /gameplay_05/, /gameplay_02/, /gameplay_03/, /gameplay_06/] }[purpose];   // 05 = sala secreta   // sin vídeos de XP: el 01 ya no se usa salvo que no haya otro
   const cands = [...new Set(prefs.flatMap(re=>shuffle(mapItems.filter(x=>re.test(x.name)))))];
   if(!cands.length) return shuffle(mapItems)[0];
   const rc = recentClips(); const fresh = cands.filter(x=>!rc.has(x.name));
@@ -888,7 +891,7 @@ async function makeCoverAI(it, time, frame, text, catKey){
   const refs = coverRefs(catKey); const refPngs = [];
   for(const r of refs){ try{ refPngs.push(await toPng(await loadImg((await dBlob(r)).url), 576, 1024)); }catch(e){} }
   const skin = ($('skin').value||'').replace(/_/g,' ').trim();
-  const subject = /FREE_TOKEN|STORY_TOKEN|FORTNITE_NEWS/.test(catKey) || (catKey==='MAP_REWARD' && st.reward==='token') ? 'the Fortnite Pirate Shop token in the game' : catKey==='MAP_REWARD' ? 'the XP reward in the Fortnite map' : (skin ? 'the Fortnite skin '+skin : 'the Fortnite gameplay scene');
+  const subject = /FREE_TOKEN|STORY_TOKEN|FORTNITE_NEWS/.test(catKey) || (catKey==='MAP_REWARD' && st.reward==='token') ? 'the Fortnite Pirate Shop token in the game' : catKey==='MAP_REWARD' ? 'the secret vault room with gold treasure in the Fortnite map' : (skin ? 'the Fortnite skin '+skin : 'the Fortnite gameplay scene');
   const prompt = `Vertical YouTube Shorts thumbnail, 9:16. Image 1 is the main subject: ${subject} — keep it recognizable and big in the center.
 Images 2+ are thumbnails of the channel: copy ONLY their visual style — huge sticker-style headline with thick black outline and a colored 3D drop shadow, slightly tilted; bright saturated colors; light rays and glow behind the subject; a big red curved arrow pointing at the subject; high contrast Fortnite look.
 Headline: big, max 2 lines, placed in the top 35% of the image, every letter fully inside the frame with at least 6% margin on both sides (never cut off), and it must not cover the subject's face. Spelled exactly and nothing else: "${(text||'').toUpperCase()}".
@@ -954,9 +957,8 @@ $('pubOut').addEventListener('click', async e => { const b=e.target.closest('.cp
 // ---------------- Lote automático del día ----------------
 // Las 6 ideas del día (simplificado). El hueco del token rota cada día: secretos/directo · historia · «mira lo que sale».
 // Si alguna no se puede hacer (faltan clips), entran las de reserva.
-const TOKEN_SLOT = ['FREE_TOKEN','STORY_TOKEN','MAP_REWARD'];
-function loteOrder(){ const k = Math.floor(Date.now()/864e5) % 3, tok = TOKEN_SLOT[k];
-  return ['FREE_SKIN','MACHINE_SKIN','STREAMER_REACTION', tok, 'FORTNITE_NEWS', ...TOKEN_SLOT.filter(x=>x!==tok), 'PICKAXE_ITEM','SKIN_BUNDLE']; }   // orden fijo (no aleatorio)
+// Sin formatos que digan que el mapa da el token o skins (un mapa de UEFN no puede dar objetos de la cuenta)
+function loteOrder(){ return ['FREE_SKIN','FREE_TOKEN','MAP_REWARD','STREAMER_REACTION','PICKAXE_ITEM','SKIN_BUNDLE']; }   // orden fijo (no aleatorio)
 async function skinPriority(){
   const it = st.lib.filter(x=>/^SKINS_PRIORIDAD.*\.txt$/i.test(x.name)).sort((a,b)=>(b.created||0)-(a.created||0) || (/ACTUAL/.test(b.name)-/ACTUAL/.test(a.name)))[0];   // la lista más reciente
   let list = [];
@@ -980,7 +982,7 @@ function planLote(n, prio, mainSkin){
     preferReward = (cat==='MAP_REWARD' && n>=3) ? 'xp' : null;   // en lote grande, el token ya sale en la Historia
     if(cat==='MAP_REWARD'){ const withG = skinsWith(/02_SKINS\/Gameplay_con_la_skin/); skin = [mainSkin, ...prio].find(k=>k && withG.includes(k) && !usedSkins.has(k) && !SIN_NOMBRE.test(k)) || ''; }
     else if(cat==='MACHINE_SKIN'){ const withS = skinsWith(/02_SKINS\/Cuando_sale|__(recompensa|sale|desbloque|restaurad)/i); skin = [mainSkin, ...prio].find(k=>k && withS.includes(k) && !usedSkins.has(k) && !SIN_NOMBRE.test(k)) || ''; if(!skin) continue; }
-    else if(cat==='PICKAXE_ITEM'){ const p = shuffle(vids().filter(x=>/__pico/i.test(x.name) && /^02_SKINS/.test(x.folder)))[0]; if(!p) continue; skin = skinOf(p.name); }
+    else if(cat==='PICKAXE_ITEM'){ const pp = vids().filter(x=>/__pico|^PICO_/i.test(x.name) && /^02_SKINS/.test(x.folder)); const p = pp.find(x=>prio.indexOf(skinOf(x.name))>=0 && prio.indexOf(skinOf(x.name))<3) || shuffle(pp)[0]; if(!p) continue; skin = skinOf(p.name); }
     else if(cat==='STREAMER_REACTION'){ const withR = skinsWith(/^03_REACCIONES\/Videos/).filter(k=>!usedSkins.has(k) && !SIN_NOMBRE.test(k)); skin = prio.find(k=>withR.includes(k)) || shuffle(withR)[0]; if(!skin) continue; }
     const r = clipsFor(cat, skin);
     if(r.clips.length < (cat==='MAP_DISCOVERY'?2:2)) continue;

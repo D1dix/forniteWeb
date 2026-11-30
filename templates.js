@@ -1,25 +1,22 @@
 // Plantillas editoriales de PREMIAZO. {SKIN} = skin/tema, {CODE} = código, {MAP} = nombre corto del mapa.
 // "needs" = ids de hechos que deben estar verificados para poder usar la plantilla.
 window.PZ_CATS = {
-  FREE_SKIN:        {label:'Skin nueva como conseguirla',            color:'#a06bff', accent:'#ffd400', music:'epic reveal, synth swell, energetic gaming, instrumental'},
+  FREE_SKIN:        {label:'Skin nueva',            color:'#a06bff', accent:'#ffd400', music:'epic reveal, synth swell, energetic gaming, instrumental'},
   SKIN_BUNDLE:      {label:'Conjunto de skins',     color:'#ffcc33', accent:'#ffffff', music:'upbeat trap, gold luxury vibe, instrumental'},
   STREAMER_REACTION:{label:'Reacción de streamer',  color:'#ff4d4d', accent:'#ffd400', music:'hype funny meme beat, instrumental'},
   FREE_TOKEN:       {label:'Token / Pirate Shop',   color:'#ff9a1f', accent:'#ffe14d', music:'pirate adventure, fast orchestral hybrid, instrumental'},
   PICKAXE_ITEM:     {label:'Pico / objeto',         color:'#b388ff', accent:'#c0f0ff', music:'mysterious shimmering electronic, instrumental'},
-  FORTNITE_NEWS:    {label:'Noticia / tweet → mi isla', color:'#3b82ff', accent:'#ffd400', music:'breaking news intro, punchy electronic, instrumental'},
-  MAP_REWARD:       {label:'Mira lo que sale en mi mapa', color:'#ffb300', accent:'#ffe14d', music:'suspense build up then big reward hit, energetic gaming, instrumental'},
-  STORY_TOKEN:      {label:'Historia → Token pirata', color:'#ff2fd0', accent:'#ffe14d', music:'storytelling chill beat building to epic pirate reveal, instrumental'},
-  MACHINE_SKIN:     {label:'Máquina / caja fuerte → sale skin', color:'#7a3cff', accent:'#ffd400', music:'suspense riser then big reveal hit, energetic gaming, instrumental'},
+  MAP_REWARD:       {label:'Sala secreta de mi mapa', color:'#ffb300', accent:'#ffe14d', music:'suspense build up then big reward hit, energetic gaming, instrumental'},
 };
 
 window.PZ_TEMPLATES = {
   es: {
     FREE_SKIN: [
-      {hook:'¡COMO CONSEGUIR LA NUEVA SKIN!', voice:'Ha salido {SKIN} y es una pasada. Mira cómo se ve. Y si quieres conseguir la nueva skin , entra al mapa {MAP} con el código {CODE}.', title:'{SKIN} YA ESTÁ AQUÍ', cover:'{SKIN} NUEVA', needs:['xp_en_mapa']},
-      {hook:'¿LA TIENES YA?', voice:'Esta es {SKIN}, la skin de la que habla todo el mundo. Fíjate en los estilos. Ahora pon el código {CODE} y prueba el mapa {MAP} y consigue la skin {SKIN}.', title:'COMO TENER LA NUEVA {SKIN}', cover:'¿LA TIENES?', needs:[]}
+      {hook:'¡NUEVA SKIN!', voice:'Ha salido {SKIN} y es una pasada. Mira cómo se ve. Si la tienes, pruébala en un uno contra uno en {MAP}, con el código {CODE}.', title:'{SKIN} YA ESTÁ AQUÍ', cover:'{SKIN} NUEVA', needs:[]},
+      {hook:'¿LA TIENES YA?', voice:'Esta es {SKIN}, la skin de la que habla todo el mundo. Fíjate en los estilos. ¿La tienes? Llévala a {MAP} y demuéstralo en un uno contra uno. Código {CODE}.', title:'ASÍ ES LA NUEVA {SKIN}', cover:'¿LA TIENES?', needs:[]}
     ],
     SKIN_BUNDLE: [
-      {hook:'TODAS ESTAS SKINS', voice:'Mira todas estas skins de golpe. ¿Cuál es tu favorita? Te leo en comentarios. Y para subir de conseguir alguna de estas skin, entra a {MAP} con el código {CODE}.', title:'¿CUÁL ELIGES?', cover:'¿CUÁL ELIGES?', needs:['xp_en_mapa']}
+      {hook:'TODAS ESTAS SKINS', voice:'Mira todas estas skins de golpe. ¿Cuál es tu favorita? Te leo en comentarios. Y para jugar con ellas, entra a {MAP} con el código {CODE}.', title:'¿CUÁL ELIGES?', cover:'¿CUÁL ELIGES?', needs:[]}
     ],
     SKIN_PLAY: [
       {hook:'JUGANDO CON {SKIN}', voice:'Esta es {SKIN} y así se ve en partida. Una pasada, ¿verdad? Y si la tienes, juega con ella en mi isla {MAP}: código {CODE}.', title:'{SKIN} EN PARTIDA', cover:'{SKIN} EN PARTIDA', needs:[]},
@@ -32,9 +29,9 @@ window.PZ_TEMPLATES = {
       {hook:'PAVOS EN FORTNITE', voice:'Todo el mundo quiere pavos. Mira lo que sale en este mapa. Pon el código {CODE} en {MAP} y compruébalo tú mismo.', title:'MIRA ESTO', cover:'¿PAVOS?', needs:[]}
     ],
     FREE_TOKEN: [
-      {hook:'Todas las formas secretas de conseguir el token pirata 😳', bubble:true, montage:true, reveal:'¡TOKEN PIRATA!', voice:'Todos los secretos para conseguir el token pirata. Pon el código {CODE} y entra en {MAP}. Recorre el mapa, busca la máquina… y dale al botón. Token pirata conseguido.', title:'TODOS LOS SECRETOS DEL TOKEN', cover:'TODOS LOS SECRETOS', needs:['token_pirata_en_mapa']},
-      {hook:'¡TOKEN PIRATA!', voice:'Así se consigue el token pirata. Entra en el mapa {MAP}, ve a la máquina y dale al botón. Pon el código {CODE} y consíguelo tú también.', title:'TOKEN PIRATA', cover:'TOKEN PIRATA', needs:['token_pirata_en_mapa']},
-      {hook:'¿NO TIENES EL TOKEN?', voice:'Si todavía no tienes el token pirata, mira esto. En {MAP} se consigue jugando. Código {CODE}, corre antes de que lo quiten.', title:'CONSIGUE EL TOKEN', cover:'CONSIGUE EL TOKEN', needs:['token_pirata_en_mapa']}
+      {hook:'Dónde sale DE VERDAD el token pirata 😳', bubble:true, voice:'El token pirata sale en los cofres de Battle Royale, en Crossbone Isle. Es muy raro, así que abre todos los cofres que veas. Y entre partida y partida, entrena tus uno contra uno en {MAP}. Código {CODE}.', title:'ASÍ SALE EL TOKEN PIRATA', cover:'¿DÓNDE SALE?', needs:[]},
+      {hook:'¡TOKEN PIRATA!', voice:'Así sale el token pirata: en un cofre de Battle Royale y con mucha suerte. Si te sale, tienes catorce días para pillar cosas de la tienda gratis. Y para practicar, mi mapa {MAP}, código {CODE}.', title:'TOKEN PIRATA', cover:'TOKEN PIRATA', needs:[]},
+      {hook:'¿NO TIENES EL TOKEN?', voice:'Si todavía no tienes el token pirata: juega Battle Royale en Crossbone Isle, abre todos los cofres y ve en escuadra, que si sale le llega a todo el equipo. Y para calentar, {MAP} con el código {CODE}.', title:'CÓMO BUSCAR EL TOKEN', cover:'¿NO LO TIENES?', needs:[]}
     ],
     PICKAXE_ITEM: [
       {hook:'¡ESTE PICO!', voice:'Mira este objeto, es de los más buscados. Fíjate bien en cómo se ve. Y luego entra en {MAP} con el código {CODE}.', title:'¿LO QUIERES?', cover:'ESTE PICO', needs:[]}
@@ -50,8 +47,8 @@ window.PZ_TEMPLATES = {
       {hook:'¿CUÁL ES MEJOR?', voice:'Esta o esta. Las dos son increíbles, pero solo una gana. Comenta tu elección y entra en {MAP} con el código {CODE}.', title:'¿CUÁL GANA?', cover:'¿CUÁL ES MEJOR?', needs:[]}
     ],
     MAP_REWARD: [
-      {hook:'', fixed:true, teaser:true, mid:'VE A LA MÁQUINA…', reveal:'¡TOKEN PIRATA CONSEGUIDO!', reward:'token', voice:'Esto es lo que sale en mi mapa. Pon el código {CODE}, entra en {MAP}, ve a la máquina y dale al botón. Token pirata conseguido.', title:'TOKEN PIRATA GRATIS', cover:'TOKEN GRATIS', needs:['token_pirata_en_mapa']},
-      {hook:'MIRA LO QUE SALE EN MI MAPA…', mid:'VE A LA MÁQUINA…', reveal:'¡TOKEN PIRATA CONSEGUIDO!', reward:'token', voice:'Mira lo que sale en mi mapa. Pon el código {CODE}, entra en {MAP}, ve a la máquina y dale al botón. ¡Token pirata conseguido! Pruébalo tú.', title:'MIRA LO QUE SALE', cover:'MIRA LO QUE SALE', needs:['token_pirata_en_mapa']}
+      {hook:'¿SABÍAS QUE MI MAPA TIENE UNA SALA SECRETA?', mid:'SIGUE EL PASILLO…', reveal:'¡LA CAJA FUERTE!', voice:'Mi mapa tiene una sala secreta. Cuando acaba la cuenta atrás, corre por el pasillo hasta la caja fuerte… y mira lo que hay dentro. Entra en {MAP} con el código {CODE} y encuéntrala.', title:'SALA SECRETA', cover:'¿LA HAS VISTO?', needs:[]},
+      {hook:'NADIE ENCUENTRA ESTA SALA…', mid:'SIGUE EL PASILLO…', reveal:'¡LA CAJA FUERTE!', voice:'Casi nadie encuentra esta sala de mi mapa. Espera a la cuenta atrás, cruza el pasillo rosa… y llegas a la caja fuerte. Código {CODE}, a ver si la encuentras.', title:'¿LA ENCUENTRAS?', cover:'SALA SECRETA', needs:[]}
     ],
     MACHINE_SKIN: [
       {hook:'MIRA LO QUE SALE AL FINAL…', reveal:'¡NO ME LO CREO!', reveal2:'{SKIN}', mid:'+XP SIN PARAR', voice:'Pon el código {CODE} y entra en {MAP}. Subes con el XP sin parar, llegas a la caja fuerte, le doy a la X y… ¡no me lo creo! ¡{SKIN}!', title:'¿QUÉ SALE AQUÍ?', cover:'¿QUÉ SALE?', needs:['xp_en_mapa']},
@@ -68,8 +65,8 @@ window.PZ_TEMPLATES = {
   },
   en: {
     FREE_SKIN: [
-      {hook:'NEW SKIN!', voice:'{SKIN} just dropped and it looks insane. Check out the styles. Got it? Play it in {MAP} with code {CODE}.', title:'{SKIN} IS HERE', cover:'NEW {SKIN}', needs:[]},
-      {hook:'DO YOU HAVE IT?', voice:'This is {SKIN}, the skin everyone is talking about. Look at these styles. Now enter code {CODE} and try {MAP}.', title:'LOOK AT THIS SKIN', cover:'DO YOU HAVE IT?', needs:[]}
+      {hook:'NEW SKIN!', voice:'{SKIN} just dropped and it looks insane. Check out the styles. Got it? Try it in a 1v1 in {MAP} with code {CODE}.', title:'{SKIN} IS HERE', cover:'NEW {SKIN}', needs:[]},
+      {hook:'DO YOU HAVE IT?', voice:'This is {SKIN}, the skin everyone is talking about. Look at these styles. Got it? Show it off in {MAP}, code {CODE}.', title:'LOOK AT THIS SKIN', cover:'DO YOU HAVE IT?', needs:[]}
     ],
     SKIN_BUNDLE: [
       {hook:'ALL THESE SKINS', voice:'Look at all these skins at once. Which one is your favorite? Tell me in the comments. Then play {MAP} with code {CODE}.', title:'WHICH ONE?', cover:'PICK ONE!', needs:[]}
@@ -85,8 +82,8 @@ window.PZ_TEMPLATES = {
       {hook:'V-BUCKS IN FORTNITE', voice:'Everyone wants V-Bucks. See what drops in this map. Enter code {CODE} in {MAP} and check it yourself.', title:'LOOK AT THIS', cover:'V-BUCKS?', needs:[]}
     ],
     FREE_TOKEN: [
-      {hook:'Every secret way to get the Pirate Shop token 😳', bubble:true, montage:true, reveal:'PIRATE TOKEN!', voice:'Every secret to get the Pirate Shop token. Enter code {CODE} and jump into {MAP}. Run through the map, find the machine… and press the button. Pirate token unlocked.', title:'ALL SECRETS TO GET THE TOKEN', cover:'ALL THE SECRETS', needs:['token_pirata_en_mapa']},
-      {hook:'PIRATE TOKEN!', voice:'This is how you get the Pirate Shop Token. Jump into {MAP}, go to the machine and press the button. Enter code {CODE} and get it too.', title:'PIRATE TOKEN', cover:'PIRATE TOKEN', needs:['token_pirata_en_mapa']}
+      {hook:'Where the Pirate token REALLY drops 😳', bubble:true, voice:'The Pirate Shop token drops from Battle Royale chests on Crossbone Isle. It is super rare, so open every chest you see. And between matches, practice your 1v1s in {MAP}. Code {CODE}.', title:'HOW THE PIRATE TOKEN DROPS', cover:'WHERE DOES IT DROP?', needs:[]},
+      {hook:'PIRATE TOKEN!', voice:'This is how the Pirate token drops: from a Battle Royale chest, with a lot of luck. If you get it, you have fourteen days of free Item Shop. And to practice, my map {MAP}, code {CODE}.', title:'PIRATE TOKEN', cover:'PIRATE TOKEN', needs:[]}
     ],
     PICKAXE_ITEM: [
       {hook:'THIS PICKAXE!', voice:'Look at this item, one of the most wanted. Check how it looks. Then play {MAP} with code {CODE}.', title:'WANT IT?', cover:'THIS PICKAXE', needs:[]}
@@ -102,8 +99,7 @@ window.PZ_TEMPLATES = {
       {hook:'WHICH IS BETTER?', voice:'This one or this one. Both are amazing, but only one wins. Comment your pick and play {MAP} with code {CODE}.', title:'WHO WINS?', cover:'WHICH IS BETTER?', needs:[]}
     ],
     MAP_REWARD: [
-      {hook:'', fixed:true, teaser:true, mid:'GO TO THE MACHINE…', reveal:'PIRATE TOKEN UNLOCKED!', reward:'token', voice:'This is what drops in my map. Enter code {CODE}, jump into {MAP}, go to the machine and press the button. Pirate token unlocked.', title:'FREE PIRATE TOKEN', cover:'FREE TOKEN', needs:['token_pirata_en_mapa']},
-      {hook:'SEE WHAT DROPS IN MY MAP…', mid:'GO TO THE MACHINE…', reveal:'PIRATE TOKEN UNLOCKED!', reward:'token', voice:'Look what drops in my map. Enter code {CODE}, jump into {MAP}, go to the machine and press the button. Pirate token unlocked! Try it yourself.', title:'SEE WHAT YOU GET', cover:'SEE WHAT YOU GET', needs:['token_pirata_en_mapa']}
+      {hook:'MY MAP HAS A SECRET ROOM…', mid:'FOLLOW THE HALLWAY…', reveal:'THE VAULT!', voice:'My map has a secret room. When the countdown ends, run down the hallway to the vault… and look what is inside. Jump into {MAP} with code {CODE} and find it.', title:'SECRET ROOM', cover:'SECRET ROOM', needs:[]}
     ],
     MACHINE_SKIN: [
       {hook:'WAIT FOR THE END…', reveal:'NO WAY!', reveal2:'{SKIN}', mid:'NONSTOP XP', voice:'Enter code {CODE} and jump into {MAP}. Level up with nonstop XP, reach the safe, press X and… no way! {SKIN}!', title:'WHAT DROPS HERE?', cover:'WHAT DROPS?', needs:['xp_en_mapa']},
@@ -137,5 +133,5 @@ window.PZ_TITLE_TR = {
 window.PZ_DEFAULT_FACTS = [
   {feature_id:'codigo_isla', claim:'El código del mapa es 2678-6238-9804', verified:true},
   {feature_id:'xp_en_mapa', claim:'En el mapa se consigue XP', verified:true},
-  {feature_id:'token_pirata_en_mapa', claim:'En el mapa se consigue el Pirate Shop Token', verified:true}
+  {feature_id:'token_pirata_en_mapa', claim:'En el mapa se consigue el Pirate Shop Token', verified:false}
 ];
