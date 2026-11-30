@@ -18,7 +18,7 @@ const cache = new Map(); // id -> {blob,url}
 function load(k, d){ try{ const v = localStorage.getItem(LS+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
 function toast(msg, ms=3500){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, ms); }
-const APP_VERSION='4.3';
+const APP_VERSION='4.8';
 function setStatus(){ const p=['v'+APP_VERSION]; p.push(S.el ? 'ElevenLabs ✓' : 'ElevenLabs ✗'); p.push(st.token ? 'Drive ✓' : 'Drive ✗'); $('status').textContent = p.join(' · '); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function today(){ return new Date().toISOString().slice(0,10); }
@@ -615,27 +615,67 @@ function inferReward(basket){
   if(names.some(n=>/sala_secreta/.test(n))) return 'sala';
   return null;
 }
+// Una historia por Short. El primer material informativo elegido determina el asunto de
+// la noticia; el mismo grupo + índice de plantilla se reutiliza para voz, título,
+// portada y textos multilingües. No modifica la selección ni las reglas de recompensas.
+function storySignature(){
+  return JSON.stringify([$('cat').value,$('lang').value,$('skin').value,st.reward,
+    st.basket.map(b=>clipKey(b.item))]);
+}
+function storyGroup(){
+  const cat=$('cat').value;
+  const special=['FORTNITE_NEWS','FREE_TOKEN','TOKEN_GLITCH','STORY_TOKEN'].includes(cat);
+  if(!special) return 'normal';
+  // La PRIMERA noticia de los clips marca el asunto, no cualquier archivo suelto.
+  const hook=st.basket.find(b=>tweetMedia(b.item))?.item;
+  const n=hook?.name||'';
+  if(/golden[_. -]?week/i.test(n)) return 'golden';
+  if(/tweet_token_eliminado|token.*eliminado/i.test(n)) return 'tokenTweet';
+  return 'normal';
+}
+function storyTemplates(lang,group,cat){
+  if(group==='golden') return window.PZ_NEWS_TEMPLATES?.[lang]||[];
+  if(group==='tokenTweet') return window.PZ_TWEET_TOKEN_TEMPLATES?.[lang]||[];
+  return ((window.PZ_TEMPLATES[lang]||{})[cat]||[]).filter(tplOk);
+}
+function storyCoverClip(){
+  const b=st.basket; if(!b.length) return null;
+  const cat=$('cat').value, skin=($('skin').value||'').toUpperCase();
+  const sameSkin=x=>skin && (x.item.name||'').toUpperCase().startsWith(skin+'__');
+  let selected;
+  if(st.story?.group==='golden' || st.story?.group==='tokenTweet' || cat==='FORTNITE_NEWS' || /_GLITCH$/.test(cat)){
+    selected=b.find(x=>tweetMedia(x.item)) || b[0];
+  }else if(/TOKEN/.test(cat)){
+    selected=b.find(x=>/token_reveal|token.*(?:aparece|reveal|you_found)/i.test(x.item.name)) ||
+      b.find(x=>tweetMedia(x.item)) || b.find(x=>/caja_fuerte|registradora/i.test(x.item.name)) || b[0];
+  }else if(/SKIN|PICKAXE/.test(cat)){
+    selected=b.find(x=>sameSkin(x) && /recompensa|final|aparece|taquilla/i.test(x.item.name)) ||
+      b.find(x=>sameSkin(x)) || b.find(x=>/02_SKINS/i.test(x.item.folder||'')) || b[0];
+  }else if(cat==='MAP_REWARD'){
+    selected=b.find(x=>/gameplay_10_|caja_fuerte__/i.test(x.item.name)) || b[b.length-1];
+  }else selected=b[0];
+  return selected;
+}
+function ensureStory(){
+  if(!st.story || st.story.signature!==storySignature() || !$('voiceText').value.trim()){
+    st.voice=null; st.words=[];
+    st.tplIdx=0; makeScript(false);
+    if(!st.story || st.story.signature!==storySignature()) throw new Error('No hay guion coherente para estos clips.');
+  }
+}
 function makeScript(next){
   const lang=$('lang').value, cat=$('cat').value;
-  const all = (window.PZ_TEMPLATES[lang]||{})[cat]||[];
   if(!st.reward && st.basket.length) st.reward = inferReward(st.basket);
-  let ok = all.filter(tplOk);
-  const goldenMedia = st.basket.some(b=>/golden.week|golden_week/i.test(b.item.name));
-  // Priorizar guiones de noticia comprobada solo cuando el vídeo realmente contiene Golden Week.
-  if(goldenMedia && ['FORTNITE_NEWS','FREE_TOKEN','TOKEN_GLITCH','STORY_TOKEN'].includes(cat)){
-    const special=(window.PZ_NEWS_TEMPLATES?.[lang]||[]);
-    if(special.length) ok=special;
-  } else if (['FORTNITE_NEWS','FREE_TOKEN','TOKEN_GLITCH','STORY_TOKEN'].includes(cat) &&
-    st.basket.some(b=>/tweet_token_eliminado|token.*eliminado/i.test(b.item.name))) {
-    // Captura sobre cofres aleatorios: gancho fuerte, sin atribuir a Epic una imagen no verificada.
-    const special=(window.PZ_TWEET_TOKEN_TEMPLATES?.[lang]||[]);
-    if(special.length) ok=special;
-  }
-  if(!ok.length){ $('factsNote').textContent='No hay una plantilla aplicable a los clips seleccionados. Añade clips o revisa los hechos comprobados.'; $('factsNote').className='hint bad'; return; }
+  const group=storyGroup();
+  const ok=storyTemplates(lang,group,cat);
+  if(!ok.length){ st.story=null; $('factsNote').textContent='No hay una plantilla aplicable a los clips seleccionados. Añade clips o revisa los hechos comprobados.'; $('factsNote').className='hint bad'; return; }
   if(next) st.tplIdx++;
   else if(st.autoPick){ const used = load('hist', []).filter(h=>h.cat===cat).slice(-4).map(h=>h.tpl); const off = Math.floor(Math.random()*ok.length);
     for(let k=0;k<ok.length;k++){ const c=(off+k)%ok.length; if(!used.includes(ok[c].hook+'|'+ok[c].title)){ st.tplIdx=c; break; } } }
-  const t = ok[st.tplIdx % ok.length]; st.curTpl = t.hook+'|'+t.title;
+  const index=((st.tplIdx%ok.length)+ok.length)%ok.length;
+  const t=ok[index]; st.curTpl = t.hook+'|'+t.title;
+  st.story={group,index,cat,signature:storySignature()};
+  st.cover=null; // No reutilizar la portada de una historia anterior.
   $('hook').value = fill(t.hook); $('voiceText').value = fill(voiceNoCode(t.voice)) + ({es:' ¡Suscríbete y sígueme en Fortnite!', en:' Subscribe and follow me in Fortnite!', pt:' Se inscreva e me siga no Fortnite!', fr:' Abonne-toi et suis-moi sur Fortnite !'}[lang]||''); $('screenTitle').value = fill(t.title); st.coverText = fill(t.cover); $('coverText').value = st.coverText; st.revealText = t.reveal ? fill(t.reveal) : ''; st.reveal2Text = t.reveal2 ? fill(t.reveal2).toUpperCase() : ''; st.midText = t.mid ? fill(t.mid) : ''; st.teaser = !!t.teaser; st.fixedTitle = !!t.fixed; st.bubble = !!t.bubble; st.montage = !!t.montage;
   $('factsNote').textContent = t.reward ? 'Recompensa respaldada por clips clasificados: '+t.reward :
     st.basket.some(b=>tweetMedia(b.item)) ? 'Gancho elegido automáticamente de tus tuits/capturas: '+st.basket.filter(b=>tweetMedia(b.item)).map(b=>b.item.name).slice(0,2).join(' · ') :
@@ -938,7 +978,7 @@ async function render(){
 }
 async function renderOnce(mode){
   if(!st.basket.length) throw new Error('Añade al menos un clip al Short (pestaña Biblioteca).');
-  if(!$('voiceText').value.trim()) makeScript(false);
+  ensureStory();
   await document.fonts.load('96px "Luckiest Guy"');
   const prog = $('renderProg'); prog.textContent='Preparando clips…';
   st.menuNew = $('useMenu').checked ? st.lib.find(x=>/MAPA__menu_codigo_y_isla/i.test(x.name)) : null;
@@ -1111,15 +1151,8 @@ $('btnRender').onclick = async () => {
     // Portada manual automática: usar un fotograma de un clip pertinente y visible.
     if(st.basket.length){
       const cat=$('cat').value;
-      const preferred = /TOKEN|FORTNITE_NEWS/.test(cat)
-        ? st.basket.findIndex(x=>/token_reveal|token.*(sale|reveal)|tweet|golden_week/i.test(x.item.name))
-        : /SKIN/.test(cat)
-          ? st.basket.findIndex(x=>/02_SKINS|skin_aparece|SCOTT|RAMONA/i.test(x.item.folder+'/'+x.item.name))
-          : -1;
-      const fallback=preferred>=0 ? preferred : 0;
-      const current=$('coverClip')?.value;
-      const ci=preferred>=0 ? preferred : (current!==undefined && current!=='' && +current<st.basket.length ? +current : fallback);
-      const chosen=st.basket[ci] || st.basket[fallback];
+      const chosen=storyCoverClip();
+      if(!chosen) throw new Error('No hay clip para la portada de esta historia.');
       try {
         $('renderProg').textContent='Short listo. Generando portada automáticamente…';
         st.cover=await makeCover(chosen.item, Math.max(0.2,chosen.start||0.5),chosen.frame, st.coverText||$('screenTitle').value,cat);
@@ -1251,20 +1284,18 @@ function pubTexts(langs){
   return langs.map(l => {
     const P = window.PZ_PUB[l];
     const baseLang = (l==='es') ? 'es' : 'en';
-    const goldenPub = st.basket.some(b=>/golden.week|golden_week/i.test(b.item.name));
-    const tweetEliminado=st.basket.some(b=>/tweet_token_eliminado|token.*eliminado/i.test(b.item.name));
-    const specialCat=['FORTNITE_NEWS','FREE_TOKEN','TOKEN_GLITCH','STORY_TOKEN'].includes(cat);
-    const tpls = goldenPub && specialCat ? (window.PZ_NEWS_TEMPLATES?.[baseLang]||[]) :
-      tweetEliminado && specialCat ? (window.PZ_TWEET_TOKEN_TEMPLATES?.[baseLang]||[]) :
-      ((window.PZ_TEMPLATES[baseLang]||{})[cat]||[]).filter(tplOk);
-    const tp = tpls[st.tplIdx % Math.max(1,tpls.length)] || {title:'', voice:''};
+    // Publicación, voz y portada comparten EXACTAMENTE la misma historia.
+    const group=st.story?.signature===storySignature() ? st.story.group : storyGroup();
+    const index=st.story?.signature===storySignature() ? st.story.index : st.tplIdx;
+    const tpls=storyTemplates(baseLang,group,cat);
+    const tp=tpls[index % Math.max(1,tpls.length)] || {title:$('screenTitle').value, voice:$('voiceText').value};
     let titleCore = fill(tp.title);
     if(window.PZ_TITLE_TR[l] && window.PZ_TITLE_TR[l][tp.title]) titleCore = fill(window.PZ_TITLE_TR[l][tp.title]);
     if(l==='es' && $('screenTitle').value && $('lang').value==='es') titleCore = $('screenTitle').value;
     let tc = titleCore.charAt(0)+titleCore.slice(1).toLowerCase(); if(skin) tc = tc.replace(new RegExp(skin.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'), skin.toUpperCase()); tc = tc.replace(/\bfortnite\b/gi,'Fortnite').replace(/\blucky 1v1\b/gi,'LUCKY 1V1');
     const title = (tc + (skin && !titleCore.toUpperCase().includes(skin.toUpperCase())? ' · '+skin : '') + ' 😱 #shorts').slice(0,100);
     const sum = (l===$('lang').value) ? $('voiceText').value : fill(tp.voice);
-    const golden = st.basket.some(b=>/golden.week|golden_week/i.test(b.item.name));
+    const golden = group==='golden';
     const note = /TOKEN|VBUCKS|GLITCH|MACHINE_SKIN|MAP_REWARD|NEWS/.test(cat) && P.note ? '\n\n'+(golden ? (P.verifiedNewsNote||P.note) : P.note) : '';
     const desc = sum + note + '\n\n🗺️ '+S.mapFull+'\n🔑 '+(l==='es'||l==='pt'?'Código':'Code')+': '+S.code+'\n'+P.how.replace('{CODE}',S.code)+'\n\n'+P.cta+'\n\n'+P.hash+musicCredit;
     const tags = P.tags.replace('{SKINTAG}', skin? skin.toLowerCase()+' fortnite' : 'fortnite skin').slice(0,500);
@@ -1274,6 +1305,7 @@ function pubTexts(langs){
 }
 function textsToTxt(list){ return list.map(t=>'===== '+t.name+' =====\n\nTÍTULO:\n'+t.title+'\n\nDESCRIPCIÓN:\n'+t.desc+'\n\nETIQUETAS:\n'+t.tags+'\n\nCOMENTARIO FIJADO:\n'+t.pin+'\n').join('\n'); }
 $('btnTextos').onclick = () => {
+  try{ ensureStory(); }catch(e){ return toast(e.message,6000); }
   const langs = [...document.querySelectorAll('.pubLang:checked')].map(x=>x.value);
   const f = (lab, val, rows) => '<div class="copyrow"><label>'+lab+(rows? '<textarea rows="'+rows+'">'+esc(val)+'</textarea>' : '<input value="'+esc(val)+'">')+'</label><button class="ghost cp">Copiar</button></div>';
   $('pubOut').innerHTML = pubTexts(langs).map(t => '<div class="pubblock"><h3>'+esc(t.name)+'</h3>'+f('Título ('+t.title.length+'/100)', t.title)+f('Descripción', t.desc, 7)+f('Etiquetas', t.tags)+f('Comentario fijado', t.pin)+'</div>').join('') + '<p class="hint">Idiomas: en YouTube Studio → Idiomas → Añadir idioma, pega el título y la descripción de cada uno. Revisa siempre que el título describe lo que se ve.</p>';
@@ -1368,17 +1400,18 @@ $('btnLote').onclick = async () => {
       const li = loteLog((k+1)+'/'+jobs.length+' · '+CATS[j.cat].label+(j.skin?' · '+j.skin:'')+' — preparando…');
       try{
         $('cat').value = j.cat; $('skin').value = j.skin; st.basket = j.basket; st.reward = j.reward; st.islandLast = !!j.islandLast; renderBasket();
-        $('libMusic').value = ''; st.tplIdx = Math.floor(Math.random()*5); st.autoPick = true; makeScript(false); st.autoPick = false;
+        $('libMusic').value = ''; st.tplIdx = Math.floor(Math.random()*5); st.autoPick = true; makeScript(false); st.autoPick = false; ensureStory();
         st.voice=null; st.words=[];
         if(S.el){ li.textContent = li.textContent.replace(/—.*$/,'— voz…'); const voice = $('lang').value==='en'?S.voiceEn:S.voiceEs; const r = await ttsWithTimestamps($('voiceText').value.trim(), voice); st.voice=r.blob; st.words=r.words; }
         li.textContent = li.textContent.replace(/—.*$/,'— montando (no cambies de pestaña)…');
         const blob = await render();
         const name = st.outName, baseName = name.replace(/\.\w+$/,'');
         li.textContent = li.textContent.replace(/—.*$/,'— portada y textos…');
-        const ci = /MAP_REWARD|STORY_TOKEN|FORTNITE_NEWS|FREE_TOKEN|MACHINE_SKIN/.test(j.cat) ? j.basket.length-1 : j.basket.findIndex(x=>/02_SKINS|REACCION/.test(x.item.folder+x.item.name)); const cb = j.basket[Math.max(0,ci)];
+        const cb=storyCoverClip();
+        if(!cb) throw new Error('Falta el clip de portada para el tema de este Short');
         let cover;
-        if($('loteAICover').checked && S.oa){ try{ li.textContent = li.textContent.replace(/—.*$/,'— portada con IA…'); cover = await makeCoverAI(cb.item, 2, cb.frame, st.coverText || $('screenTitle').value, j.cat); }catch(e){ loteLog('Portada con IA falló ('+e.message.slice(0,90)+'), uso la rápida.', 'bad'); } }
-        if(!cover) cover = await makeCover(cb.item, 2, cb.frame, st.coverText || $('screenTitle').value, j.cat);
+        if($('loteAICover').checked && S.oa){ try{ li.textContent = li.textContent.replace(/—.*$/,'— portada con IA…'); cover = await makeCoverAI(cb.item, Math.max(0.2,cb.start||0.5), cb.frame, st.coverText || $('screenTitle').value, j.cat); }catch(e){ loteLog('Portada con IA falló ('+e.message.slice(0,90)+'), uso la rápida.', 'bad'); } }
+        if(!cover) cover = await makeCover(cb.item, Math.max(0.2,cb.start||0.5), cb.frame, st.coverText || $('screenTitle').value, j.cat);
         const texts = textsToTxt(pubTexts(['es','en','pt','fr']));
         if($('loteDrive').checked){ li.textContent = li.textContent.replace(/—.*$/,'— subiendo a Drive…');
           await dUpload(blob, name, '08_SHORTS_LISTOS'); await dUpload(cover, baseName+'_PORTADA.jpg', '08_SHORTS_LISTOS'); await dUpload(new Blob([texts],{type:'text/plain'}), baseName+'_TEXTOS.txt', '08_SHORTS_LISTOS'); }
