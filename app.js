@@ -322,7 +322,7 @@ function clipsFor(cat, skin){
     // Pico / objeto: SOLO clips de picos (nunca la skin). Mismo dueño primero, luego otros picos para completar.
     const all = vids().filter(x=>/__pico|^PICO_/i.test(x.name) && /^02_SKINS/.test(x.folder) && !/reaccion/i.test(x.name));
     const mine = shuffle(all.filter(x=>skinOf(x.name)===skin)), rest = shuffle(all.filter(x=>skinOf(x.name)!==skin));
-    return {skin, clips:[...mine, ...rest].slice(0,3).map(B)};
+    return {skin, clips:[...mine, ...rest].filter((x,i,arr)=>arr.findIndex(y=>y.name===x.name)===i).slice(0,3).map(B)};
   }
   if(cat==='SKIN_BUNDLE' || cat==='TOP_COMPARISON'){
     let out = [];
