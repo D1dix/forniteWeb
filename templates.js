@@ -10,7 +10,6 @@ window.PZ_CATS = {
   FREE_SKIN:        {label:'Cómo conseguir skins (guía / recompensa)',                                  color:'#a06bff', accent:'#ffd400', music:'epic reveal, synth swell, energetic gaming, instrumental'},
   MACHINE_SKIN:     {label:'Skin en mi mapa (nodo XP / caja fuerte)',     color:'#ff9e00', accent:'#ffffff', music:'suspense build, reveal hit, upbeat gaming, instrumental'},
   SKIN_PLAY:        {label:'Skin: cómo obtenerla y recompensas',                            color:'#88bbff', accent:'#ffffff', music:'energetic gaming, driving beat, instrumental'},
-  BR_SKINS:         {label:'Skins en Battle Royale (sin mapa)',          color:'#ff5a1f', accent:'#ffd400', music:'hype trap, energetic gaming montage, instrumental'},
   SKIN_BUNDLE:      {label:'Conjunto de skins',                           color:'#ffcc33', accent:'#ffffff', music:'upbeat trap, gold luxury vibe, instrumental'},
   TOP_COMPARISON:   {label:'Top / comparación de skins',                  color:'#6fffc9', accent:'#ffffa0', music:'upbeat game show, playful, instrumental'},
   STREAMER_REACTION:{label:'Reacción de streamer',                        color:'#ff4d4d', accent:'#ffd400', music:'hype funny meme beat, instrumental'},
@@ -56,11 +55,6 @@ window.PZ_TWEET_TOKEN_TEMPLATES = {
 
 window.PZ_TEMPLATES = {
   es: {
-    BR_SKINS: [
-      {hook:'¿CÓMO SUBO DE NIVEL TAN RÁPIDO?', voice:'¿Cómo subo de nivel tan rápido con todas estas skins? Jugando a mi mapa {MAP}: da XP y tiene recompensas dentro de la partida, como la caja fuerte con oro. Código {CODE}.', title:'¿CÓMO SUBO TAN RÁPIDO?', cover:'¿CÓMO SUBO TAN RÁPIDO?', needs:['xp_en_mapa']},
-      {hook:'¿CUÁL ES TU FAVORITA?', voice:'Mira todas estas skins en Battle Royale. ¿Con cuál te quedas? Y cuando quieras XP y recompensas dentro de la partida, juega a mi mapa {MAP}. Código {CODE}.', title:'¿CUÁL ES TU FAVORITA?', cover:'¿CUÁL ELIGES?', needs:[]},
-      {hook:'¿DÓNDE ENTRENO CON MIS SKINS?', voice:'Así juego en Battle Royale con mis skins. ¿Y dónde entreno y saco XP? En mi mapa {MAP}: uno contra uno, XP y una caja fuerte con recompensas en la partida. Código {CODE}.', title:'¿DÓNDE ENTRENO?', cover:'¿DÓNDE ENTRENO?', needs:['xp_en_mapa']}
-    ],
     FREE_SKIN: [
       {hook:'¿QUIERES CONSEGUIR {SKIN}?', mid:'MIRA ESTA SKIN', reveal:'¿CÓMO SE OBTIENE?', voice:'¿Buscas conseguir {SKIN}? Mira la skin y sus detalles. Y si quieres descubrir recompensas dentro de mi isla, entra en {MAP}, busca la caja fuerte o la registradora y comprueba qué aparece. El código está en pantalla.', title:'¿CÓMO CONSEGUIR {SKIN}?', cover:'¿QUIERES {SKIN}?', needs:[]},
       {hook:'¡TODOS QUIEREN {SKIN}!', mid:'MIRA ESTOS DETALLES', reveal:'DESCUBRE LAS RECOMPENSAS', voice:'Todo el mundo quiere obtener {SKIN}. Mira cómo se ve. Después descubre las recompensas y secretos que puedes encontrar dentro de mi mapa: busca la sala final, abre la caja fuerte y mira lo que sale. Código en pantalla.', title:'¿QUIERES OBTENER {SKIN}?', cover:'¡CONSIGUE RECOMPENSAS!', needs:[]}
@@ -126,8 +120,8 @@ window.PZ_TEMPLATES = {
     ],
     MAP_REWARD: [
       {hook:'¿HAS VISTO ESTE MAPA?', voice:'Mira este recorrido de {MAP}. ¿Encuentras todas las zonas secretas? Te dejo el código {CODE} para que lo pruebes.', title:'CONOCE NUESTRO MAPA', cover:'MIRA EL MAPA', needs:[]},
-      {hook:'MIRA LO QUE SALE EN MI MAPA…', mid:'SIGUE EL PASILLO…', reveal:'¡LA CAJA FUERTE!', voice:'Mi mapa tiene una sala secreta. Pasa la zona de XP y corre por el pasillo rosa hasta la caja fuerte… y mira lo que hay dentro. Entra en {MAP} con el código {CODE} y encuéntrala.', title:'SALA SECRETA', cover:'¿LA HAS VISTO?', needs:[]},
-      {hook:'NADIE ENCUENTRA ESTA SALA…', mid:'SIGUE EL PASILLO…', reveal:'¡LA CAJA FUERTE!', voice:'Casi nadie encuentra esta sala de mi mapa. Sigue las flechas, cruza el pasillo rosa… y llegas a la caja fuerte. Código {CODE}, a ver si la encuentras.', title:'¿LA ENCUENTRAS?', cover:'SALA SECRETA', needs:[]}
+      {hook:'MIRA LO QUE SALE EN MI MAPA…', mid:'SIGUE EL PASILLO…', reveal:'¡LA CAJA FUERTE!', voice:'Mi mapa tiene una sala secreta. Cuando acaba la cuenta atrás, corre por el pasillo hasta la caja fuerte… y mira lo que hay dentro. Entra en {MAP} con el código {CODE} y encuéntrala.', title:'SALA SECRETA', cover:'¿LA HAS VISTO?', needs:[]},
+      {hook:'NADIE ENCUENTRA ESTA SALA…', mid:'SIGUE EL PASILLO…', reveal:'¡LA CAJA FUERTE!', voice:'Casi nadie encuentra esta sala de mi mapa. Espera a la cuenta atrás, cruza el pasillo rosa… y llegas a la caja fuerte. Código {CODE}, a ver si la encuentras.', title:'¿LA ENCUENTRAS?', cover:'SALA SECRETA', needs:[]}
     ],
     MAP_DISCOVERY: [
       {hook:'MIRA ESTE MAPA', voice:'Este es {MAP}: una sala secreta con una caja fuerte al final. Pasa por las salas y llega hasta el tesoro. Código {CODE}.', title:'MIRA ESTE MAPA', cover:'MIRA ESTE MAPA', needs:[]},
@@ -135,10 +129,6 @@ window.PZ_TEMPLATES = {
     ]
   },
   en: {
-    BR_SKINS: [
-      {hook:'HOW DO I LEVEL UP SO FAST?', voice:'How do I level up so fast with all these skins? By playing my map {MAP}: it gives XP and has in-match rewards, like the vault full of gold. Code {CODE}.', title:'HOW DO I LEVEL UP SO FAST?', cover:'HOW SO FAST?', needs:['xp_en_mapa']},
-      {hook:'WHICH ONE IS YOUR FAVORITE?', voice:'Check out all these skins in Battle Royale. Which one would you pick? And when you want XP and in-match rewards, play my map {MAP}. Code {CODE}.', title:'WHICH IS YOUR FAVORITE?', cover:'PICK ONE!', needs:[]}
-    ],
     FREE_SKIN: [
       {hook:'WANT TO GET {SKIN}?', mid:'LOOK AT THIS SKIN', reveal:'HOW DO YOU UNLOCK IT?', voice:'Want to get {SKIN}? Check out the outfit and its details. Then discover what rewards you can find inside my island: look for the safe or cash register and see what appears. Code on screen.', title:'HOW TO GET {SKIN}?', cover:'WANT {SKIN}?', needs:[]},
       {hook:'EVERYONE WANTS {SKIN}!', mid:'LOOK AT THE DETAILS', reveal:'DISCOVER REWARDS', voice:'Everyone wants to unlock {SKIN}. Look how it appears in the game. Then explore the secret reward areas in my island: reach the final room and find the safe. Code on screen.', title:'HOW TO UNLOCK {SKIN}?', cover:'DISCOVER REWARDS!', needs:[]}
@@ -198,7 +188,7 @@ window.PZ_TEMPLATES = {
     ],
     MAP_REWARD: [
       {hook:'HAVE YOU SEEN THIS MAP?', voice:'Take a look at this area in {MAP}. Can you find every hidden corner? Try code {CODE} to explore it.', title:'EXPLORE OUR MAP', cover:'CHECK THIS MAP', needs:[]},
-      {hook:'MY MAP HAS A SECRET ROOM…', mid:'FOLLOW THE HALLWAY…', reveal:'THE VAULT!', voice:'My map has a secret room. Pass the XP zone and run down the pink hallway to the vault… and look what is inside. Jump into {MAP} with code {CODE} and find it.', title:'SECRET ROOM', cover:'SECRET ROOM', needs:[]}
+      {hook:'MY MAP HAS A SECRET ROOM…', mid:'FOLLOW THE HALLWAY…', reveal:'THE VAULT!', voice:'My map has a secret room. When the countdown ends, run down the hallway to the vault… and look what is inside. Jump into {MAP} with code {CODE} and find it.', title:'SECRET ROOM', cover:'SECRET ROOM', needs:[]}
     ],
     MAP_DISCOVERY: [
       {hook:'CHECK THIS MAP', voice:'Inside {MAP}, discover a secret room and a vault with hidden rewards. Run through the rooms and reach the treasure. Code {CODE}.', title:'CHECK THIS MAP', cover:'CHECK THIS MAP', needs:[]}
@@ -218,9 +208,9 @@ window.PZ_PUB = {
 // Títulos y cierres traducidos para PT y FR (se basan en la versión EN)
 window.PZ_TITLE_TR = {
   pt:{'NEW SKIN!':'SKIN NOVA!','PIRATE TOKEN':'TOKEN PIRATA','WHICH ONE?':'QUAL VOCÊ ESCOLHE?','HIS REACTION':'A REAÇÃO DELE','LOOK AT THIS':'OLHA ISSO','WANT IT?':'VOCÊ QUER?','A BUG?':'UM BUG?','NEW IN FORTNITE':'NOVIDADE NO FORTNITE','WHO WINS?':'QUAL GANHA?','SEE WHAT DROPS':'OLHA O QUE SAI','LOOK AT THIS SKIN':'OLHA ESSA SKIN','SEE WHAT YOU GET':'OLHA O QUE VOCÊ GANHA','WHAT DROPS HERE?':'O QUE SAI AQUI?','WHAT IS INSIDE?':'O QUE TEM DENTRO?','NEWS: PIRATE TOKEN':'NOTÍCIA: TOKEN PIRATA','EVERYONE TALKS ABOUT THIS':'TODO MUNDO FALA DISSO','CHECK THIS MAP':'OLHA ESSE MAPA','HOW HE GOT IT':'COMO ELE CONSEGUIU','ALL SECRETS TO GET THE TOKEN':'TODOS OS SEGREDOS DO TOKEN','FREE XP IN FORTNITE':'XP GRÁTIS NO FORTNITE','FREE PIRATE TOKEN':'TOKEN PIRATA GRÁTIS',
-      'SECRET ROOM':'SALA SECRETA','HOW DO I LEVEL UP SO FAST?':'COMO EU SUBO DE NÍVEL TÃO RÁPIDO?','WHICH IS YOUR FAVORITE?':'QUAL É A SUA FAVORITA?','THE XP NODE':'O NÓ DE XP','REAL V-BUCKS?':'V-BUCKS DE VERDADE?','THE TOKEN IN THE SAFE':'O TOKEN NO COFRE','TOKEN IN THE REGISTER':'TOKEN NA CAIXA REGISTRADORA','TRENDING TODAY':'EM ALTA HOJE','TOKEN: WHAT YOU SEE IN MY MAP':'TOKEN: O QUE APARECE NO MEU MAPA','REAL OR FAKE?':'REAL OU FAKE?','{SKIN} GLITCH?':'BUG DA {SKIN}?','TOKEN GLITCH?':'BUG DO TOKEN?','TOKEN TRICK?':'TRUQUE DO TOKEN?','FREE V-BUCKS?':'V-BUCKS GRÁTIS?','{SKIN} IS HERE':'{SKIN} CHEGOU','{SKIN} IN GAME':'{SKIN} NA PARTIDA','THIS IS {SKIN}':'ASSIM É A {SKIN}'},
+      'SECRET ROOM':'SALA SECRETA','THE XP NODE':'O NÓ DE XP','REAL V-BUCKS?':'V-BUCKS DE VERDADE?','THE TOKEN IN THE SAFE':'O TOKEN NO COFRE','TOKEN IN THE REGISTER':'TOKEN NA CAIXA REGISTRADORA','TRENDING TODAY':'EM ALTA HOJE','TOKEN: WHAT YOU SEE IN MY MAP':'TOKEN: O QUE APARECE NO MEU MAPA','REAL OR FAKE?':'REAL OU FAKE?','{SKIN} GLITCH?':'BUG DA {SKIN}?','TOKEN GLITCH?':'BUG DO TOKEN?','TOKEN TRICK?':'TRUQUE DO TOKEN?','FREE V-BUCKS?':'V-BUCKS GRÁTIS?','{SKIN} IS HERE':'{SKIN} CHEGOU','{SKIN} IN GAME':'{SKIN} NA PARTIDA','THIS IS {SKIN}':'ASSIM É A {SKIN}'},
   fr:{'NEW SKIN!':'NOUVEAU SKIN !','PIRATE TOKEN':'JETON PIRATE','WHICH ONE?':'LEQUEL TU CHOISIS ?','HIS REACTION':'SA RÉACTION','LOOK AT THIS':'REGARDE ÇA','WANT IT?':'TU LE VEUX ?','A BUG?':'UN BUG ?','NEW IN FORTNITE':'NOUVEAU SUR FORTNITE','WHO WINS?':'QUI GAGNE ?','SEE WHAT DROPS':'REGARDE CE QUI TOMBE','LOOK AT THIS SKIN':'REGARDE CE SKIN','SEE WHAT YOU GET':'REGARDE CE QUE TU GAGNES','WHAT DROPS HERE?':"QU'EST-CE QUI TOMBE ?",'WHAT IS INSIDE?':"QU'Y A-T-IL DEDANS ?",'NEWS: PIRATE TOKEN':'INFO : JETON PIRATE','EVERYONE TALKS ABOUT THIS':'TOUT LE MONDE EN PARLE','CHECK THIS MAP':'REGARDE CETTE MAP','HOW HE GOT IT':'COMMENT IL L’A EU','ALL SECRETS TO GET THE TOKEN':'TOUS LES SECRETS DU JETON','FREE XP IN FORTNITE':'XP GRATUIT SUR FORTNITE','FREE PIRATE TOKEN':'JETON PIRATE GRATUIT',
-      'SECRET ROOM':'SALLE SECRÈTE','HOW DO I LEVEL UP SO FAST?':'COMMENT JE MONTE DE NIVEAU SI VITE ?','WHICH IS YOUR FAVORITE?':'C’EST QUOI TON PRÉFÉRÉ ?','THE XP NODE':'LE NŒUD D’XP','REAL V-BUCKS?':'DES VRAIS V-BUCKS ?','THE TOKEN IN THE SAFE':'LE JETON DANS LE COFFRE','TOKEN IN THE REGISTER':'LE JETON DANS LA CAISSE','TRENDING TODAY':'TENDANCE DU JOUR','TOKEN: WHAT YOU SEE IN MY MAP':'JETON : CE QU’ON VOIT DANS MA MAP','REAL OR FAKE?':'VRAI OU FAKE ?','{SKIN} GLITCH?':'BUG DE {SKIN} ?','TOKEN GLITCH?':'BUG DU JETON ?','TOKEN TRICK?':'ASTUCE DU JETON ?','FREE V-BUCKS?':'V-BUCKS GRATUITS ?','{SKIN} IS HERE':'{SKIN} EST LÀ','{SKIN} IN GAME':'{SKIN} EN PARTIE','THIS IS {SKIN}':'VOICI {SKIN}'}
+      'SECRET ROOM':'SALLE SECRÈTE','THE XP NODE':'LE NŒUD D’XP','REAL V-BUCKS?':'DES VRAIS V-BUCKS ?','THE TOKEN IN THE SAFE':'LE JETON DANS LE COFFRE','TOKEN IN THE REGISTER':'LE JETON DANS LA CAISSE','TRENDING TODAY':'TENDANCE DU JOUR','TOKEN: WHAT YOU SEE IN MY MAP':'JETON : CE QU’ON VOIT DANS MA MAP','REAL OR FAKE?':'VRAI OU FAKE ?','{SKIN} GLITCH?':'BUG DE {SKIN} ?','TOKEN GLITCH?':'BUG DU JETON ?','TOKEN TRICK?':'ASTUCE DU JETON ?','FREE V-BUCKS?':'V-BUCKS GRATUITS ?','{SKIN} IS HERE':'{SKIN} EST LÀ','{SKIN} IN GAME':'{SKIN} EN PARTIE','THIS IS {SKIN}':'VOICI {SKIN}'}
 };
 
 // Hechos. token_pirata_en_mapa también se da por demostrado si la biblioteca tiene los DOS clips propios
