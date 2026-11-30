@@ -7,9 +7,9 @@
 //  · Token pirata: SOLO caja fuerte o máquina registradora de nuestra isla. Nunca nodo de XP ni cofres de Battle Royale.
 //  · Noticias verificadas (Golden Week) pueden contarse como hechos. Capturas sin fuente comprobable sirven para debatir, no para hacerse pasar por Epic.
 window.PZ_CATS = {
-  FREE_SKIN:        {label:'Skin nueva',                                  color:'#a06bff', accent:'#ffd400', music:'epic reveal, synth swell, energetic gaming, instrumental'},
+  FREE_SKIN:        {label:'Cómo conseguir skins (guía / recompensa)',                                  color:'#a06bff', accent:'#ffd400', music:'epic reveal, synth swell, energetic gaming, instrumental'},
   MACHINE_SKIN:     {label:'Skin en mi mapa (nodo XP / caja fuerte)',     color:'#ff9e00', accent:'#ffffff', music:'suspense build, reveal hit, upbeat gaming, instrumental'},
-  SKIN_PLAY:        {label:'Skin en gameplay',                            color:'#88bbff', accent:'#ffffff', music:'energetic gaming, driving beat, instrumental'},
+  SKIN_PLAY:        {label:'Skin: cómo obtenerla y recompensas',                            color:'#88bbff', accent:'#ffffff', music:'energetic gaming, driving beat, instrumental'},
   SKIN_BUNDLE:      {label:'Conjunto de skins',                           color:'#ffcc33', accent:'#ffffff', music:'upbeat trap, gold luxury vibe, instrumental'},
   TOP_COMPARISON:   {label:'Top / comparación de skins',                  color:'#6fffc9', accent:'#ffffa0', music:'upbeat game show, playful, instrumental'},
   STREAMER_REACTION:{label:'Reacción de streamer',                        color:'#ff4d4d', accent:'#ffd400', music:'hype funny meme beat, instrumental'},
@@ -23,7 +23,7 @@ window.PZ_CATS = {
   TOKEN_GLITCH:     {label:'¿Bug del token? (real o fake)',               color:'#ff8800', accent:'#66ffdd', music:'glitch suspense, pirate hint, instrumental'},
   VBUCKS_GLITCH:    {label:'¿Bug de pavos? (real o fake)',                color:'#ffda00', accent:'#ffffff', music:'quirky glitch, suspense, instrumental'},
   MAP_REWARD:       {label:'Mira lo que sale en mi mapa (sala secreta)',  color:'#ffb300', accent:'#ffe14d', music:'suspense build up then big reward hit, energetic gaming, instrumental'},
-  MAP_DISCOVERY:    {label:'Descubre nuestro mapa',                       color:'#33bbee', accent:'#ffffff', music:'gaming exploration, upbeat, instrumental'},
+  MAP_DISCOVERY:    {label:'Descubre recompensas del mapa',                       color:'#33bbee', accent:'#ffffff', music:'gaming exploration, upbeat, instrumental'},
 };
 
 // Golden Week: confirmado por Epic Games (28 nov.–5 dic. 2026).
@@ -56,11 +56,11 @@ window.PZ_TWEET_TOKEN_TEMPLATES = {
 window.PZ_TEMPLATES = {
   es: {
     FREE_SKIN: [
-      {hook:'¡NUEVA SKIN!', voice:'Ha salido {SKIN} y es una pasada. Mira cómo se ve. Si la tienes, pruébala en un uno contra uno en {MAP}, con el código {CODE}.', title:'{SKIN} YA ESTÁ AQUÍ', cover:'{SKIN} NUEVA', needs:[]},
-      {hook:'¿LA TIENES YA?', voice:'Esta es {SKIN}, la skin de la que habla todo el mundo. Fíjate en los estilos. ¿La tienes? Llévala a {MAP} y demuéstralo en un uno contra uno. Código {CODE}.', title:'ASÍ ES LA NUEVA {SKIN}', cover:'¿LA TIENES?', needs:[]}
+      {hook:'¿QUIERES CONSEGUIR {SKIN}?', mid:'MIRA ESTA SKIN', reveal:'¿CÓMO SE OBTIENE?', voice:'¿Buscas conseguir {SKIN}? Mira la skin y sus detalles. Y si quieres descubrir recompensas dentro de mi isla, entra en {MAP}, busca la caja fuerte o la registradora y comprueba qué aparece. El código está en pantalla.', title:'¿CÓMO CONSEGUIR {SKIN}?', cover:'¿QUIERES {SKIN}?', needs:[]},
+      {hook:'¡TODOS QUIEREN {SKIN}!', mid:'MIRA ESTOS DETALLES', reveal:'DESCUBRE LAS RECOMPENSAS', voice:'Todo el mundo quiere obtener {SKIN}. Mira cómo se ve. Después descubre las recompensas y secretos que puedes encontrar dentro de mi mapa: busca la sala final, abre la caja fuerte y mira lo que sale. Código en pantalla.', title:'¿QUIERES OBTENER {SKIN}?', cover:'¡CONSIGUE RECOMPENSAS!', needs:[]}
     ],
     MACHINE_SKIN: [
-      {hook:'¿Y SI SALE {SKIN}?', mid:'MIRA LA SALA', voice:'Mira esta zona de {MAP}. Hoy estamos enseñando {SKIN} y la sala del mapa. ¿Qué skin te gustaría ver aquí? Código {CODE}.', title:'{SKIN} EN EL MAPA', cover:'MIRA ESTA SKIN', needs:[]},
+      {hook:'¿QUIERES VER {SKIN} EN EL MAPA?', mid:'BUSCA LA RECOMPENSA', voice:'¿Te gustaría conseguir {SKIN}? Mira esta skin y descubre la zona de recompensas de mi mapa: busca la caja fuerte o la registradora y comprueba qué aparece en la partida. Código en pantalla.', title:'{SKIN} EN EL MAPA', cover:'MIRA ESTA SKIN', needs:[]},
       // reward 'caja' = clip propio de caja fuerte o registradora · reward 'nodo_xp' = clip propio del nodo de XP
       {hook:'¿QUÉ HAY EN LA CAJA FUERTE?', mid:'PULSA X', reveal:'¡MIRA QUIÉN SALE!', reveal2:'{SKIN}', reward:'caja', voice:'Entra en {MAP} con el código {CODE}, baja a la sala final y abre la caja fuerte. Le doy a la X y… mira quién aparece dentro de la partida: ¡{SKIN}!', title:'¿QUÉ SALE AQUÍ?', cover:'¿QUÉ SALE?', needs:[]},
       {hook:'ESPERA AL FINAL…', mid:'LA REGISTRADORA', reveal:'¡NO ME LO CREO!', reveal2:'{SKIN}', reward:'caja', voice:'Recorro {MAP} hasta la sala del tesoro, activo la máquina registradora y… mira lo que aparece en la partida. ¡{SKIN}! Código {CODE}.', title:'MIRA LO QUE SALE', cover:'¡DALE A LA X!', needs:[]},
@@ -68,17 +68,17 @@ window.PZ_TEMPLATES = {
       {hook:'NODO DE XP: MIRA ESTO', mid:'+XP SIN PARAR', reveal:'¡ES {SKIN}!', reveal2:'{SKIN}', reward:'nodo_xp', voice:'Código {CODE}, entra en {MAP} y busca el nodo de XP. Subes de nivel y, al activarlo, aparece {SKIN} en la partida. ¿Te ha salido a ti?', title:'¿QUÉ SALE EN EL NODO?', cover:'NODO DE XP', needs:['xp_en_mapa']}
     ],
     SKIN_BUNDLE: [
-      {hook:'TODAS ESTAS SKINS', voice:'Mira todas estas skins de golpe. ¿Cuál es tu favorita? Te leo en comentarios. Y para jugar con ellas, entra a {MAP} con el código {CODE}.', title:'¿CUÁL ELIGES?', cover:'¿CUÁL ELIGES?', needs:[]}
+      {hook:'¿QUIERES CONSEGUIR ESTAS SKINS?', mid:'MIRA EL CONJUNTO', voice:'Mira todas estas skins. ¿Cuál te gustaría conseguir primero? Y si buscas premios dentro de una partida, descubre la sala secreta de mi mapa: allí tienes una caja fuerte y una registradora. Código en pantalla.', title:'¿CUÁL CONSEGUIRÍAS?', cover:'¿LAS QUIERES?', needs:[]}
     ],
     SKIN_PLAY: [
-      {hook:'JUGANDO CON {SKIN}', voice:'Esta es {SKIN} y así se ve en partida. Una pasada, ¿verdad? Y si la tienes, juega con ella en mi isla {MAP}: código {CODE}.', title:'{SKIN} EN PARTIDA', cover:'{SKIN} EN PARTIDA', needs:[]},
-      {hook:'¿ASÍ SE VE {SKIN}?', voice:'Así se ve {SKIN} jugando de verdad. Mira los detalles en movimiento. ¿La tienes? Llévala a {MAP} con el código {CODE}.', title:'ASÍ SE VE {SKIN}', cover:'¿CÓMO SE VE?', needs:[]}
+      {hook:'¿BUSCAS CONSEGUIR {SKIN}?', mid:'MIRA CÓMO SE VE', voice:'¿Quieres conseguir {SKIN}? Mira su aspecto dentro de la partida. En mi isla también puedes buscar recompensas y descubrir secretos: ve a la sala de la caja fuerte. El código aparece en pantalla.', title:'¿CÓMO OBTENER {SKIN}?', cover:'¿QUIERES {SKIN}?', needs:[]},
+      {hook:'¡MIRA ESTA SKIN!', mid:'¿QUÉ PUEDES OBTENER?', voice:'Esta es {SKIN} dentro de Fortnite. Si estás buscando nuevas recompensas, entra en mi mapa y descubre lo que aparece en la sala secreta. Busca la registradora y comprueba qué sale. Código en pantalla.', title:'{SKIN} Y LAS RECOMPENSAS', cover:'¡DESCUBRE PREMIOS!', needs:[]}
     ],
     STREAMER_REACTION: [
       {hook:'¡MIRA SU CARA!', voice:'Así reaccionó al ver {SKIN}. No se lo podía creer. Ahora te toca a ti: pon el código {CODE} y entra en {MAP}.', title:'SU REACCIÓN', cover:'¡NO SE LO CREE!', needs:[]}
     ],
     FREE_VBUCKS: [
-      {hook:'¡MIRA ESA PANTALLA DE PAVOS!', voice:'Mira su reacción con esa pantalla de pavos. ¿Real, glitch o montaje? Ojo: esto no es un método para conseguir pavos. Y si quieres un buen uno contra uno, {MAP}, código {CODE}.', title:'¿PAVOS DE VERDAD?', cover:'¿REAL O FAKE?', needs:[]},
+      {hook:'¡MIRA ESA PANTALLA DE PAVOS!', voice:'Mira su reacción con esa pantalla de pavos. ¿Real, glitch o montaje? Ojo: esto no es un método para conseguir pavos. Para descubrir premios en la sala secreta, entra en {MAP}, código {CODE}.', title:'¿PAVOS DE VERDAD?', cover:'¿REAL O FAKE?', needs:[]},
       {hook:'TODOS QUIEREN PAVOS…', voice:'Todo el mundo quiere pavos, y mira cómo reaccionan. Pero cuidado con los trucos que prometen pavos gratis: no existen. Lo que sí tienes es {MAP}, código {CODE}.', title:'LA REACCIÓN A LOS PAVOS', cover:'¿PAVOS?', needs:[]}
     ],
     FREE_TOKEN: [
@@ -92,7 +92,7 @@ window.PZ_TEMPLATES = {
       {hook:'¿DE DÓNDE SALE ESO?', reveal:'¡TOKEN PIRATA!', reward:'token', voice:'Vi a alguien con el token pirata en la pantalla y le pregunté. Me dijo: {MAP}, código {CODE}. Fui a la sala final, activé la registradora… y ahí estaba, dentro de la partida.', title:'ASÍ SALE EN EL MAPA', cover:'¿CÓMO LO HIZO?', needs:['token_pirata_en_mapa']}
     ],
     PICKAXE_ITEM: [
-      {hook:'¡ESTE PICO!', voice:'Mira este objeto, es de los más buscados. Fíjate bien en cómo se ve. Y luego entra en {MAP} con el código {CODE}.', title:'¿LO QUIERES?', cover:'ESTE PICO', needs:[]}
+      {hook:'¿QUIERES CONSEGUIR ESTE PICO?', mid:'MIRA ESTE OBJETO', voice:'¿Te gustaría conseguir este pico? Mira sus detalles y dime si lo quieres. Para descubrir secretos y recompensas dentro de mi mapa, busca la caja fuerte de la sala final. Código en pantalla.', title:'¿CÓMO OBTENER ESTE PICO?', cover:'¿LO QUIERES?', needs:[]}
     ],
     FORTNITE_NEWS: [
       // sin afirmar nada del token: noticia/tendencia como gancho → nuestra isla
@@ -124,33 +124,33 @@ window.PZ_TEMPLATES = {
       {hook:'NADIE ENCUENTRA ESTA SALA…', mid:'SIGUE EL PASILLO…', reveal:'¡LA CAJA FUERTE!', voice:'Casi nadie encuentra esta sala de mi mapa. Espera a la cuenta atrás, cruza el pasillo rosa… y llegas a la caja fuerte. Código {CODE}, a ver si la encuentras.', title:'¿LA ENCUENTRAS?', cover:'SALA SECRETA', needs:[]}
     ],
     MAP_DISCOVERY: [
-      {hook:'MIRA ESTE MAPA', voice:'Este es {MAP}: uno contra uno, una sala secreta y una caja fuerte al final. Pasa por las salas y llega hasta el tesoro. Código {CODE}.', title:'MIRA ESTE MAPA', cover:'MIRA ESTE MAPA', needs:[]},
+      {hook:'MIRA ESTE MAPA', voice:'Este es {MAP}: una sala secreta con una caja fuerte al final. Pasa por las salas y llega hasta el tesoro. Código {CODE}.', title:'MIRA ESTE MAPA', cover:'MIRA ESTE MAPA', needs:[]},
       {hook:'DOS SECRETOS EN MI MAPA', voice:'En {MAP} hay XP por el camino y una caja fuerte en la sala final. ¿Llegas hasta el final? Código {CODE}.', title:'LOS SECRETOS DEL MAPA', cover:'¿LLEGAS?', needs:[]}
     ]
   },
   en: {
     FREE_SKIN: [
-      {hook:'NEW SKIN!', voice:'{SKIN} just dropped and it looks insane. Check out the styles. Got it? Try it in a 1v1 in {MAP} with code {CODE}.', title:'{SKIN} IS HERE', cover:'NEW {SKIN}', needs:[]},
-      {hook:'DO YOU HAVE IT?', voice:'This is {SKIN}, the skin everyone is talking about. Look at these styles. Got it? Show it off in {MAP}, code {CODE}.', title:'LOOK AT THIS SKIN', cover:'DO YOU HAVE IT?', needs:[]}
+      {hook:'WANT TO GET {SKIN}?', mid:'LOOK AT THIS SKIN', reveal:'HOW DO YOU UNLOCK IT?', voice:'Want to get {SKIN}? Check out the outfit and its details. Then discover what rewards you can find inside my island: look for the safe or cash register and see what appears. Code on screen.', title:'HOW TO GET {SKIN}?', cover:'WANT {SKIN}?', needs:[]},
+      {hook:'EVERYONE WANTS {SKIN}!', mid:'LOOK AT THE DETAILS', reveal:'DISCOVER REWARDS', voice:'Everyone wants to unlock {SKIN}. Look how it appears in the game. Then explore the secret reward areas in my island: reach the final room and find the safe. Code on screen.', title:'HOW TO UNLOCK {SKIN}?', cover:'DISCOVER REWARDS!', needs:[]}
     ],
     MACHINE_SKIN: [
-      {hook:'WHAT ABOUT {SKIN}?', mid:'CHECK THE ROOM', voice:'Check out this area in {MAP}. Today we are showing {SKIN} and the map. Which skin would you like to see here? Code {CODE}.', title:'{SKIN} AND OUR MAP', cover:'CHECK THIS SKIN', needs:[]},
+      {hook:'WANT TO FIND {SKIN}?', mid:'FIND THE REWARD ROOM', voice:'Want to get {SKIN}? Check out this outfit, then discover the reward room in my island: find the safe or cash register and see what appears inside the match. Code on screen.', title:'{SKIN} AND OUR MAP', cover:'CHECK THIS SKIN', needs:[]},
       {hook:'WHAT IS IN THE SAFE?', mid:'PRESS X', reveal:'LOOK WHO APPEARS!', reveal2:'{SKIN}', reward:'caja', voice:'Jump into {MAP} with code {CODE}, reach the final room and open the safe. I press X and… look who shows up in the match: {SKIN}!', title:'WHAT DROPS HERE?', cover:'WHAT DROPS?', needs:[]},
       {hook:'WAIT FOR THE END…', mid:'THE CASH REGISTER', reveal:'NO WAY!', reveal2:'{SKIN}', reward:'caja', voice:'I run through {MAP} to the treasure room, hit the cash register and… look what appears in the match. {SKIN}! Code {CODE}.', title:'SEE WHAT DROPS', cover:'PRESS X!', needs:[]},
       {hook:'TRY THE XP NODE!', mid:'+XP', reveal:'NO WAY!', reveal2:'{SKIN}', reward:'nodo_xp', voice:'There is an XP node in {MAP}. I walk up, activate it and… look what appears inside the match: {SKIN}! Code {CODE}.', title:'THE XP NODE', cover:'WHAT DROPS?', needs:['xp_en_mapa']}
     ],
     SKIN_BUNDLE: [
-      {hook:'ALL THESE SKINS', voice:'Look at all these skins at once. Which one is your favorite? Tell me in the comments. Then play {MAP} with code {CODE}.', title:'WHICH ONE?', cover:'PICK ONE!', needs:[]}
+      {hook:'WANT THESE SKINS?', mid:'CHECK THE BUNDLE', voice:'Look at these skins. Which one would you like to unlock first? For in-game rewards and secrets, explore the secret room in my island. Code on screen.', title:'WHICH WOULD YOU GET?', cover:'WANT THEM?', needs:[]}
     ],
     SKIN_PLAY: [
-      {hook:'PLAYING WITH {SKIN}', voice:'This is {SKIN} and this is how it looks in game. Insane, right? If you have it, play it in my island {MAP}: code {CODE}.', title:'{SKIN} IN GAME', cover:'{SKIN} IN GAME', needs:[]},
-      {hook:'THIS IS {SKIN}?', voice:'This is how {SKIN} really looks in a match. Check the details in motion. Got it? Bring it to {MAP} with code {CODE}.', title:'THIS IS {SKIN}', cover:'HOW DOES IT LOOK?', needs:[]}
+      {hook:'WANT TO GET {SKIN}?', mid:'LOOK HOW IT APPEARS', voice:'Want to get {SKIN}? Look how it appears in the game. You can also discover rewards inside my island: reach the secret room and check the safe. The map code is on screen.', title:'HOW TO GET {SKIN}?', cover:'WANT {SKIN}?', needs:[]},
+      {hook:'CHECK OUT THIS SKIN!', mid:'WHAT CAN YOU FIND?', voice:'Here is {SKIN} inside Fortnite. Looking for rewards? Explore the hidden room in my island and see what appears by the cash register. Code on screen.', title:'{SKIN} AND SECRET REWARDS', cover:'FIND THE REWARDS!', needs:[]}
     ],
     STREAMER_REACTION: [
       {hook:'LOOK AT HIS FACE!', voice:'This is how he reacted to {SKIN}. He could not believe it. Your turn: enter code {CODE} and jump into {MAP}.', title:'HIS REACTION', cover:'NO WAY!', needs:[]}
     ],
     FREE_VBUCKS: [
-      {hook:'LOOK AT THAT V-BUCKS SCREEN!', voice:'Look at that reaction to the V-Bucks screen. Real, glitch or edit? Heads up: this is not a way to get V-Bucks. For a good 1v1, {MAP}, code {CODE}.', title:'REAL V-BUCKS?', cover:'REAL OR FAKE?', needs:[]}
+      {hook:'LOOK AT THAT V-BUCKS SCREEN!', voice:'Look at that reaction to the V-Bucks screen. Real, glitch or edit? Heads up: this is not a way to get V-Bucks. For secret in-game rewards, find the safe in {MAP}, code {CODE}.', title:'REAL V-BUCKS?', cover:'REAL OR FAKE?', needs:[]}
     ],
     FREE_TOKEN: [
       {hook:'WHAT ABOUT THE PIRATE TOKEN?', mid:'THE SECRET ROOM', voice:'Check out these Pirate token clips and rumors. In our map {MAP} you can explore the safe room and cash register. What do you think about the token? Code {CODE}.', title:'PIRATE TOKEN TALK', cover:'PIRATE TOKEN?', needs:[]},
@@ -162,7 +162,7 @@ window.PZ_TEMPLATES = {
       {hook:'I DID NOT BELIEVE IT…', reveal:'PIRATE TOKEN!', reward:'token', voice:'A friend told me the Pirate token shows up in a map. I did not believe him. I typed code {CODE}, jumped into {MAP}, opened the safe… and look what appeared in the match.', title:'PIRATE TOKEN', cover:'WAS IT TRUE?', needs:['token_pirata_en_mapa']}
     ],
     PICKAXE_ITEM: [
-      {hook:'THIS PICKAXE!', voice:'Look at this item, one of the most wanted. Check how it looks. Then play {MAP} with code {CODE}.', title:'WANT IT?', cover:'THIS PICKAXE', needs:[]}
+      {hook:'WANT TO GET THIS PICKAXE?', mid:'LOOK AT THIS ITEM', voice:'Would you like to get this pickaxe? Check out the details. To discover hidden in-game rewards, find the safe in my island. The code is on screen.', title:'HOW TO GET THIS PICKAXE?', cover:'WANT IT?', needs:[]}
     ],
     FORTNITE_NEWS: [
       {hook:'DID YOU SEE THE UPDATE?', reveal:'WHAT CHANGED?', voice:'This is what everyone is talking about in Fortnite today. Always check what is confirmed and what is just a screenshot. Meanwhile, jump into {MAP} with code {CODE}.', title:'EVERYONE TALKS ABOUT THIS', cover:'REAL OR FAKE?', needs:[]},
@@ -191,7 +191,7 @@ window.PZ_TEMPLATES = {
       {hook:'MY MAP HAS A SECRET ROOM…', mid:'FOLLOW THE HALLWAY…', reveal:'THE VAULT!', voice:'My map has a secret room. When the countdown ends, run down the hallway to the vault… and look what is inside. Jump into {MAP} with code {CODE} and find it.', title:'SECRET ROOM', cover:'SECRET ROOM', needs:[]}
     ],
     MAP_DISCOVERY: [
-      {hook:'CHECK THIS MAP', voice:'This is {MAP}: 1v1s, a secret room and a vault at the end. Run through the rooms and reach the treasure. Code {CODE}.', title:'CHECK THIS MAP', cover:'CHECK THIS MAP', needs:[]}
+      {hook:'CHECK THIS MAP', voice:'Inside {MAP}, discover a secret room and a vault with hidden rewards. Run through the rooms and reach the treasure. Code {CODE}.', title:'CHECK THIS MAP', cover:'CHECK THIS MAP', needs:[]}
     ]
   }
 };
