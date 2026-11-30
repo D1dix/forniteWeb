@@ -18,7 +18,7 @@ const cache = new Map(); // id -> {blob,url}
 function load(k, d){ try{ const v = localStorage.getItem(LS+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
 function toast(msg, ms=3500){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, ms); }
-const APP_VERSION='3.1';
+const APP_VERSION='3.2';
 function setStatus(){ const p=['v'+APP_VERSION]; p.push(S.el ? 'ElevenLabs ✓' : 'ElevenLabs ✗'); p.push(st.token ? 'Drive ✓' : 'Drive ✗'); $('status').textContent = p.join(' · '); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function today(){ return new Date().toISOString().slice(0,10); }
@@ -318,6 +318,12 @@ function clipsFor(cat, skin){
     const sc = skinClips(rs, 1, 1, 0);
     return {skin:rs, clips:[...sc.intro, ini, ...sc.game, fin].filter(Boolean).map(B)};
   }
+  if(cat==='FORTNITE_GLITCH'){
+    // Bugs de Battle Royale (coche volando, etc.) → al final buscador + mapa + código
+    const g = vids().filter(x=>/01_TOKEN\/Clips_del_juego/.test(x.folder) && /^TOKEN__br_/.test(x.name));
+    const first = g.find(x=>/coche/.test(x.name)); const rest = shuffle(g.filter(x=>x!==first)).slice(0,3);
+    return {skin:'', clips:[first, ...rest].filter(Boolean).map(B), islandLast:true};
+  }
   if(cat==='PICKAXE_ITEM'){
     // Pico / objeto: SOLO clips de picos (nunca la skin). Mismo dueño primero, luego otros picos para completar.
     const all = vids().filter(x=>/__pico|^PICO_/i.test(x.name) && /^02_SKINS/.test(x.folder) && !/reaccion/i.test(x.name));
@@ -546,7 +552,7 @@ function plan(total, menuItem, mapItems){
   const mRev = st.montage ? (b.find(x=>/animacion_you_found_en_mapa|you_found/.test(x.item.name) && x!==mHook) || null) : null;
   const pre = st.islandLast ? b.slice() : st.montage ? [mHook] : (b.length>1 ? b.slice(0,-1) : b.slice());           // gancho + desarrollo
   const last = st.islandLast ? null : st.montage ? (mRev || (b.length>1 ? b[b.length-1] : null)) : (b.length>1 ? b[b.length-1] : null);               // revelación
-  const per = st.islandLast ? 2.6 : st.montage ? 3.0 : st.fmt ? Math.min(3.2, Math.max(1.2, st.fmt.cut)) : 2.2; const preDur = Math.min(st.islandLast ? 11 : 10, Math.max(3, pre.length*per));
+  const per = st.islandLast ? 2.6 : st.montage ? 3.0 : st.fmt ? Math.min(3.2, Math.max(1.2, st.fmt.cut)) : 2.2; const preDur = Math.min(st.islandLast ? 14 : 12, Math.max(4, pre.length*per*1.3));
   if(st.teaser && last){ segs.push({item:last.item, start:last.start+0.6, dur:1.6, frame:last.frame, reveal:true}); t+=1.6; }   // variante: enseña primero la recompensa
   pre.forEach(x=>{ const d = preDur/pre.length; segs.push({item:x.item, start:x.start, dur:d, frame:x.frame}); t+=d; });
   const cuts = menuSpan();
@@ -668,7 +674,7 @@ async function renderOnce(mode){
   const needed = isMach
     ? MACH_T + SKIN_T.slice(0, Math.max(0, st.basket.length-1)).reduce((a,b)=>a+b,0) + (menuItem?2.9:0) + (mapItems.length?5:0) + 2.2
     : Math.min(9, Math.max(3, nPre*2.2)) + (menuItem?2.9:0) + (mapItems.length?3:0) + (st.basket.length>1?2:0) + 2.2 + (st.teaser?1.6:0);
-  const total = Math.round(Math.min(28, Math.max(15, voiceDur + 0.25 + 0.6 + 2.5, needed, st.fmt ? Math.min(28, st.fmt.dur) : 0))*100)/100;
+  const total = Math.round(Math.min(32, Math.max(24, voiceDur + 0.25 + 0.6 + 2.5, needed, st.fmt ? Math.min(28, st.fmt.dur) : 0))*100)/100;
   if(!voiceBuf) words = fakeWords($('voiceText').value, 2.1, total-2.1-2.6);
   else words = words.map(w=>({w:w.w, s:w.s+0.25, e:w.e+0.25}));
   const segs = isMach ? planMachine(total, menuItem, mapItems) : plan(total, menuItem, mapItems);
@@ -958,7 +964,7 @@ $('pubOut').addEventListener('click', async e => { const b=e.target.closest('.cp
 // Las 6 ideas del día (simplificado). El hueco del token rota cada día: secretos/directo · historia · «mira lo que sale».
 // Si alguna no se puede hacer (faltan clips), entran las de reserva.
 // Sin formatos que digan que el mapa da el token o skins (un mapa de UEFN no puede dar objetos de la cuenta)
-function loteOrder(){ return ['FREE_SKIN','FREE_TOKEN','MAP_REWARD','STREAMER_REACTION','PICKAXE_ITEM','SKIN_BUNDLE']; }   // orden fijo (no aleatorio)
+function loteOrder(){ return ['FREE_SKIN','FREE_TOKEN','MAP_REWARD','FORTNITE_GLITCH','STREAMER_REACTION','PICKAXE_ITEM','SKIN_BUNDLE']; }   // orden fijo (no aleatorio)
 async function skinPriority(){
   const it = st.lib.filter(x=>/^SKINS_PRIORIDAD.*\.txt$/i.test(x.name)).sort((a,b)=>(b.created||0)-(a.created||0) || (/ACTUAL/.test(b.name)-/ACTUAL/.test(a.name)))[0];   // la lista más reciente
   let list = [];
