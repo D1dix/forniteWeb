@@ -317,8 +317,9 @@ const machineMarks = load('machineMarks', []);
 // MAPA__skin_aparece__<SKIN>__01 · MAPA__token_reveal__01 (o TOKEN__mapa_token_reveal_01 en 01_TOKEN).
 const NOT_OWN = /^(EJEMPLO|REF|NUESTRO|NOTICIA|REACCION)__|_(externo|youtube|ref)(_|\.|$)/i;
 const ownMap = x => !!x && /^07_CLIPS_NUESTRO_MAPA/.test(x.folder||'') && /^MAPA__/.test(x.name) && !NOT_OWN.test(x.name);
-const xpNodeClips = () => vids().filter(x=>ownMap(x) && /^MAPA__nodo_xp__/i.test(x.name));
-const vaultClips = () => vids().filter(x=>ownMap(x) && /^MAPA__(caja_fuerte|registradora|maquina|caja|boton)/i.test(x.name));
+const xpNodeClips = () => vids().filter(x=>ownMap(x) && /^MAPA__(nodo_xp|maquina_xp)_/i.test(x.name));   // maquina_xp = señal/nodo de XP, NUNCA caja
+const vaultClips = () => vids().filter(x=>ownMap(x) && /^MAPA__(caja_fuerte|registradora|caja|boton|maquina(?!_xp))/i.test(x.name));
+const tokenVaultClips = () => vids().filter(x=>ownMap(x) && /^MAPA__(caja_fuerte|registradora)/i.test(x.name));   // token: SOLO caja fuerte o registradora
 const tokenRevealClips = () => vids().filter(x=>(ownMap(x) && /^MAPA__token_reveal__/i.test(x.name)) || (/^01_TOKEN/.test(x.folder||'') && /^TOKEN__mapa_token_reveal_/i.test(x.name)));
 const skinInMapClips = skin => vids().filter(x=>ownMap(x) && /^MAPA__skin_aparece__/i.test(x.name) && (x.name.split('__')[2]||'').toUpperCase()===String(skin||'').toUpperCase());
 const isOwnMapItem = x => ownMap(x) || tokenRevealClips().includes(x);
@@ -330,7 +331,8 @@ const machineSources = () => {
 };
 // Token demostrado = clip de la caja fuerte/registradora + clip real del token en NUESTRO mapa. Si falta uno, no hay token.
 function tokenEvidence(){
-  const vault = shuffle(machineSources())[0], reveal = shuffle(tokenRevealClips())[0];
+  const marked = machineSources().filter(s=>!vaultClips().includes(s.item));   // momentos marcados a mano con 📍 en la caja fuerte
+  const vault = shuffle([...tokenVaultClips().map(it=>({item:it, start:0.3})), ...marked])[0], reveal = shuffle(tokenRevealClips())[0];
   return {ok: !!(vault && reveal), vault, reveal};
 }
 // Skins en el mapa: alterna nodo de XP ↔ caja fuerte/registradora (si solo hay uno, usa ese). Nunca para el token.
