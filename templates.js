@@ -33,6 +33,7 @@ window.PZ_TEMPLATES = {
       {hook:'¿LA TIENES YA?', voice:'Esta es {SKIN}, la skin de la que habla todo el mundo. Fíjate en los estilos. ¿La tienes? Llévala a {MAP} y demuéstralo en un uno contra uno. Código {CODE}.', title:'ASÍ ES LA NUEVA {SKIN}', cover:'¿LA TIENES?', needs:[]}
     ],
     MACHINE_SKIN: [
+      {hook:'¿Y SI SALE {SKIN}?', mid:'MIRA LA SALA', voice:'Mira esta zona de {MAP}. Hoy estamos enseñando {SKIN} y la sala del mapa. ¿Qué skin te gustaría ver aquí? Código {CODE}.', title:'{SKIN} EN EL MAPA', cover:'MIRA ESTA SKIN', needs:[]},
       // reward 'caja' = clip propio de caja fuerte o registradora · reward 'nodo_xp' = clip propio del nodo de XP
       {hook:'¿QUÉ HAY EN LA CAJA FUERTE?', mid:'PULSA X', reveal:'¡MIRA QUIÉN SALE!', reveal2:'{SKIN}', reward:'caja', voice:'Entra en {MAP} con el código {CODE}, baja a la sala final y abre la caja fuerte. Le doy a la X y… mira quién aparece dentro de la partida: ¡{SKIN}!', title:'¿QUÉ SALE AQUÍ?', cover:'¿QUÉ SALE?', needs:[]},
       {hook:'ESPERA AL FINAL…', mid:'LA REGISTRADORA', reveal:'¡NO ME LO CREO!', reveal2:'{SKIN}', reward:'caja', voice:'Recorro {MAP} hasta la sala del tesoro, activo la máquina registradora y… mira lo que aparece en la partida. ¡{SKIN}! Código {CODE}.', title:'MIRA LO QUE SALE', cover:'¡DALE A LA X!', needs:[]},
@@ -54,10 +55,12 @@ window.PZ_TEMPLATES = {
       {hook:'TODOS QUIEREN PAVOS…', voice:'Todo el mundo quiere pavos, y mira cómo reaccionan. Pero cuidado con los trucos que prometen pavos gratis: no existen. Lo que sí tienes es {MAP}, código {CODE}.', title:'LA REACCIÓN A LOS PAVOS', cover:'¿PAVOS?', needs:[]}
     ],
     FREE_TOKEN: [
+      {hook:'¿Y EL TOKEN PIRATA?', mid:'MIRA LA CAJA', voice:'Mira las noticias y clips del token pirata. En nuestro mapa {MAP} puedes explorar la sala de la caja fuerte y la registradora. ¿Tú qué opinas del token? Código {CODE}.', title:'EL TOKEN PIRATA', cover:'¿TOKEN PIRATA?', needs:[]},
       {hook:'¿DÓNDE SALE EL TOKEN PIRATA?', mid:'LA CAJA FUERTE', reveal:'¡TOKEN PIRATA!', reward:'token', voice:'En {MAP}, el token pirata aparece al abrir la caja fuerte o la máquina registradora de la sala final. Mira lo que sale dentro de la partida. Código {CODE}.', title:'EL TOKEN DE LA CAJA FUERTE', cover:'TOKEN PIRATA', needs:['token_pirata_en_mapa']},
       {hook:'NADIE MIRA EN LA REGISTRADORA…', mid:'LA REGISTRADORA', reveal:'¡TOKEN PIRATA!', reward:'token', voice:'Casi nadie llega a la registradora de {MAP}. Cruza la sala secreta, actívala y mira cómo aparece el token pirata en la partida. Código {CODE}.', title:'TOKEN EN LA REGISTRADORA', cover:'¿LO ENCUENTRAS?', needs:['token_pirata_en_mapa']}
     ],
     STORY_TOKEN: [
+      {hook:'MI COLEGA ME HABLÓ DEL TOKEN…', voice:'Mi colega me enseñó un vídeo del token pirata. Busqué la sala secreta de {MAP} y llegué a la caja fuerte. ¿Qué crees que saldrá? Código {CODE}.', title:'HISTORIA DEL TOKEN', cover:'¿QUÉ SALE?', needs:[]},
       {hook:'NO ME LO CREÍA…', reveal:'¡TOKEN PIRATA!', reward:'token', voice:'Un colega me dijo que en un mapa salía el token pirata. No me lo creía. Puse el código {CODE}, entré en {MAP}, abrí la caja fuerte… y mira lo que apareció en la partida.', title:'TOKEN PIRATA', cover:'¿ERA VERDAD?', needs:['token_pirata_en_mapa']},
       {hook:'¿DE DÓNDE SALE ESO?', reveal:'¡TOKEN PIRATA!', reward:'token', voice:'Vi a alguien con el token pirata en la pantalla y le pregunté. Me dijo: {MAP}, código {CODE}. Fui a la sala final, activé la registradora… y ahí estaba, dentro de la partida.', title:'ASÍ SALE EN EL MAPA', cover:'¿CÓMO LO HIZO?', needs:['token_pirata_en_mapa']}
     ],
@@ -89,6 +92,7 @@ window.PZ_TEMPLATES = {
       {hook:'¿GLITCH DE PAVOS?', voice:'Dicen que hay un glitch de pavos. Cuidado: no existen trucos para pavos gratis y muchos son estafas. ¿Real o fake? Juega tranquilo en {MAP}, código {CODE}.', title:'¿PAVOS GRATIS?', cover:'¿REAL O FAKE?', needs:[]}
     ],
     MAP_REWARD: [
+      {hook:'¿HAS VISTO ESTE MAPA?', voice:'Mira este recorrido de {MAP}. ¿Encuentras todas las zonas secretas? Te dejo el código {CODE} para que lo pruebes.', title:'CONOCE NUESTRO MAPA', cover:'MIRA EL MAPA', needs:[]},
       {hook:'MIRA LO QUE SALE EN MI MAPA…', mid:'SIGUE EL PASILLO…', reveal:'¡LA CAJA FUERTE!', voice:'Mi mapa tiene una sala secreta. Cuando acaba la cuenta atrás, corre por el pasillo hasta la caja fuerte… y mira lo que hay dentro. Entra en {MAP} con el código {CODE} y encuéntrala.', title:'SALA SECRETA', cover:'¿LA HAS VISTO?', needs:[]},
       {hook:'NADIE ENCUENTRA ESTA SALA…', mid:'SIGUE EL PASILLO…', reveal:'¡LA CAJA FUERTE!', voice:'Casi nadie encuentra esta sala de mi mapa. Espera a la cuenta atrás, cruza el pasillo rosa… y llegas a la caja fuerte. Código {CODE}, a ver si la encuentras.', title:'¿LA ENCUENTRAS?', cover:'SALA SECRETA', needs:[]}
     ],
@@ -103,6 +107,7 @@ window.PZ_TEMPLATES = {
       {hook:'DO YOU HAVE IT?', voice:'This is {SKIN}, the skin everyone is talking about. Look at these styles. Got it? Show it off in {MAP}, code {CODE}.', title:'LOOK AT THIS SKIN', cover:'DO YOU HAVE IT?', needs:[]}
     ],
     MACHINE_SKIN: [
+      {hook:'WHAT ABOUT {SKIN}?', mid:'CHECK THE ROOM', voice:'Check out this area in {MAP}. Today we are showing {SKIN} and the map. Which skin would you like to see here? Code {CODE}.', title:'{SKIN} AND OUR MAP', cover:'CHECK THIS SKIN', needs:[]},
       {hook:'WHAT IS IN THE SAFE?', mid:'PRESS X', reveal:'LOOK WHO APPEARS!', reveal2:'{SKIN}', reward:'caja', voice:'Jump into {MAP} with code {CODE}, reach the final room and open the safe. I press X and… look who shows up in the match: {SKIN}!', title:'WHAT DROPS HERE?', cover:'WHAT DROPS?', needs:[]},
       {hook:'WAIT FOR THE END…', mid:'THE CASH REGISTER', reveal:'NO WAY!', reveal2:'{SKIN}', reward:'caja', voice:'I run through {MAP} to the treasure room, hit the cash register and… look what appears in the match. {SKIN}! Code {CODE}.', title:'SEE WHAT DROPS', cover:'PRESS X!', needs:[]},
       {hook:'TRY THE XP NODE!', mid:'+XP', reveal:'NO WAY!', reveal2:'{SKIN}', reward:'nodo_xp', voice:'There is an XP node in {MAP}. I walk up, activate it and… look what appears inside the match: {SKIN}! Code {CODE}.', title:'THE XP NODE', cover:'WHAT DROPS?', needs:['xp_en_mapa']}
@@ -121,10 +126,12 @@ window.PZ_TEMPLATES = {
       {hook:'LOOK AT THAT V-BUCKS SCREEN!', voice:'Look at that reaction to the V-Bucks screen. Real, glitch or edit? Heads up: this is not a way to get V-Bucks. For a good 1v1, {MAP}, code {CODE}.', title:'REAL V-BUCKS?', cover:'REAL OR FAKE?', needs:[]}
     ],
     FREE_TOKEN: [
+      {hook:'WHAT ABOUT THE PIRATE TOKEN?', mid:'THE SECRET ROOM', voice:'Check out these Pirate token clips and rumors. In our map {MAP} you can explore the safe room and cash register. What do you think about the token? Code {CODE}.', title:'PIRATE TOKEN TALK', cover:'PIRATE TOKEN?', needs:[]},
       {hook:'WHERE DOES THE PIRATE TOKEN SHOW UP?', mid:'THE SAFE', reveal:'PIRATE TOKEN!', reward:'token', voice:'In {MAP}, the Pirate token shows up when you open the safe or the cash register in the final room. Watch what appears inside the match. Code {CODE}.', title:'THE TOKEN IN THE SAFE', cover:'PIRATE TOKEN', needs:['token_pirata_en_mapa']},
       {hook:'NOBODY CHECKS THE REGISTER…', mid:'THE CASH REGISTER', reveal:'PIRATE TOKEN!', reward:'token', voice:'Almost nobody reaches the cash register in {MAP}. Cross the secret room, hit it and watch the Pirate token appear in the match. Code {CODE}.', title:'TOKEN IN THE REGISTER', cover:'CAN YOU FIND IT?', needs:['token_pirata_en_mapa']}
     ],
     STORY_TOKEN: [
+      {hook:'MY FRIEND SHOWED ME A TOKEN…', voice:'A friend showed me a Pirate token video. I explored the secret room in {MAP} and found the safe. What do you think happens next? Code {CODE}.', title:'TOKEN STORY', cover:'WHAT IS INSIDE?', needs:[]},
       {hook:'I DID NOT BELIEVE IT…', reveal:'PIRATE TOKEN!', reward:'token', voice:'A friend told me the Pirate token shows up in a map. I did not believe him. I typed code {CODE}, jumped into {MAP}, opened the safe… and look what appeared in the match.', title:'PIRATE TOKEN', cover:'WAS IT TRUE?', needs:['token_pirata_en_mapa']}
     ],
     PICKAXE_ITEM: [
@@ -153,6 +160,7 @@ window.PZ_TEMPLATES = {
       {hook:'V-BUCKS GLITCH?', voice:'People say there is a V-Bucks glitch. Careful: there are no free V-Bucks tricks and many are scams. Real or fake? Play safe in {MAP}, code {CODE}.', title:'FREE V-BUCKS?', cover:'REAL OR FAKE?', needs:[]}
     ],
     MAP_REWARD: [
+      {hook:'HAVE YOU SEEN THIS MAP?', voice:'Take a look at this area in {MAP}. Can you find every hidden corner? Try code {CODE} to explore it.', title:'EXPLORE OUR MAP', cover:'CHECK THIS MAP', needs:[]},
       {hook:'MY MAP HAS A SECRET ROOM…', mid:'FOLLOW THE HALLWAY…', reveal:'THE VAULT!', voice:'My map has a secret room. When the countdown ends, run down the hallway to the vault… and look what is inside. Jump into {MAP} with code {CODE} and find it.', title:'SECRET ROOM', cover:'SECRET ROOM', needs:[]}
     ],
     MAP_DISCOVERY: [
