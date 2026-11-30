@@ -6,7 +6,7 @@
 <title>PREMIAZO Studio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=41">
+<link rel="stylesheet" href="styles.css?v=50">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -25,15 +25,17 @@
 <!-- ============ CREAR ============ -->
 <section id="tab-crear" class="tab on">
   <div class="card lote">
-    <h2>🤖 Lote automático del día</h2>
+    <h2>🤖 Lote automático del día — v5</h2>
     <p class="hint">Un solo botón: crea 6 vídeos con enfoques diferentes, rota las skins (las nuevas primero), coge los clips de tu Drive, escribe el guion, pone voz y música, monta los 6 Shorts y guarda en <b>08_SHORTS_LISTOS</b> cada vídeo con su portada y sus textos (título, descripción y etiquetas en ES/EN/PT/FR). Deja esta pestaña abierta y delante mientras trabaja (unos 5 minutos).</p>
     <div class="row">
       <label>Skin protagonista del día<input id="loteSkin" placeholder="vacío = la primera de SKINS_PRIORIDAD"></label>
-      <label>Cuántos Shorts<select id="loteN"><option>6</option><option>3</option><option>1</option></select></label>
+      <label>Cuántos Shorts<select id="loteN"><option>6</option><option>3</option><option>1</option><option>10</option></select></label>
       <label class="chk"><input type="checkbox" id="loteDrive" checked> Guardar en Drive</label>
       <label class="chk"><input type="checkbox" id="loteAICover" checked> Portadas con IA (OpenAI)</label>
     </div>
-    <div class="row"><button id="btnLote">🤖 Hacer los Shorts del día</button></div>
+    <div class="row"><label class="chk"><input type="checkbox" id="batchTemplates" checked> V5 · mezclar estructuras de skin y reacción (sin mezclar temas dentro de un Short)</label></div>
+    <div class="row"><button id="btnLote">🤖 Hacer los Shorts del día</button><button id="btnPreviewV5" class="ghost">👁 Previsualizar el plan sin gastar créditos</button></div>
+    <p class="hint">Los Shorts se generan uno por uno; se conserva el historial y se usan clips nuevos al actualizar Drive. En caso de faltar recursos, se salta ese vídeo y se muestra el motivo.</p>
     <ol id="loteLog" class="lotelog"></ol>
   </div>
   <p class="hint" style="margin:6px 4px 14px">— o, si quieres hacer uno a mano: —</p>
@@ -52,6 +54,23 @@
         <p class="hint" id="catWarn"></p>
       </div>
 
+      <div class="card" id="v5Card">
+        <h2>🎬 v5 · Crear desde plantilla</h2>
+        <label>Estilo del montaje
+          <select id="v5Template">
+            <option value="">— Generador clásico —</option>
+            <option value="skin_crash">Skin gratis · recorrido Crash</option>
+            <option value="skin_fishmummy">Skin gratis · Fishmummy</option>
+            <option value="skin_freddy">Skin · actualización Freddy</option>
+            <option value="react_grefg">Reacción · ritmo GREFG</option>
+            <option value="react_speed">Reacción · ritmo SPEED</option>
+          </select>
+        </label>
+        <p id="v5TemplateNote" class="hint">Las plantillas replican la estructura, no reutilizan los Shorts de ejemplo.</p>
+        <div class="row"><button id="btnV5Compose">✨ Elegir los clips de esta plantilla</button><button id="btnV5Save" class="ghost">💾 Guardar mi selección como plantilla</button><button id="btnV5Sync" class="ghost">☁ Copia de mis plantillas en Drive</button></div>
+        <label>Mis montajes guardados<select id="v5Saved"><option value="">— Elige un montaje guardado —</option></select></label>
+        <p class="hint" id="v5Status">Los estilos y montajes guardados quedan en este navegador; no se borran tus originales.</p>
+      </div>
       <div class="card">
         <h2>2 · Guion</h2>
         <div class="row"><button id="btnGuion">Generar guion</button><button id="btnOtro" class="ghost">Otra versión</button></div>
@@ -215,6 +234,6 @@
 <div id="toast" class="toast" hidden></div>
 <script src="templates.js?v=47"></script>
 <script src="mp4-muxer.js?v=33"></script>
-<script src="app.js?v=48"></script>
+<script src="app.js?v=50"></script>
 </body>
 </html>
