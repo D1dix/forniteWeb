@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PREMIAZO Studio</title>
+<title>PREMIAZO Studio — Creador de Shorts</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=50">
+<link rel="stylesheet" href="styles.css?v=51">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 <header class="top">
-  <div class="brand">PREMIAZO <span>Studio</span></div>
+  <div class="brand"><span class="brand-mark">P</span><span class="brand-name">PREMIAZO <em>Studio</em><small>SHORTS WORKSPACE</small></span></div>
   <nav class="tabs" id="tabs">
     <button data-tab="crear" class="on">Crear Short</button>
     <button data-tab="biblioteca">Biblioteca</button>
@@ -22,40 +22,68 @@
 </header>
 
 <main>
+<div class="studio-hero">
+  <div>
+    <div class="eyebrow"><span class="pulse-dot"></span> TU ESTUDIO DE FORTNITE</div>
+    <h1>De tus clips a un <span>Short que enganche.</span></h1>
+    <p>Sube una skin nueva, elige el estilo y monta vídeos distintos con el material que ya tienes. Sin perder tus originales de Drive.</p>
+  </div>
+  <div class="hero-metrics" aria-live="polite">
+    <div><strong id="v51MediaCount">0</strong><small>Archivos en biblioteca</small></div>
+    <div><strong id="v51SkinsCount">0</strong><small>Skins disponibles</small></div>
+    <div><strong>6</strong><small>Tipos de Shorts</small></div>
+  </div>
+</div>
 <!-- ============ CREAR ============ -->
 <section id="tab-crear" class="tab on">
   <div class="card lote">
-    <h2>🤖 Lote automático del día — v5</h2>
-    <p class="hint">Un solo botón: crea 6 vídeos con enfoques diferentes, rota las skins (las nuevas primero), coge los clips de tu Drive, escribe el guion, pone voz y música, monta los 6 Shorts y guarda en <b>08_SHORTS_LISTOS</b> cada vídeo con su portada y sus textos (título, descripción y etiquetas en ES/EN/PT/FR). Deja esta pestaña abierta y delante mientras trabaja (unos 5 minutos).</p>
+    <div class="section-heading"><div><span class="eyebrow">AUTOMATIZACIÓN</span><h2>⚡ Tu lote de Shorts</h2></div><span class="section-tag">6 estilos · 1 clic</span></div>
+    <p class="hint">Previsualiza qué montajes usará. Si te gustan, genera hasta 6 Shorts: diferentes temas, skins y clips, con portada y textos. Los vídeos se procesan uno a uno en el navegador; el tiempo depende del tamaño de los clips.</p>
     <div class="row">
       <label>Skin protagonista del día<input id="loteSkin" placeholder="vacío = la primera de SKINS_PRIORIDAD"></label>
       <label>Cuántos Shorts<select id="loteN"><option>6</option><option>3</option><option>1</option><option>10</option></select></label>
       <label class="chk"><input type="checkbox" id="loteDrive" checked> Guardar en Drive</label>
       <label class="chk"><input type="checkbox" id="loteAICover" checked> Portadas con IA (OpenAI)</label>
     </div>
-    <div class="row"><label class="chk"><input type="checkbox" id="batchTemplates" checked> V5 · mezclar estructuras de skin y reacción (sin mezclar temas dentro de un Short)</label></div>
+    <div class="row"><label class="chk"><input type="checkbox" id="batchTemplates" checked> Mezclar plantillas de skins, gameplay, token, bugs y reacciones</label></div>
     <div class="row"><button id="btnLote">🤖 Hacer los Shorts del día</button><button id="btnPreviewV5" class="ghost">👁 Previsualizar el plan sin gastar créditos</button></div>
-    <p class="hint">Los Shorts se generan uno por uno; se conserva el historial y se usan clips nuevos al actualizar Drive. En caso de faltar recursos, se salta ese vídeo y se muestra el motivo.</p>
+    <p class="hint">Se conserva el historial. Si faltan recursos para una categoría, se indica el motivo antes de gastar créditos.</p>
     <ol id="loteLog" class="lotelog"></ol>
   </div>
-  <p class="hint" style="margin:6px 4px 14px">— o, si quieres hacer uno a mano: —</p>
-  <div class="grid2">
+  <p class="hint" style="margin:6px 4px 14px">O crea un Short con tus propias elecciones</p>
+  <div class="grid2 studio-grid">
     <div class="col">
       <div class="card">
-        <h2>1 · Qué vídeo hacemos</h2>
-        <div class="row">
-          <label>Categoría<select id="cat"></select></label>
-          <label>Idioma<select id="lang"><option value="es">Español</option><option value="en">English</option></select></label>
-        </div>
-        <div class="row">
-          <label>Skin / tema protagonista<input id="skin" list="skinlist" placeholder="Ej. LOBO_MUERTE"><datalist id="skinlist"></datalist></label>
-          <button id="btnSugerir" class="ghost">Sugerir skin del día</button>
+        <div class="section-heading"><div><span class="eyebrow">PASO 01</span><h2>¿Qué Short quieres crear?</h2></div><label class="lang-compact">Idioma <select id="lang"><option value="es">Español</option><option value="en">English</option></select></label></div>
+        <label class="visually-hidden" for="cat">Categoría<select id="cat"></select></label>
+        <div id="v51CategoryTiles" class="category-tiles" role="group" aria-label="Tipos de Short"></div>
+        <p id="v51CategoryInfo" class="category-description"></p>
+        <div class="row" id="v51SkinRow">
+          <label>Skin protagonista<input id="skin" list="skinlist" placeholder="Ej. SCOTT_PILGRIM"><datalist id="skinlist"></datalist></label>
+          <button id="btnSugerir" class="ghost">✨ Sugerir skin</button>
         </div>
         <p class="hint" id="catWarn"></p>
       </div>
 
+      <div class="card upload-card" id="v51ImportCard">
+        <div class="section-heading"><div><span class="eyebrow">PASO 02</span><h2>Tu material nuevo</h2></div><span class="section-tag">ARRASTRAR Y SOLTAR</span></div>
+        <p class="hint">Elige qué representa el clip y su skin/tema. PREMIAZO lo etiquetará para reutilizarlo en otros Shorts.</p>
+        <div class="row import-options">
+          <label>Qué muestra el vídeo<select id="v51ClipRole"></select></label>
+          <label id="v51RoleHint" class="import-role-hint"></label>
+        </div>
+        <div id="v51DropZone" class="upload-dropzone" role="button" tabindex="0" aria-label="Arrastra archivos o pulsa para elegir vídeos">
+          <span class="drop-symbol">↑</span><strong>Arrastra tus vídeos aquí</strong>
+          <span>o <span class="linkish">búscalos en tu ordenador</span></span>
+          <small>MP4, MOV, WEBM o capturas de imagen · varios archivos a la vez</small>
+        </div>
+        <input id="v51Picker" type="file" multiple accept="video/*,image/*,.mp4,.mov,.webm,.m4v" hidden>
+        <div id="v51UploadQueue" class="upload-queue" aria-live="polite">Los archivos que elijas aparecerán aquí.</div>
+        <div class="row upload-actions"><label class="chk"><input id="v51UploadDirect" type="checkbox"> Subir directamente a mi Drive al añadirlos</label><button id="v51UploadButton" type="button" class="ghost">☁ Guardar archivos en Drive</button></div>
+        <p id="v51UploadInfo" class="hint">Puedes montar con archivos locales sin subirlos. Para conservarlos entre sesiones, guárdalos en Drive.</p>
+      </div>
       <div class="card" id="v5Card">
-        <h2>🎬 v5 · Crear desde plantilla</h2>
+        <div class="section-heading"><div><span class="eyebrow">PASO 03</span><h2>Elige tu montaje</h2></div></div>
         <label>Estilo del montaje
           <select id="v5Template">
             <option value="">— Generador clásico —</option>
@@ -72,7 +100,7 @@
         <p class="hint" id="v5Status">Los estilos y montajes guardados quedan en este navegador; no se borran tus originales.</p>
       </div>
       <div class="card">
-        <h2>2 · Guion</h2>
+        <h2>Guion y gancho</h2>
         <div class="row"><button id="btnGuion">Generar guion</button><button id="btnOtro" class="ghost">Otra versión</button></div>
         <label>Gancho (texto grande de los 2 primeros segundos)<input id="hook"></label>
         <label>Texto de la voz<textarea id="voiceText" rows="4"></textarea></label>
@@ -81,7 +109,7 @@
       </div>
 
       <div class="card">
-        <h2>3 · Audio (ElevenLabs)</h2>
+        <h2>Voz, música y efectos</h2>
         <div class="row">
           <button id="btnVoz">Generar voz</button>
           <label class="chk"><input type="checkbox" id="useMusic" checked> Música ElevenLabs</label>
@@ -97,10 +125,10 @@
 
     <div class="col">
       <div class="card">
-        <h2>4 · Clips del Short <small>(en orden)</small></h2>
+        <h2>Tu montaje <small>(en orden)</small></h2>
         <div class="row"><button id="btnAutoClips" class="ghost">⚡ Rellenar con clips de la skin</button></div>
         <ol id="basket" class="basket"></ol>
-        <p class="hint">Añade clips desde la pestaña Biblioteca (botón ＋) o con el botón de arriba. El primero es el gancho y el último la revelación. En «Encuadre» eliges qué parte del vídeo se ve (Auto ya busca dónde suele estar la skin).</p>
+        <p class="hint">Los clips importados y los de Drive se pueden utilizar aquí. Ajusta el orden, el segundo de inicio y el encuadre antes de montar.</p>
         <div class="row">
           <label class="chk"><input type="checkbox" id="useMenu" checked> Búsqueda del código en el menú</label>
           <label class="chk"><input type="checkbox" id="useMap" checked> Gameplay de nuestro mapa</label>
@@ -108,7 +136,7 @@
       </div>
 
       <div class="card">
-        <h2>5 · Montar</h2>
+        <h2>Previsualización y exportación</h2>
         <div class="row"><button id="btnRender" class="big">Montar Short</button><span id="renderProg" class="hint"></span></div>
         <div class="stage"><canvas id="cv" width="1080" height="1920"></canvas></div>
         <video id="outVideo" controls hidden></video>
@@ -123,6 +151,7 @@
 
 <!-- ============ BIBLIOTECA ============ -->
 <section id="tab-biblioteca" class="tab">
+  <div class="tab-intro"><span class="eyebrow">TU CONTENIDO</span><h2>Biblioteca de clips</h2><p>Todo el material disponible en Drive y los archivos añadidos desde tu ordenador. Los importados se guardan en la carpeta 10 sin borrar los originales.</p></div>
   <div class="card">
     <div class="row">
       <button id="btnDriveLoad">Cargar biblioteca de Drive</button>
@@ -155,7 +184,7 @@
 </section>
 
 <!-- ============ PUBLICAR ============ -->
-<section id="tab-publicar" class="tab">
+<section id="tab-publicar" class="tab"><div class="tab-intro"><span class="eyebrow">PUBLICACIÓN</span><h2>Portadas y títulos</h2><p>Prepara una portada coherente con los clips y los textos de publicación.</p></div>
   <div class="grid2">
     <div class="col">
       <div class="card">
@@ -185,7 +214,7 @@
 </section>
 
 <!-- ============ AJUSTES ============ -->
-<section id="tab-ajustes" class="tab">
+<section id="tab-ajustes" class="tab"><div class="tab-intro"><span class="eyebrow">CONFIGURACIÓN</span><h2>Conexiones y ajustes</h2><p>Controla las cuentas y la biblioteca utilizadas por el estudio.</p></div>
   <div class="grid2">
     <div class="col">
       <div class="card">
@@ -232,8 +261,8 @@
 </section>
 </main>
 <div id="toast" class="toast" hidden></div>
-<script src="templates.js?v=47"></script>
+<script src="templates.js?v=51"></script>
 <script src="mp4-muxer.js?v=33"></script>
-<script src="app.js?v=50"></script>
+<script src="app.js?v=51"></script>
 </body>
 </html>
