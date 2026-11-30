@@ -18,12 +18,12 @@ const cache = new Map(); // id -> {blob,url}
 function load(k, d){ try{ const v = localStorage.getItem(LS+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
 function toast(msg, ms=3500){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, ms); }
-const APP_VERSION='3.3';
+const APP_VERSION='4.0';
 function setStatus(){ const p=['v'+APP_VERSION]; p.push(S.el ? 'ElevenLabs ✓' : 'ElevenLabs ✗'); p.push(st.token ? 'Drive ✓' : 'Drive ✗'); $('status').textContent = p.join(' · '); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function today(){ return new Date().toISOString().slice(0,10); }
 function facts(){ try{ return JSON.parse(S.facts); }catch(e){ return window.PZ_DEFAULT_FACTS; } }
-function verified(id){ return facts().some(f => f.feature_id===id && f.verified===true); }
+function verified(id){ return facts().some(f => f.feature_id===id && f.verified===true) || (id==='token_pirata_en_mapa' && st.lib.length>0 && tokenEvidence().ok); }
 function skinOf(name){ const n = name.replace(/\.[^.]+$/,''); const p = n.split('__'); if(['REACCION','VOZ','EJEMPLO','PORTADA','NUESTRO','MAPA','BR','REF'].includes(p[0]) && p[1]) return p[1]; return p[0]; }
 const isVideo = n => /\.(mp4|mov|webm|m4v)$/i.test(n), isAudio = n => /\.(mp3|m4a|wav|ogg)$/i.test(n), isImage = n => /\.(png|jpe?g|webp)$/i.test(n);
 
@@ -167,6 +167,61 @@ async function dEnsureFolder(name, parent){
   const r = await gfetch(DQ+'?supportsAllDrives=true', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name, mimeType:'application/vnd.google-apps.folder', parents:[parent]})});
   return (await r.json()).id;
 }
+// ---- Importados → Drive/10_CLIPS_IMPORTADOS (nunca sobrescribe; no sube dos veces el mismo nombre+tamaño) ----
+async function importFolderId(){
+  const root = st.folderIds[''] || await dFindFolder(S.root);
+  if(!root) throw new Error('No encuentro la carpeta '+S.root+' en tu Drive.');
+  st.folderIds[''] = root;
+  if(!st.folderIds['10_CLIPS_IMPORTADOS']) st.folderIds['10_CLIPS_IMPORTADOS'] = await dEnsureFolder('10_CLIPS_IMPORTADOS', root);
+  return st.folderIds['10_CLIPS_IMPORTADOS'];
+}
+function freeName(name, taken){ if(!taken.has(name)) return name; const m = name.match(/^(.*?)(\.[^.]+)?$/); let i=2; while(taken.has(m[1]+'_v'+i+(m[2]||''))) i++; return m[1]+'_v'+i+(m[2]||''); }
+async function uploadImported(item){
+  if(item.did) return item.did;
+  const folder = await importFolderId();
+  const existing = await dList("'"+folder+"' in parents and trashed=false");
+  const same = existing.find(f=>f.name===item.name && +f.size===item.size);
+  if(same){ item.did = same.id; return same.id; }   // ya estaba subido: no se duplica
+  const name = freeName(item.name, new Set(existing.map(f=>f.name)));
+  const r = await dUploadTo(item.file, name, folder); item.did = r.id; item.driveName = name; return r.id;
+}
+$('btnUploadLocalClips').onclick = async () => {
+  const b=$('btnUploadLocalClips'); b.disabled=true;
+  try{
+    const list = st.lib.filter(x=>x.src==='local' && isVideo(x.name));
+    if(!list.length) throw new Error('Primero añade vídeos desde el ordenador.');
+    let up=0, skip=0;
+    for(const f of list){ const had = !!f.did; await uploadImported(f); had ? skip++ : up++; }
+    toast(up+' clip(s) subidos a 10_CLIPS_IMPORTADOS'+(skip?' · '+skip+' ya estaban':'')+'. Revisa y clasifica los de nuestro mapa con 🗂.', 7000);
+  }catch(e){ toast('Error subiendo clips: '+e.message, 8000); }
+  b.disabled=false;
+};
+// Clasificación EXPLÍCITA a 07_CLIPS_NUESTRO_MAPA/Gameplay: copia con nombre etiquetado (el original no se mueve ni se borra)
+$('btnClassify').onclick = async () => {
+  const it = previewItem; if(!it) return toast('Abre primero un clip con «Ver».');
+  if(!isVideo(it.name)) return toast('Solo vídeos.');
+  if(/^(05_VIDEOS_EJEMPLO|09_NUESTROS_SHORTS_HECHOS)/.test(it.folder) || /^(EJEMPLO|REF|NUESTRO)__/.test(it.name)) return toast('Ese clip es una referencia o un Short ya hecho: no puede ser prueba de nuestro mapa.', 7000);
+  const label = $('classLabel').value, skin = ($('classSkin').value||'').trim().toUpperCase().replace(/\s+/g,'_');
+  if(label==='skin_aparece' && !/^[A-Z0-9_]+$/.test(skin)) return toast('Escribe el nombre de la skin (ej. LUFFY).');
+  if(!confirm('¿Confirmas que «'+it.name+'» está grabado en NUESTRA isla ('+S.code+') y muestra: '+$('classLabel').selectedOptions[0].text+(label==='skin_aparece'?' ('+skin+')':'')+'?')) return;
+  const b=$('btnClassify'); b.disabled=true; $('classInfo').textContent='Clasificando…';
+  try{
+    const src = it.src==='local' ? await uploadImported(it) : it.did;
+    const root = st.folderIds[''] || await dFindFolder(S.root); if(!root) throw new Error('No encuentro '+S.root);
+    const f07 = st.folderIds['07_CLIPS_NUESTRO_MAPA'] || await dEnsureFolder('07_CLIPS_NUESTRO_MAPA', root);
+    const dest = st.folderIds['07_CLIPS_NUESTRO_MAPA/Gameplay'] || await dEnsureFolder('Gameplay', f07);
+    const ext = (it.name.match(/\.[^.]+$/)||['.mp4'])[0];
+    const prefix = label==='skin_aparece' ? 'MAPA__skin_aparece__'+skin+'__' : 'MAPA__'+label+'__';
+    const taken = new Set([...st.lib.map(x=>x.name), ...(await dList("'"+dest+"' in parents and trashed=false")).map(f=>f.name)]);
+    let n=1; while(taken.has(prefix+String(n).padStart(2,'0')+ext)) n++;
+    const name = prefix+String(n).padStart(2,'0')+ext;
+    const r = await gfetch(DQ+'/'+src+'/copy?supportsAllDrives=true&fields=id,name,size,createdTime', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name, parents:[dest], description:'Clasificado desde '+it.name+' ('+it.folder+') con PREMIAZO Studio'})});
+    const j = await r.json();
+    st.lib.push({id:'d_'+j.id, did:j.id, name:j.name, folder:'07_CLIPS_NUESTRO_MAPA/Gameplay', size:+j.size||it.size||0, created:Date.parse(j.createdTime||'')||Date.now(), src:'drive'});
+    renderLib(); $('classInfo').textContent='✓ Copiado como '+j.name+' en 07_CLIPS_NUESTRO_MAPA/Gameplay.'; toast('Clasificado: '+j.name, 6000);
+  }catch(e){ $('classInfo').textContent='Error: '+e.message; }
+  b.disabled=false;
+};
 $('localFiles').onchange = e => {
   for(const f of e.target.files) st.lib.push({id:'l_'+f.name+'_'+f.size, name:f.name, folder:'(ordenador)', size:f.size, src:'local', file:f});
   renderLib(); e.target.value='';
@@ -224,7 +279,7 @@ function cleanLib(list){
   const seen = new Set(); return list.filter(x => { if(bad(x)) return false; const k = x.name.toLowerCase(); if(seen.has(k)) return false; seen.add(k); return true; });
 }
 const vids = () => cleanLib(st.lib.filter(x => isVideo(x.name)));
-const media = () => cleanLib(st.lib.filter(x => isVideo(x.name) || (isImage(x.name) && /Tweets_y_noticias|02_SKINS\/Imagenes/.test(x.folder))));
+const media = () => cleanLib(st.lib.filter(x => isVideo(x.name) || (isImage(x.name) && (/Tweets_y_noticias|02_SKINS\/Imagenes|10_CLIPS_IMPORTADOS/.test(x.folder) || /^(GLITCH|BUG|NOTICIA)__/i.test(x.name)))));
 const recentClips = () => new Set(load('hist', []).slice(-8).flatMap(h=>h.clips||[]));
 // baraja; si son clips de la biblioteca, los usados en los últimos Shorts van al final (para no repetir)
 const newSince = () => Math.min(load('lastLote', 0) || Date.now(), Date.now() - 3*864e5);
@@ -245,11 +300,43 @@ function skinClips(skin, nIntro=2, nGame=2, nReveal=1){
 }
 // Momentos de caja fuerte / máquina marcados a mano en clips largos de gameplay (se guardan en este navegador)
 const machineMarks = load('machineMarks', []);
+// ---- Clips PROPIOS de nuestra isla (v4) ----
+// Solo cuenta como «nuestro mapa» lo que está en 07_CLIPS_NUESTRO_MAPA y empieza por MAPA__ (nunca ejemplos, tuits ni Shorts hechos).
+// Nombres que reconoce (ver GUIA_CLIPS.md): MAPA__nodo_xp__01 · MAPA__caja_fuerte__01 · MAPA__registradora__01 ·
+// MAPA__skin_aparece__<SKIN>__01 · MAPA__token_reveal__01 (o TOKEN__mapa_token_reveal_01 en 01_TOKEN).
+const NOT_OWN = /^(EJEMPLO|REF|NUESTRO|NOTICIA|REACCION)__|_(externo|youtube|ref)(_|\.|$)/i;
+const ownMap = x => !!x && /^07_CLIPS_NUESTRO_MAPA/.test(x.folder||'') && /^MAPA__/.test(x.name) && !NOT_OWN.test(x.name);
+const xpNodeClips = () => vids().filter(x=>ownMap(x) && /^MAPA__nodo_xp__/i.test(x.name));
+const vaultClips = () => vids().filter(x=>ownMap(x) && /^MAPA__(caja_fuerte|registradora|maquina|caja|boton)/i.test(x.name));
+const tokenRevealClips = () => vids().filter(x=>(ownMap(x) && /^MAPA__token_reveal__/i.test(x.name)) || (/^01_TOKEN/.test(x.folder||'') && /^TOKEN__mapa_token_reveal_/i.test(x.name)));
+const skinInMapClips = skin => vids().filter(x=>ownMap(x) && /^MAPA__skin_aparece__/i.test(x.name) && (x.name.split('__')[2]||'').toUpperCase()===String(skin||'').toUpperCase());
+const isOwnMapItem = x => ownMap(x) || tokenRevealClips().includes(x);
+// Caja fuerte / registradora: archivos etiquetados + momentos marcados a mano con 📍 (solo si el clip marcado es de nuestra isla)
 const machineSources = () => {
-  const files = vids().filter(x=>/^MAPA__(maquina|caja|registradora|boton)/i.test(x.name)).map(it=>({item:it, start:0.3}));
-  const marked = machineMarks.map(m=>({item: st.lib.find(x=>x.id===m.id) || st.lib.find(x=>x.name===m.name), start:m.t})).filter(m=>m.item);
+  const files = vaultClips().map(it=>({item:it, start:0.3}));
+  const marked = machineMarks.map(m=>({item: st.lib.find(x=>x.id===m.id) || st.lib.find(x=>x.name===m.name), start:m.t})).filter(m=>m.item && ownMap(m.item));
   return [...files, ...marked];
 };
+// Token demostrado = clip de la caja fuerte/registradora + clip real del token en NUESTRO mapa. Si falta uno, no hay token.
+function tokenEvidence(){
+  const vault = shuffle(machineSources())[0], reveal = shuffle(tokenRevealClips())[0];
+  return {ok: !!(vault && reveal), vault, reveal};
+}
+// Skins en el mapa: alterna nodo de XP ↔ caja fuerte/registradora (si solo hay uno, usa ese). Nunca para el token.
+function pickRewardPath(advance){
+  const node = xpNodeClips().map(it=>({item:it, start:0.3})), vault = machineSources();
+  const n = load('skinRewardRotation', 0);
+  const order = n%2===0 ? [['nodo_xp',node],['caja',vault]] : [['caja',vault],['nodo_xp',node]];
+  const hit = order.find(([,l])=>l.length); if(!hit) return null;
+  if(advance) save('skinRewardRotation', n+1);
+  return {kind:hit[0], src:shuffle(hit[1])[0]};
+}
+// Tuits / noticias / capturas como gancho (fuera los que parecen inventados o atribuidos a Epic: «eliminado», «tweet_token», «_FALSO»)
+function hookMedia(topic, skin){
+  const re = topic==='token' ? /token|pirat/i : topic==='pavos' ? /pavos|vbucks|v-bucks/i : topic==='skin' ? (skin ? new RegExp(skin.split('_')[0],'i') : /skin/i) : /./;
+  return shuffle(media().filter(x => (/Tweets_y_noticias|10_CLIPS_IMPORTADOS/.test(x.folder) || /^(GLITCH|BUG|NOTICIA)__/i.test(x.name)) && !/eliminado|tweet_token|_FALSO/i.test(x.name) && re.test(x.name) && (topic!=='skin' || /glitch|bug/i.test(x.name))));
+}
+const ownGameplay = () => vids().filter(x=>ownMap(x) && /^MAPA__gameplay/.test(x.name));
 const hasMachineClip = () => machineSources().length > 0;
 function showMarks(){ const n = machineMarks.length; $('markInfo').textContent = n ? n+' momento'+(n>1?'s':'')+' de caja fuerte marcado'+(n>1?'s':'')+': '+machineMarks.slice(-3).map(m=>m.name.replace(/\.\w+$/,'')+' @'+(m.t+2).toFixed(1)+'s').join(' · ') : 'Pon el vídeo justo cuando sale la X y pulsa 📍. La app usará los 2 s de antes (cuando te acercas).'; }
 const skinsWith = re => [...new Set(vids().filter(x=>re.test(x.folder+'/'+x.name)).map(x=>skinOf(x.name)))];
@@ -258,13 +345,10 @@ let preferReward = null;
 function clipsFor(cat, skin){
   const B = it => ({item:it, start:+(0.2+Math.random()*1.2).toFixed(2), dur:0, frame:'auto'});
   if(cat==='FREE_TOKEN'){
-    // Dónde sale DE VERDAD el token: cofres de Battle Royale. Al final, el mapa solo como sitio para practicar 1v1.
-    const t = vids().filter(x=>/01_TOKEN\/Clips_del_juego/.test(x.folder) && /^TOKEN__br_/.test(x.name));
-    const fin = t.find(x=>/tokens_desierto/.test(x.name));
-    const mid = shuffle(t.filter(x=>x!==fin && !/coche/.test(x.name))).slice(0,3);
-    const nv = vids().filter(x=>/01_TOKEN\/Tweets_y_noticias/.test(x.folder) && /^NOTICIA__/.test(x.name));
-    const out = [...(nv.length?[shuffle(nv)[0]]:[]), ...mid, ...(fin?[fin]:[])];
-    return {skin:'TOKEN', clips:out.map(B), islandLast:true};
+    // Token SOLO con caja fuerte/registradora propia + clip real del token en nuestro mapa. Sin cofres de Battle Royale ni nodo XP.
+    const ev = tokenEvidence(); if(!ev.ok) return {skin:'TOKEN', clips:[]};
+    const pre = shuffle(ownGameplay().filter(x=>/sala_secreta/.test(x.name) && !/tesoro/.test(x.name)))[0];
+    return {skin:'TOKEN', clips:[...(pre?[B(pre)]:[]), {item:ev.vault.item, start:ev.vault.start, dur:0, frame:'auto'}, {item:ev.reveal, start:0.2, dur:0, frame:'auto'}], reward:'token'};
   }
   if(cat==='SKIN_PLAY'){
     // la skin (taquilla/estilo, nunca pantallas de recompensa) → partidas con la skin → al final: buscador + nuestra isla + código
@@ -274,25 +358,19 @@ function clipsFor(cat, skin){
     return {skin, clips, islandLast:true};
   }
   if(cat==='FORTNITE_NEWS'){
-    // noticia/tweet (vídeo o imagen de 01_TOKEN/Tweets_y_noticias) → «¡YA EN MI ISLA!» → buscador → isla → token en el mapa
-    // fuera los que parecen tweets inventados (p. ej. un «Epic Games» falso): nombre con «eliminado», «tweet_token» o «_FALSO»
-    const news = media().filter(x=>/01_TOKEN\/Tweets_y_noticias/.test(x.folder) && !/eliminado|tweet_token|_FALSO/i.test(x.name));
-    const vid = shuffle(news.filter(x=>isVideo(x.name)))[0], img = shuffle(news.filter(x=>isImage(x.name)))[0];
-    const tk = vids().filter(x=>/01_TOKEN\/Clips_del_juego/.test(x.folder));
-    const rev = tk.find(x=>/animacion_you_found_en_mapa/.test(x.name)) || shuffle(tk.filter(x=>/you_found|mapa_/.test(x.name)))[0];
-    const clips = [vid, img].filter(Boolean).map(x=>({item:x, start:0, dur:0, frame:'C'}));
-    if(rev) clips.push({item:rev, start:0.3, dur:0, frame:'auto'});
-    return {skin:'TOKEN', clips, reward:'token'};
+    // Noticia / tendencia (como rumor) → si hay pruebas del token en NUESTRO mapa: caja fuerte + token; si no, gameplay propio al final
+    const news = hookMedia('any').slice(0,1);
+    if(!news.length) return {skin:'', clips:[]};
+    const ev = tokenEvidence();
+    if(ev.ok && /token|pirat/i.test(news[0].name)) return {skin:'TOKEN', clips:[{item:news[0], start:0, dur:0, frame:'C'}, {item:ev.vault.item, start:ev.vault.start, dur:0, frame:'auto'}, {item:ev.reveal, start:0.2, dur:0, frame:'auto'}], reward:'token'};
+    const g = shuffle(ownGameplay())[0];
+    return {skin:'', clips:[{item:news[0], start:0, dur:0, frame:'C'}, ...(g?[B(g)]:[])], islandLast:true};
   }
   if(cat==='STORY_TOKEN'){
-    // Historia (con la skin o el lobby) → buscador → mapa → animación del token en NUESTRO mapa
-    const tk = vids().filter(x=>/01_TOKEN\/Clips_del_juego/.test(x.folder));
-    const rev = tk.find(x=>/animacion_you_found_en_mapa/.test(x.name)) || shuffle(tk.filter(x=>/you_found|mapa_/.test(x.name)))[0];
-    let story = skin ? [...skinClips(skin,1,1,0).game, ...skinClips(skin,1,0,0).intro.filter(x=>!/recompensa|claim/i.test(x.name))].slice(0,2) : [];
-    const ap = tk.find(x=>/aparece_en_partida/.test(x.name)); if(ap) story.push(ap);
-    if(!story.length) story = shuffle(vids().filter(x=>/^MAPA__gameplay/.test(x.name))).slice(0,1);
-    const clips = story.map(B); if(rev) clips.push({item:rev, start:0.3, dur:0, frame:'auto'});
-    return {skin, clips, reward:'token'};
+    // Historia (skin o lobby) → caja fuerte/registradora → token en NUESTRO mapa. Sin pruebas, no se hace.
+    const ev = tokenEvidence(); if(!ev.ok) return {skin, clips:[]};
+    const story = skin ? [...skinClips(skin,1,1,0).game, ...skinClips(skin,1,0,0).intro.filter(x=>!/recompensa|claim/i.test(x.name))].slice(0,2) : [];
+    return {skin, clips:[...story.map(B), {item:ev.vault.item, start:ev.vault.start, dur:0, frame:'auto'}, {item:ev.reveal, start:0.2, dur:0, frame:'auto'}], reward:'token'};
   }
   if(cat==='MAP_REWARD'){
     // Sala secreta: cuenta atrás (gancho) → pasillo (lo pone el montaje como «mapa») → la caja fuerte con el tesoro
@@ -303,18 +381,15 @@ function clipsFor(cat, skin){
     return {skin:'', clips, reward:'sala'};
   }
   if(cat==='MACHINE_SKIN'){
-    // 1) acercarse a la máquina / caja fuerte con el botón X  2) sale la skin  (luego el montaje añade menú+código y gameplay del mapa)
-    const src = shuffle(machineSources())[0]; // sin clip ni marca de la caja fuerte NO se inventa: el formato se salta
-    const mach = src && src.item, machStart = src ? src.start : 0;
-    const mine = vids().filter(x => !/^(REACCION|EJEMPLO|REF|MAPA)__/.test(x.name) && skinOf(x.name)===skin);
-    const sale = shuffle(mine.filter(x=>/Cuando_sale/i.test(x.folder) || /__(recompensa|sale|desbloque|restaurad|taquilla)/i.test(x.name)));
-    const otras = shuffle(mine.filter(x=>!sale.includes(x) && /__(estilo|pose|girando|cuerpo|gameplay)/i.test(x.name)));
-    const rev = [...sale, ...otras].slice(0,2);
-    if(!mach || !rev.length) return {skin, clips:[]};
-    return {skin, clips:[{item:mach, start:machStart, dur:0, frame:'auto'}, ...rev.map(B)]};
+    // Skin en NUESTRO mapa: 1) interacción propia (nodo de XP o caja fuerte/registradora, alternando)  2) la skin apareciendo en la partida (clip propio)
+    // Sin clip propio de la aparición NO se inventa (ni se usan pantallas de recompensa de otros mapas): el formato se salta.
+    const appear = shuffle(skinInMapClips(skin));
+    if(!appear.length) return {skin, clips:[]};
+    const path = pickRewardPath(true); if(!path) return {skin, clips:[]};
+    return {skin, clips:[{item:path.src.item, start:path.src.start, dur:0, frame:'auto'}, B(appear[0])], reward:path.kind};
   }
   if(cat==='MAP_DISCOVERY'){
-    const g = shuffle(vids().filter(x=>/^MAPA__gameplay/.test(x.name))).slice(0,3);
+    const g = shuffle(ownGameplay()).slice(0,3);
     return {skin:'', clips:g.map(B)};
   }
   if(cat==='STREAMER_REACTION'){
@@ -330,6 +405,24 @@ function clipsFor(cat, skin){
     const g = vids().filter(x=>/01_TOKEN\/Clips_del_juego/.test(x.folder) && /^TOKEN__br_/.test(x.name));
     const first = g.find(x=>/coche/.test(x.name)); const rest = shuffle(g.filter(x=>x!==first)).slice(0,3);
     return {skin:'', clips:[first, ...rest].filter(Boolean).map(B), islandLast:true};
+  }
+  if(cat==='SKIN_GLITCH' || cat==='TOKEN_GLITCH' || cat==='VBUCKS_GLITCH'){
+    // Tuit / captura / noticia que YA está en Drive como gancho «¿REAL O FAKE?» → (si es de skin, la skin) → gameplay propio + código
+    const topic = cat==='TOKEN_GLITCH' ? 'token' : cat==='VBUCKS_GLITCH' ? 'pavos' : 'skin';
+    let hook = hookMedia(topic, skin).slice(0,1);
+    if(!hook.length && topic==='pavos') hook = shuffle(vids().filter(x=>/^(REACCION__)?PAVOS__/i.test(x.name))).slice(0,2);   // pantallas de pavos + reacción
+    if(!hook.length) return {skin:'', clips:[]};
+    const extra = topic==='skin' && skin ? skinClips(skin,1,0,0).intro.slice(0,1) : [];
+    const ev = topic==='token' ? tokenEvidence() : {ok:false};
+    if(ev.ok) return {skin:'TOKEN', clips:[...hook.map(x=>({item:x, start:0, dur:0, frame:'C'})), {item:ev.vault.item, start:ev.vault.start, dur:0, frame:'auto'}, {item:ev.reveal, start:0.2, dur:0, frame:'auto'}], reward:'token'};
+    const g = shuffle(ownGameplay())[0];
+    return {skin: topic==='skin' ? skin : '', clips:[...hook.map(x=>({item:x, start:0, dur:0, frame: isImage(x.name)?'C':'auto'})), ...extra.map(B), ...(g?[B(g)]:[])], islandLast:true};
+  }
+  if(cat==='FREE_VBUCKS'){
+    // Pavos: pantalla de pavos + reacción del streamer → gameplay propio + código (nunca se promete pavos reales)
+    const pv = vids().filter(x=>/^(REACCION__)?PAVOS__/i.test(x.name));
+    const ini = shuffle(pv.filter(x=>/inicio|sale/i.test(x.name))).slice(0,2), fin = shuffle(pv.filter(x=>/final/i.test(x.name) && !ini.includes(x)))[0];
+    return {skin:'PAVOS', clips:[...ini, fin].filter(Boolean).map(B), islandLast:true};
   }
   if(cat==='PICKAXE_ITEM'){
     // Pico / objeto: SOLO clips de picos (nunca la skin). Mismo dueño primero, luego otros picos para completar.
@@ -351,7 +444,8 @@ $('btnAutoClips').onclick = () => {
   const skin = ($('skin').value||'').trim().toUpperCase().replace(/\s+/g,'_');
   if(!st.lib.length) return toast('Carga primero la Biblioteca.');
   const r = clipsFor($('cat').value, skin);
-  if(!r.clips.length && $('cat').value==='MACHINE_SKIN' && !hasMachineClip()) return toast('Falta la caja fuerte: en Biblioteca abre un gameplay con «Ver», ponlo cuando sale la X y pulsa 📍.', 7000);
+  if(!r.clips.length && $('cat').value==='MACHINE_SKIN') return toast(!hasMachineClip() && !xpNodeClips().length ? 'Faltan clips propios del nodo de XP o de la caja fuerte (07_CLIPS_NUESTRO_MAPA, ver Clasificar).' : 'Falta un clip propio de '+(skin||'la skin')+' apareciendo en nuestro mapa (MAPA__skin_aparece__'+(skin||'SKIN')+'__01).', 8000);
+  if(!r.clips.length && /TOKEN/.test($('cat').value) && !tokenEvidence().ok) return toast('Token: hacen falta un clip propio de caja fuerte/registradora y otro del token apareciendo en NUESTRO mapa. No se usa material de otras islas.', 8000);
   if(!r.clips.length) return toast('No encuentro clips para esto en la biblioteca.');
   st.basket = r.clips; st.reward = r.reward || null; st.islandLast = !!r.islandLast; if(r.skin && r.skin!=='TOKEN') $('skin').value = r.skin; renderBasket(); makeScript(false);
   toast(r.clips.length+' clips añadidos.');
@@ -376,10 +470,22 @@ function voiceNoCode(v){
   return v.replace(/\bCódigo \{CODE\}/g, 'Código en pantalla').replace(/\bcódigo \{CODE\}/g, 'código de la pantalla').replace(/\b([Cc])ode \{CODE\}/g, (m,c)=> (c==='C'?'The code':'the code')+' on screen')
           .replace(/\{CODE\}/g, 'el código de la pantalla').replace(/Enter the code on screen/g,'Enter the code on screen').replace(/enter the code on screen/g,'enter the code on screen');
 }
+// Una plantilla que habla de una recompensa (token, nodo XP, caja) solo vale si los clips del Short la muestran de verdad
+function tplOk(t){ return t.needs.every(verified) && (!t.reward || t.reward===st.reward); }
+function inferReward(basket){
+  const items = basket.map(b=>b.item), names = items.map(x=>x.name);
+  const vault = items.some(x=>vaultClips().includes(x)) || basket.some(b=>machineMarks.some(m=>(m.id===b.item.id||m.name===b.item.name) && ownMap(b.item)));
+  if(vault && items.some(x=>tokenRevealClips().includes(x))) return 'token';
+  if(items.some(x=>xpNodeClips().includes(x)) && items.some(x=>/^MAPA__skin_aparece__/i.test(x.name))) return 'nodo_xp';
+  if(vault && items.some(x=>/^MAPA__skin_aparece__/i.test(x.name))) return 'caja';
+  if(names.some(n=>/sala_secreta/.test(n))) return 'sala';
+  return null;
+}
 function makeScript(next){
   const lang=$('lang').value, cat=$('cat').value;
   const all = (window.PZ_TEMPLATES[lang]||{})[cat]||[];
-  const ok = all.filter(t => t.needs.every(verified) && (!t.reward || !st.reward || t.reward===st.reward));
+  if(!st.reward && st.basket.length) st.reward = inferReward(st.basket);
+  const ok = all.filter(tplOk);
   if(!ok.length){ $('factsNote').textContent='No hay plantilla con hechos comprobados para esta categoría. Revisa Ajustes → Hechos.'; $('factsNote').className='hint bad'; return; }
   if(next) st.tplIdx++;
   else if(st.autoPick){ const used = load('hist', []).filter(h=>h.cat===cat).slice(-4).map(h=>h.tpl); const off = Math.floor(Math.random()*ok.length);
@@ -565,10 +671,12 @@ function plan(total, menuItem, mapItems){
   const cuts = menuSpan();
   if(menuItem && cuts.length){ cuts.forEach(([s,d])=>{ segs.push({item:menuItem, start:s, dur:d, menu:true}); t+=d; }); }
   const revDur = last ? 2.0 : 0;
-  let left = total - t - revDur - closing;
+  const tailMap = (last && mapItems.length && !isOwnMapItem(last.item)) ? 2.0 : 0;   // acabar SIEMPRE con gameplay de nuestro mapa + código
+  let left = total - t - revDur - closing - tailMap;
   if(mapItems.length && left>0.5){ const it = pickMapClip(mapItems); const md = last ? Math.min(left, Math.max(4.5, left-1.2)) : left;   // el mapa, como mucho 4,5 s; lo que sobre va a la revelación
     segs.push({item:it, start:999, dur:md, map:true}); t+=md; left-=md; }   // un solo clip, terminando en su mejor momento
   if(last){ segs.push({item:last.item, start:last.start, dur:revDur+Math.max(0,left), frame:last.frame, reveal:true}); t+=revDur+Math.max(0,left); }
+  if(tailMap){ const used = new Set(segs.map(s=>s.item)); const it2 = pickMapClip(mapItems.filter(x=>!used.has(x))) || pickMapClip(mapItems); if(it2){ segs.push({item:it2, start:999, dur:tailMap, map:true}); t+=tailMap; } }
   pushClosing(segs, menuItem, cuts, closing);
   return segs;
 }
@@ -671,7 +779,7 @@ async function renderOnce(mode){
   st.endFollow = $('useMenu').checked ? st.lib.find(x=>/MAPA__menu_seguir_creador/i.test(x.name)) : null;
   st.endLike = $('useMenu').checked ? st.lib.find(x=>/MAPA__menu_favorito_y_me_gusta/i.test(x.name)) : null;
   const menuItem = $('useMenu').checked ? (st.menuNew || st.lib.find(x=>/MAPA__menu_buscar_codigo/i.test(x.name))) : null;
-  const mapItems = $('useMap').checked ? st.lib.filter(x=>/^MAPA__gameplay/i.test(x.name)) : [];
+  const mapItems = $('useMap').checked ? st.lib.filter(x=>ownMap(x) && /^MAPA__gameplay/i.test(x.name)) : [];
   const ctx = new (window.AudioContext||window.webkitAudioContext)();
   let voiceBuf=null, words=st.words;
   if(st.voice){ voiceBuf = await decode(ctx, st.voice); }
@@ -945,7 +1053,7 @@ function pubTexts(langs){
   return langs.map(l => {
     const P = window.PZ_PUB[l];
     const baseLang = (l==='es') ? 'es' : 'en';
-    const tpls = ((window.PZ_TEMPLATES[baseLang]||{})[cat]||[]).filter(t=>t.needs.every(verified) && (!t.reward || !st.reward || t.reward===st.reward));
+    const tpls = ((window.PZ_TEMPLATES[baseLang]||{})[cat]||[]).filter(tplOk);
     const tp = tpls[st.tplIdx % Math.max(1,tpls.length)] || {title:'', voice:''};
     let titleCore = fill(tp.title);
     if(window.PZ_TITLE_TR[l] && window.PZ_TITLE_TR[l][tp.title]) titleCore = fill(window.PZ_TITLE_TR[l][tp.title]);
@@ -953,7 +1061,8 @@ function pubTexts(langs){
     let tc = titleCore.charAt(0)+titleCore.slice(1).toLowerCase(); if(skin) tc = tc.replace(new RegExp(skin.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'), skin.toUpperCase()); tc = tc.replace(/\bfortnite\b/gi,'Fortnite').replace(/\blucky 1v1\b/gi,'LUCKY 1V1');
     const title = (tc + (skin && !titleCore.toUpperCase().includes(skin.toUpperCase())? ' · '+skin : '') + ' 😱 #shorts').slice(0,100);
     const sum = (l===$('lang').value) ? $('voiceText').value : fill(tp.voice);
-    const desc = sum + '\n\n🗺️ '+S.mapFull+'\n🔑 '+(l==='es'||l==='pt'?'Código':'Code')+': '+S.code+'\n'+P.how.replace('{CODE}',S.code)+'\n\n'+P.cta+'\n\n'+P.hash+musicCredit;
+    const note = /TOKEN|VBUCKS|GLITCH|MACHINE_SKIN|MAP_REWARD|NEWS/.test(cat) && P.note ? '\n\n'+P.note : '';
+    const desc = sum + note + '\n\n🗺️ '+S.mapFull+'\n🔑 '+(l==='es'||l==='pt'?'Código':'Code')+': '+S.code+'\n'+P.how.replace('{CODE}',S.code)+'\n\n'+P.cta+'\n\n'+P.hash+musicCredit;
     const tags = P.tags.replace('{SKINTAG}', skin? skin.toLowerCase()+' fortnite' : 'fortnite skin').slice(0,500);
     const pin = (l==='es'?'🔑 Código del mapa: ':l==='pt'?'🔑 Código do mapa: ':l==='fr'?'🔑 Code de la map : ':'🔑 Map code: ')+S.code;
     return {l, name:P.name, title, desc, tags, pin};
@@ -968,10 +1077,15 @@ $('btnTextos').onclick = () => {
 $('pubOut').addEventListener('click', async e => { const b=e.target.closest('.cp'); if(!b) return; const f=b.parentElement.querySelector('input,textarea'); try{ await navigator.clipboard.writeText(f.value); b.textContent='Copiado ✓'; setTimeout(()=>b.textContent='Copiar',1500); }catch(err){ f.select(); toast('Pulsa Ctrl+C para copiar.'); } });
 
 // ---------------- Lote automático del día ----------------
-// Las 6 ideas del día (simplificado). El hueco del token rota cada día: secretos/directo · historia · «mira lo que sale».
-// Si alguna no se puede hacer (faltan clips), entran las de reserva.
-// Sin formatos que digan que el mapa da el token o skins (un mapa de UEFN no puede dar objetos de la cuenta)
-function loteOrder(){ return ['FREE_SKIN','FREE_TOKEN','MAP_REWARD','FORTNITE_GLITCH','STREAMER_REACTION','PICKAXE_ITEM','SKIN_BUNDLE']; }   // orden fijo (no aleatorio)
+// Las 6 ideas del día: 6 formatos DISTINTOS, como mucho uno de la familia «glitch» y uno de la familia «token».
+// Un formato sin clips propios adecuados se salta limpiamente (no se inventa ni se rellena con material de otras islas).
+// Recompensas solo DENTRO del mapa; nunca objetos o moneda añadidos a la cuenta.
+const FAMILY = {FREE_TOKEN:'token', STORY_TOKEN:'token', FORTNITE_GLITCH:'glitch', SKIN_GLITCH:'glitch', TOKEN_GLITCH:'glitch', VBUCKS_GLITCH:'glitch', FREE_VBUCKS:'pavos'};
+function loteOrder(){
+  const day = Math.floor(Date.now()/864e5), g = ['TOKEN_GLITCH','SKIN_GLITCH','VBUCKS_GLITCH','FORTNITE_GLITCH'];
+  const glitch = g.map((_,i)=>g[(i+day)%g.length]);   // el bug que va primero rota cada día
+  return ['MACHINE_SKIN','FREE_SKIN','FREE_TOKEN','STORY_TOKEN','MAP_REWARD', ...glitch, 'STREAMER_REACTION','PICKAXE_ITEM','SKIN_BUNDLE','FORTNITE_NEWS','TOP_COMPARISON','SKIN_PLAY','FREE_VBUCKS','MAP_DISCOVERY'].filter(c=>CATS[c]);
+}
 async function skinPriority(){
   const it = st.lib.filter(x=>/^SKINS_PRIORIDAD.*\.txt$/i.test(x.name)).sort((a,b)=>(b.created||0)-(a.created||0) || (/ACTUAL/.test(b.name)-/ACTUAL/.test(a.name)))[0];   // la lista más reciente
   let list = [];
@@ -984,21 +1098,28 @@ async function skinPriority(){
 const SIN_NOMBRE = /^(SKIN_\d+|MUNECO_AMARILLO|CARA_AMARILLA|DORADA_OREJAS_GATO|DORADAS|STREAMER.*)$/;
 function planLote(n, prio, mainSkin){
   const usedSkins = new Set(hist.filter(h=>h.date===today()).map(h=>h.skin)); const out = [];
+  const usedFam = new Set(hist.filter(h=>h.date===today() && FAMILY[h.cat]).map(h=>FAMILY[h.cat]));
+  const isShared = n => /^MAPA__(gameplay|menu)/.test(n);   // el gameplay/menú del mapa sí se puede repetir
+  const usedClips = new Set();
   const nextSkin = () => { const k = prio.find(x=>!usedSkins.has(x)); return k || prio[0]; };
   for(const cat of loteOrder()){
     if(out.length>=n) break;
     if(hist.some(h=>h.date===today() && h.cat===cat && h.lang===$('lang').value)) continue;
+    if(FAMILY[cat] && usedFam.has(FAMILY[cat])) continue;
     let skin = '';
     if(cat==='FREE_SKIN') skin = mainSkin && !usedSkins.has(mainSkin) ? mainSkin : nextSkin();
     if(cat==='SKIN_PLAY'){ const withG = skinsWith(/02_SKINS\/Gameplay_con_la_skin/); skin = [mainSkin, ...prio].find(k=>k && withG.includes(k) && !usedSkins.has(k) && !SIN_NOMBRE.test(k)) || ''; if(!skin) continue; }
     if(cat==='STORY_TOKEN'){ const ok = skinsWith(/02_SKINS/); skin = prio.find(k=>!usedSkins.has(k) && ok.includes(k) && !SIN_NOMBRE.test(k)) || ''; }
-    preferReward = (cat==='MAP_REWARD' && n>=3) ? 'xp' : null;   // en lote grande, el token ya sale en la Historia
+    if(cat==='SKIN_GLITCH') skin = nextSkin();
     if(cat==='MAP_REWARD'){ const withG = skinsWith(/02_SKINS\/Gameplay_con_la_skin/); skin = [mainSkin, ...prio].find(k=>k && withG.includes(k) && !usedSkins.has(k) && !SIN_NOMBRE.test(k)) || ''; }
-    else if(cat==='MACHINE_SKIN'){ const withS = skinsWith(/02_SKINS\/Cuando_sale|__(recompensa|sale|desbloque|restaurad)/i); skin = [mainSkin, ...prio].find(k=>k && withS.includes(k) && !usedSkins.has(k) && !SIN_NOMBRE.test(k)) || ''; if(!skin) continue; }
+    else if(cat==='MACHINE_SKIN'){ skin = [mainSkin, ...prio].find(k=>k && skinInMapClips(k).length && !usedSkins.has(k) && !SIN_NOMBRE.test(k)) || ''; if(!skin) continue; }
     else if(cat==='PICKAXE_ITEM'){ const pp = vids().filter(x=>/__pico|^PICO_/i.test(x.name) && /^02_SKINS/.test(x.folder)); const p = pp.find(x=>prio.indexOf(skinOf(x.name))>=0 && prio.indexOf(skinOf(x.name))<3) || shuffle(pp)[0]; if(!p) continue; skin = skinOf(p.name); }
     else if(cat==='STREAMER_REACTION'){ const withR = skinsWith(/^03_REACCIONES\/Videos/).filter(k=>!usedSkins.has(k) && !SIN_NOMBRE.test(k)); skin = prio.find(k=>withR.includes(k)) || shuffle(withR)[0]; if(!skin) continue; }
     const r = clipsFor(cat, skin);
-    if(r.clips.length < (cat==='MAP_DISCOVERY'?2:2)) continue;
+    if(r.clips.length < 2) continue;
+    if(r.clips.some(c=>!isShared(c.item.name) && usedClips.has(c.item.name))) continue;   // sin repetir clips en el mismo lote
+    r.clips.forEach(c=>usedClips.add(c.item.name));
+    if(FAMILY[cat]) usedFam.add(FAMILY[cat]);
     if(r.skin && r.skin!=='TOKEN') usedSkins.add(r.skin);
     out.push({cat, skin: r.skin==='TOKEN' ? '' : (r.skin||''), basket:r.clips, reward:r.reward||null, islandLast:!!r.islandLast});
   }
@@ -1021,7 +1142,8 @@ $('btnLote').onclick = async () => {
     const main = ($('loteSkin').value||'').trim().toUpperCase().replace(/\s+/g,'_') || prio[0];
     const jobs = planLote(+$('loteN').value, prio, main);
     if(!jobs.length) throw new Error('Hoy ya están hechos todos los formatos posibles en este idioma.');
-    if(!hasMachineClip()) loteLog('Sin caja fuerte marcada: me salto «Máquina → sale skin». Márcala en Biblioteca con 📍.', 'bad');
+    if(!hasMachineClip() && !xpNodeClips().length) loteLog('Sin clips propios de nodo de XP ni de caja fuerte/registradora: me salto «Skin en mi mapa». Clasifícalos en Biblioteca → 🗂.', 'bad');
+    if(!tokenEvidence().ok) loteLog('Token: falta '+(hasMachineClip()?'':'el clip de la caja fuerte/registradora y ')+'el clip real del token en NUESTRO mapa → me salto los formatos de token.', 'bad');
     loteLog('Plan: '+jobs.map(j=>CATS[j.cat].label+(j.skin?' ('+j.skin+')':'')).join(' · '));
     if(!S.el) loteLog('Sin clave de ElevenLabs: los Shorts saldrán sin voz.', 'bad');
     const done = [];
@@ -1036,7 +1158,7 @@ $('btnLote').onclick = async () => {
         const blob = await render();
         const name = st.outName, baseName = name.replace(/\.\w+$/,'');
         li.textContent = li.textContent.replace(/—.*$/,'— portada y textos…');
-        const ci = /MAP_REWARD|STORY_TOKEN|FORTNITE_NEWS/.test(j.cat) ? j.basket.length-1 : j.basket.findIndex(x=>/02_SKINS|REACCION/.test(x.item.folder+x.item.name)); const cb = j.basket[Math.max(0,ci)];
+        const ci = /MAP_REWARD|STORY_TOKEN|FORTNITE_NEWS|FREE_TOKEN|MACHINE_SKIN/.test(j.cat) ? j.basket.length-1 : j.basket.findIndex(x=>/02_SKINS|REACCION/.test(x.item.folder+x.item.name)); const cb = j.basket[Math.max(0,ci)];
         let cover;
         if($('loteAICover').checked && S.oa){ try{ li.textContent = li.textContent.replace(/—.*$/,'— portada con IA…'); cover = await makeCoverAI(cb.item, 2, cb.frame, st.coverText || $('screenTitle').value, j.cat); }catch(e){ loteLog('Portada con IA falló ('+e.message.slice(0,90)+'), uso la rápida.', 'bad'); } }
         if(!cover) cover = await makeCover(cb.item, 2, cb.frame, st.coverText || $('screenTitle').value, j.cat);
@@ -1056,5 +1178,5 @@ $('btnLote').onclick = async () => {
 };
 
 renderBasket(); setStatus(); showMarks();
-window.PZ_DEBUG = { st, S, render, plan, planMachine, normalizeLoudness, measureLufs, addToBasket, renderLib, planLote, skinPriority };
+window.PZ_DEBUG = { st, S, render, plan, planMachine, normalizeLoudness, measureLufs, addToBasket, renderLib, planLote, skinPriority, clipsFor, tokenEvidence, pickRewardPath, loteOrder, makeScript, pubTexts, inferReward, ownMap };
 })();

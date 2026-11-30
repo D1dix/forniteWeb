@@ -1,13 +1,29 @@
 // Plantillas editoriales de PREMIAZO. {SKIN} = skin/tema, {CODE} = código, {MAP} = nombre corto del mapa.
-// "needs" = ids de hechos que deben estar verificados para poder usar la plantilla.
+// "needs"  = ids de hechos que deben estar verificados (Ajustes → Hechos) o demostrados con clips propios.
+// "reward" = la plantilla solo se usa si los clips elegidos muestran esa recompensa
+//            ('token' · 'nodo_xp' · 'caja' · 'sala').
+// REGLAS (v4):
+//  · Todo lo que sale en el mapa ocurre DENTRO de la partida: nunca decir que se añade a la cuenta.
+//  · Token pirata: SOLO caja fuerte o máquina registradora de nuestra isla. Nunca nodo de XP ni cofres de Battle Royale.
+//  · Tweets / capturas / bugs = gancho «¿REAL O FAKE?». Se presentan como rumor, nunca como hecho ni como algo de Epic.
 window.PZ_CATS = {
-  FREE_SKIN:        {label:'Skin nueva',            color:'#a06bff', accent:'#ffd400', music:'epic reveal, synth swell, energetic gaming, instrumental'},
-  SKIN_BUNDLE:      {label:'Conjunto de skins',     color:'#ffcc33', accent:'#ffffff', music:'upbeat trap, gold luxury vibe, instrumental'},
-  STREAMER_REACTION:{label:'Reacción de streamer',  color:'#ff4d4d', accent:'#ffd400', music:'hype funny meme beat, instrumental'},
-  FREE_TOKEN:       {label:'Token / Pirate Shop',   color:'#ff9a1f', accent:'#ffe14d', music:'pirate adventure, fast orchestral hybrid, instrumental'},
-  FORTNITE_GLITCH:  {label:'Glitch / bug',          color:'#00e0a4', accent:'#ffd400', music:'glitchy electronic, quirky, instrumental'},
-  PICKAXE_ITEM:     {label:'Pico / objeto',         color:'#b388ff', accent:'#c0f0ff', music:'mysterious shimmering electronic, instrumental'},
-  MAP_REWARD:       {label:'Mira lo que sale en mi mapa', color:'#ffb300', accent:'#ffe14d', music:'suspense build up then big reward hit, energetic gaming, instrumental'},
+  FREE_SKIN:        {label:'Skin nueva',                                  color:'#a06bff', accent:'#ffd400', music:'epic reveal, synth swell, energetic gaming, instrumental'},
+  MACHINE_SKIN:     {label:'Skin en mi mapa (nodo XP / caja fuerte)',     color:'#ff9e00', accent:'#ffffff', music:'suspense build, reveal hit, upbeat gaming, instrumental'},
+  SKIN_PLAY:        {label:'Skin en gameplay',                            color:'#88bbff', accent:'#ffffff', music:'energetic gaming, driving beat, instrumental'},
+  SKIN_BUNDLE:      {label:'Conjunto de skins',                           color:'#ffcc33', accent:'#ffffff', music:'upbeat trap, gold luxury vibe, instrumental'},
+  TOP_COMPARISON:   {label:'Top / comparación de skins',                  color:'#6fffc9', accent:'#ffffa0', music:'upbeat game show, playful, instrumental'},
+  STREAMER_REACTION:{label:'Reacción de streamer',                        color:'#ff4d4d', accent:'#ffd400', music:'hype funny meme beat, instrumental'},
+  FREE_VBUCKS:      {label:'Pavos (reacción)',                            color:'#ffd300', accent:'#ffffff', music:'suspense electronic, quirky, instrumental'},
+  PICKAXE_ITEM:     {label:'Pico / objeto',                               color:'#b388ff', accent:'#c0f0ff', music:'mysterious shimmering electronic, instrumental'},
+  FREE_TOKEN:       {label:'Token: caja fuerte / registradora',           color:'#ff9a1f', accent:'#ffe14d', music:'pirate adventure, fast orchestral hybrid, instrumental'},
+  STORY_TOKEN:      {label:'Historia del token (en mi mapa)',             color:'#ff9a1f', accent:'#ffffff', music:'pirate adventure, storytelling, instrumental'},
+  FORTNITE_NEWS:    {label:'Novedades / tendencia',                       color:'#ff6644', accent:'#ffffff', music:'urgent news, gaming, instrumental'},
+  FORTNITE_GLITCH:  {label:'Glitch / bug (Battle Royale)',                color:'#00e0a4', accent:'#ffd400', music:'glitchy electronic, quirky, instrumental'},
+  SKIN_GLITCH:      {label:'¿Bug de skin? (real o fake)',                 color:'#ac67ff', accent:'#66ffdd', music:'glitch electronic, suspense, instrumental'},
+  TOKEN_GLITCH:     {label:'¿Bug del token? (real o fake)',               color:'#ff8800', accent:'#66ffdd', music:'glitch suspense, pirate hint, instrumental'},
+  VBUCKS_GLITCH:    {label:'¿Bug de pavos? (real o fake)',                color:'#ffda00', accent:'#ffffff', music:'quirky glitch, suspense, instrumental'},
+  MAP_REWARD:       {label:'Mira lo que sale en mi mapa (sala secreta)',  color:'#ffb300', accent:'#ffe14d', music:'suspense build up then big reward hit, energetic gaming, instrumental'},
+  MAP_DISCOVERY:    {label:'Descubre nuestro mapa',                       color:'#33bbee', accent:'#ffffff', music:'gaming exploration, upbeat, instrumental'},
 };
 
 window.PZ_TEMPLATES = {
@@ -15,6 +31,13 @@ window.PZ_TEMPLATES = {
     FREE_SKIN: [
       {hook:'¡NUEVA SKIN!', voice:'Ha salido {SKIN} y es una pasada. Mira cómo se ve. Si la tienes, pruébala en un uno contra uno en {MAP}, con el código {CODE}.', title:'{SKIN} YA ESTÁ AQUÍ', cover:'{SKIN} NUEVA', needs:[]},
       {hook:'¿LA TIENES YA?', voice:'Esta es {SKIN}, la skin de la que habla todo el mundo. Fíjate en los estilos. ¿La tienes? Llévala a {MAP} y demuéstralo en un uno contra uno. Código {CODE}.', title:'ASÍ ES LA NUEVA {SKIN}', cover:'¿LA TIENES?', needs:[]}
+    ],
+    MACHINE_SKIN: [
+      // reward 'caja' = clip propio de caja fuerte o registradora · reward 'nodo_xp' = clip propio del nodo de XP
+      {hook:'¿QUÉ HAY EN LA CAJA FUERTE?', mid:'PULSA X', reveal:'¡MIRA QUIÉN SALE!', reveal2:'{SKIN}', reward:'caja', voice:'Entra en {MAP} con el código {CODE}, baja a la sala final y abre la caja fuerte. Le doy a la X y… mira quién aparece dentro de la partida: ¡{SKIN}!', title:'¿QUÉ SALE AQUÍ?', cover:'¿QUÉ SALE?', needs:[]},
+      {hook:'ESPERA AL FINAL…', mid:'LA REGISTRADORA', reveal:'¡NO ME LO CREO!', reveal2:'{SKIN}', reward:'caja', voice:'Recorro {MAP} hasta la sala del tesoro, activo la máquina registradora y… mira lo que aparece en la partida. ¡{SKIN}! Código {CODE}.', title:'MIRA LO QUE SALE', cover:'¡DALE A LA X!', needs:[]},
+      {hook:'¿Y SI PRUEBAS EL NODO DE XP?', mid:'+XP', reveal:'¡NO ME LO CREO!', reveal2:'{SKIN}', reward:'nodo_xp', voice:'En {MAP} hay un nodo de XP. Me acerco, lo activo y… mira lo que aparece dentro de la partida: ¡{SKIN}! Código {CODE}.', title:'EL NODO DE XP', cover:'¿QUÉ SALE?', needs:['xp_en_mapa']},
+      {hook:'NODO DE XP: MIRA ESTO', mid:'+XP SIN PARAR', reveal:'¡ES {SKIN}!', reveal2:'{SKIN}', reward:'nodo_xp', voice:'Código {CODE}, entra en {MAP} y busca el nodo de XP. Subes de nivel y, al activarlo, aparece {SKIN} en la partida. ¿Te ha salido a ti?', title:'¿QUÉ SALE EN EL NODO?', cover:'NODO DE XP', needs:['xp_en_mapa']}
     ],
     SKIN_BUNDLE: [
       {hook:'TODAS ESTAS SKINS', voice:'Mira todas estas skins de golpe. ¿Cuál es tu favorita? Te leo en comentarios. Y para jugar con ellas, entra a {MAP} con el código {CODE}.', title:'¿CUÁL ELIGES?', cover:'¿CUÁL ELIGES?', needs:[]}
@@ -27,47 +50,62 @@ window.PZ_TEMPLATES = {
       {hook:'¡MIRA SU CARA!', voice:'Así reaccionó al ver {SKIN}. No se lo podía creer. Ahora te toca a ti: pon el código {CODE} y entra en {MAP}.', title:'SU REACCIÓN', cover:'¡NO SE LO CREE!', needs:[]}
     ],
     FREE_VBUCKS: [
-      {hook:'PAVOS EN FORTNITE', voice:'Todo el mundo quiere pavos. Mira lo que sale en este mapa. Pon el código {CODE} en {MAP} y compruébalo tú mismo.', title:'MIRA ESTO', cover:'¿PAVOS?', needs:[]}
+      {hook:'¡MIRA ESA PANTALLA DE PAVOS!', voice:'Mira su reacción con esa pantalla de pavos. ¿Real, glitch o montaje? Ojo: esto no es un método para conseguir pavos. Y si quieres un buen uno contra uno, {MAP}, código {CODE}.', title:'¿PAVOS DE VERDAD?', cover:'¿REAL O FAKE?', needs:[]},
+      {hook:'TODOS QUIEREN PAVOS…', voice:'Todo el mundo quiere pavos, y mira cómo reaccionan. Pero cuidado con los trucos que prometen pavos gratis: no existen. Lo que sí tienes es {MAP}, código {CODE}.', title:'LA REACCIÓN A LOS PAVOS', cover:'¿PAVOS?', needs:[]}
     ],
     FREE_TOKEN: [
-      {hook:'Dónde sale DE VERDAD el token pirata 😳', bubble:true, voice:'El token pirata sale en los cofres de Battle Royale, en Crossbone Isle. Es muy raro, así que abre todos los cofres que veas. Y entre partida y partida, entrena tus uno contra uno en {MAP}. Código {CODE}.', title:'ASÍ SALE EL TOKEN PIRATA', cover:'¿DÓNDE SALE?', needs:[]},
-      {hook:'¡TOKEN PIRATA!', voice:'Así sale el token pirata: en un cofre de Battle Royale y con mucha suerte. Si te sale, tienes catorce días para pillar cosas de la tienda gratis. Y para practicar, mi mapa {MAP}, código {CODE}.', title:'TOKEN PIRATA', cover:'TOKEN PIRATA', needs:[]},
-      {hook:'¿NO TIENES EL TOKEN?', voice:'Si todavía no tienes el token pirata: juega Battle Royale en Crossbone Isle, abre todos los cofres y ve en escuadra, que si sale le llega a todo el equipo. Y para calentar, {MAP} con el código {CODE}.', title:'CÓMO BUSCAR EL TOKEN', cover:'¿NO LO TIENES?', needs:[]}
+      {hook:'¿DÓNDE SALE EL TOKEN PIRATA?', mid:'LA CAJA FUERTE', reveal:'¡TOKEN PIRATA!', reward:'token', voice:'En {MAP}, el token pirata aparece al abrir la caja fuerte o la máquina registradora de la sala final. Mira lo que sale dentro de la partida. Código {CODE}.', title:'EL TOKEN DE LA CAJA FUERTE', cover:'TOKEN PIRATA', needs:['token_pirata_en_mapa']},
+      {hook:'NADIE MIRA EN LA REGISTRADORA…', mid:'LA REGISTRADORA', reveal:'¡TOKEN PIRATA!', reward:'token', voice:'Casi nadie llega a la registradora de {MAP}. Cruza la sala secreta, actívala y mira cómo aparece el token pirata en la partida. Código {CODE}.', title:'TOKEN EN LA REGISTRADORA', cover:'¿LO ENCUENTRAS?', needs:['token_pirata_en_mapa']}
+    ],
+    STORY_TOKEN: [
+      {hook:'NO ME LO CREÍA…', reveal:'¡TOKEN PIRATA!', reward:'token', voice:'Un colega me dijo que en un mapa salía el token pirata. No me lo creía. Puse el código {CODE}, entré en {MAP}, abrí la caja fuerte… y mira lo que apareció en la partida.', title:'TOKEN PIRATA', cover:'¿ERA VERDAD?', needs:['token_pirata_en_mapa']},
+      {hook:'¿DE DÓNDE SALE ESO?', reveal:'¡TOKEN PIRATA!', reward:'token', voice:'Vi a alguien con el token pirata en la pantalla y le pregunté. Me dijo: {MAP}, código {CODE}. Fui a la sala final, activé la registradora… y ahí estaba, dentro de la partida.', title:'ASÍ SALE EN EL MAPA', cover:'¿CÓMO LO HIZO?', needs:['token_pirata_en_mapa']}
     ],
     PICKAXE_ITEM: [
       {hook:'¡ESTE PICO!', voice:'Mira este objeto, es de los más buscados. Fíjate bien en cómo se ve. Y luego entra en {MAP} con el código {CODE}.', title:'¿LO QUIERES?', cover:'ESTE PICO', needs:[]}
     ],
-    FORTNITE_GLITCH: [
-      {hook:'ESTO NO DEBERÍA PASAR', voice:'Mira lo que pasa aquí, nadie se lo esperaba. Fortnite tiene secretos que casi nadie conoce. Prueba nuestro mapa {MAP} con el código {CODE}.', title:'¿UN BUG?', cover:'¿UN BUG?', needs:[]}
-    ],
     FORTNITE_NEWS: [
-      {hook:'¡ÚLTIMA HORA EN FORTNITE!', reveal:'¡YA EN MI ISLA!', voice:'Mira esta noticia del token pirata. Y lo mejor: no tienes que esperar. En mi isla {MAP} se consigue jugando. Código {CODE}.', title:'NOTICIA: TOKEN PIRATA', cover:'¡ÚLTIMA HORA!', needs:['token_pirata_en_mapa']},
-      {hook:'¿HAS VISTO ESTO?', reveal:'¡YA EN MI ISLA!', voice:'Todo el mundo habla de esta noticia del token pirata. Si todavía no lo tienes, entra en {MAP} con el código {CODE}, ve a la máquina y consíguelo.', title:'TODOS HABLAN DE ESTO', cover:'¿LO HAS VISTO?', needs:['token_pirata_en_mapa']}
+      // sin afirmar nada del token: noticia/tendencia como gancho → nuestra isla
+      {hook:'¿HAS VISTO ESTO?', reveal:'¿REAL O RUMOR?', voice:'Esto es lo que se está moviendo hoy en Fortnite. Ojo, de momento es un rumor: espera a que lo confirme Epic. Mientras tanto, entra en {MAP} con el código {CODE}.', title:'TODOS HABLAN DE ESTO', cover:'¿REAL O FAKE?', needs:[]},
+      {hook:'¡LO MÁS VISTO HOY!', reveal:'¿TÚ QUÉ CREES?', voice:'La tendencia de hoy en Fortnite. ¿Te lo crees o es fake? Déjalo en comentarios. Y para jugar, {MAP}, código {CODE}.', title:'TENDENCIA DE HOY', cover:'¿LO HAS VISTO?', needs:[]},
+      {hook:'¿Y EL TOKEN PIRATA?', reveal:'¡EN MI MAPA!', reward:'token', voice:'Todo el mundo habla del token pirata. En {MAP} lo puedes ver al abrir la caja fuerte o la registradora, dentro de la partida. Código {CODE}.', title:'TOKEN: LO QUE SE VE EN MI MAPA', cover:'¿LO HAS VISTO?', needs:['token_pirata_en_mapa']}
     ],
     TOP_COMPARISON: [
       {hook:'¿CUÁL ES MEJOR?', voice:'Esta o esta. Las dos son increíbles, pero solo una gana. Comenta tu elección y entra en {MAP} con el código {CODE}.', title:'¿CUÁL GANA?', cover:'¿CUÁL ES MEJOR?', needs:[]}
+    ],
+    FORTNITE_GLITCH: [
+      {hook:'ESTO NO DEBERÍA PASAR', voice:'Mira lo que pasa aquí, nadie se lo esperaba. Fortnite tiene secretos que casi nadie conoce. Prueba nuestro mapa {MAP} con el código {CODE}.', title:'¿UN BUG?', cover:'¿UN BUG?', needs:[]},
+      {hook:'¿GLITCH O MONTAJE?', voice:'¿Esto es un bug de verdad o un montaje? Yo no lo tengo claro. Dime en comentarios qué crees. Y después, {MAP} con el código {CODE}.', title:'¿REAL O FAKE?', cover:'¿REAL O FAKE?', needs:[]}
+    ],
+    SKIN_GLITCH: [
+      {hook:'¿BUG DE {SKIN}?', voice:'Dicen que hay un bug con {SKIN}. Ojo, es un rumor y no está confirmado: puede ser un montaje. ¿Real o fake? Mientras tanto, {MAP}, código {CODE}.', title:'¿BUG DE {SKIN}?', cover:'¿REAL O FAKE?', needs:[]},
+      {hook:'¿{SKIN} GRATIS POR UN GLITCH?', voice:'Circula que un glitch da {SKIN}. Cuidado: ningún glitch te mete skins en la taquilla. Puede ser fake. Te leo en comentarios, y juega en {MAP} con el código {CODE}.', title:'¿GLITCH DE {SKIN}?', cover:'¿REAL O FAKE?', needs:[]}
+    ],
+    TOKEN_GLITCH: [
+      {hook:'¿BUG DEL TOKEN PIRATA?', voice:'Están hablando de un supuesto glitch del token pirata. Es un rumor, no lo ha confirmado nadie oficial. ¿Real o fake? Y para jugar, {MAP} con el código {CODE}.', title:'¿BUG DEL TOKEN?', cover:'¿REAL O FAKE?', needs:[]},
+      {hook:'¿TOKEN CON UN TRUCO?', reveal:'¡LA CAJA FUERTE!', reward:'token', voice:'Hay quien dice que el token sale con un truco. Lo que yo sí te enseño es lo que aparece al abrir la caja fuerte de {MAP}, dentro de la partida. Código {CODE}.', title:'¿TRUCO DEL TOKEN?', cover:'¿TÚ QUÉ CREES?', needs:['token_pirata_en_mapa']}
+    ],
+    VBUCKS_GLITCH: [
+      {hook:'¿GLITCH DE PAVOS?', voice:'Dicen que hay un glitch de pavos. Cuidado: no existen trucos para pavos gratis y muchos son estafas. ¿Real o fake? Juega tranquilo en {MAP}, código {CODE}.', title:'¿PAVOS GRATIS?', cover:'¿REAL O FAKE?', needs:[]}
     ],
     MAP_REWARD: [
       {hook:'MIRA LO QUE SALE EN MI MAPA…', mid:'SIGUE EL PASILLO…', reveal:'¡LA CAJA FUERTE!', voice:'Mi mapa tiene una sala secreta. Cuando acaba la cuenta atrás, corre por el pasillo hasta la caja fuerte… y mira lo que hay dentro. Entra en {MAP} con el código {CODE} y encuéntrala.', title:'SALA SECRETA', cover:'¿LA HAS VISTO?', needs:[]},
       {hook:'NADIE ENCUENTRA ESTA SALA…', mid:'SIGUE EL PASILLO…', reveal:'¡LA CAJA FUERTE!', voice:'Casi nadie encuentra esta sala de mi mapa. Espera a la cuenta atrás, cruza el pasillo rosa… y llegas a la caja fuerte. Código {CODE}, a ver si la encuentras.', title:'¿LA ENCUENTRAS?', cover:'SALA SECRETA', needs:[]}
     ],
-    MACHINE_SKIN: [
-      {hook:'MIRA LO QUE SALE AL FINAL…', reveal:'¡NO ME LO CREO!', reveal2:'{SKIN}', mid:'+XP SIN PARAR', voice:'Pon el código {CODE} y entra en {MAP}. Subes con el XP sin parar, llegas a la caja fuerte, le doy a la X y… ¡no me lo creo! ¡{SKIN}!', title:'¿QUÉ SALE AQUÍ?', cover:'¿QUÉ SALE?', needs:['xp_en_mapa']},
-      {hook:'ESPERA AL FINAL…', reveal:'¡NO ME LO CREO!', reveal2:'{SKIN}', mid:'+XP SIN PARAR', voice:'Código {CODE}, entra en {MAP} y sube de nivel rapidísimo con el XP. Y ahora, la máquina: le doy a la X y… ¡no me lo creo! Mira, {SKIN}.', title:'MIRA LO QUE SALE', cover:'¡DALE A LA X!', needs:['xp_en_mapa']},
-      {hook:'¿QUÉ HAY EN LA CAJA FUERTE?', reveal:'¡NO ME LO CREO!', reveal2:'{SKIN}', mid:'¡TOKEN PIRATA!', voice:'Pon el código {CODE} y entra en {MAP}: ahí te llevas el token pirata. Pero mira la caja fuerte… le doy a la X y… ¡no me lo creo! ¡{SKIN}!', title:'¿QUÉ HAY DENTRO?', cover:'¿QUÉ HAY DENTRO?', needs:['token_pirata_en_mapa']}
-    ],
-    STORY_TOKEN: [
-      {hook:'NO ME LO CREÍA…', reveal:'¡TOKEN PIRATA!', reward:'token', voice:'Un chaval de clase me dijo que había un mapa donde sacabas el token pirata. Yo no me lo creía. Llegué a casa, puse el código {CODE}, entré en {MAP}, fui a por la máquina… y mira. Era verdad. Ahora te toca a ti.', title:'TOKEN PIRATA', cover:'¿ERA VERDAD?', needs:['token_pirata_en_mapa']},
-      {hook:'¿DE DÓNDE LO SACÓ?', reveal:'¡TOKEN PIRATA!', reward:'token', voice:'Mi colega tenía el token pirata y no me quería decir cómo lo consiguió. Al final me lo contó: un mapa, {MAP}. Código {CODE}. Entré, fui a por la máquina… y ahora yo también lo tengo.', title:'ASÍ LO CONSIGUIÓ', cover:'¿CÓMO LO HIZO?', needs:['token_pirata_en_mapa']}
-    ],
     MAP_DISCOVERY: [
-      {hook:'MIRA ESTE MAPA', voice:'Este es {MAP}: salas, máquinas y el token pirata. Pasa por las salas, llega a la máquina y consíguelo. Código {CODE}.', title:'MIRA ESTE MAPA', cover:'MIRA ESTE MAPA', needs:['token_pirata_en_mapa']}
+      {hook:'MIRA ESTE MAPA', voice:'Este es {MAP}: uno contra uno, una sala secreta y una caja fuerte al final. Pasa por las salas y llega hasta el tesoro. Código {CODE}.', title:'MIRA ESTE MAPA', cover:'MIRA ESTE MAPA', needs:[]},
+      {hook:'DOS SECRETOS EN MI MAPA', voice:'En {MAP} hay XP por el camino y una caja fuerte en la sala final. ¿Llegas hasta el final? Código {CODE}.', title:'LOS SECRETOS DEL MAPA', cover:'¿LLEGAS?', needs:[]}
     ]
   },
   en: {
     FREE_SKIN: [
       {hook:'NEW SKIN!', voice:'{SKIN} just dropped and it looks insane. Check out the styles. Got it? Try it in a 1v1 in {MAP} with code {CODE}.', title:'{SKIN} IS HERE', cover:'NEW {SKIN}', needs:[]},
       {hook:'DO YOU HAVE IT?', voice:'This is {SKIN}, the skin everyone is talking about. Look at these styles. Got it? Show it off in {MAP}, code {CODE}.', title:'LOOK AT THIS SKIN', cover:'DO YOU HAVE IT?', needs:[]}
+    ],
+    MACHINE_SKIN: [
+      {hook:'WHAT IS IN THE SAFE?', mid:'PRESS X', reveal:'LOOK WHO APPEARS!', reveal2:'{SKIN}', reward:'caja', voice:'Jump into {MAP} with code {CODE}, reach the final room and open the safe. I press X and… look who shows up in the match: {SKIN}!', title:'WHAT DROPS HERE?', cover:'WHAT DROPS?', needs:[]},
+      {hook:'WAIT FOR THE END…', mid:'THE CASH REGISTER', reveal:'NO WAY!', reveal2:'{SKIN}', reward:'caja', voice:'I run through {MAP} to the treasure room, hit the cash register and… look what appears in the match. {SKIN}! Code {CODE}.', title:'SEE WHAT DROPS', cover:'PRESS X!', needs:[]},
+      {hook:'TRY THE XP NODE!', mid:'+XP', reveal:'NO WAY!', reveal2:'{SKIN}', reward:'nodo_xp', voice:'There is an XP node in {MAP}. I walk up, activate it and… look what appears inside the match: {SKIN}! Code {CODE}.', title:'THE XP NODE', cover:'WHAT DROPS?', needs:['xp_en_mapa']}
     ],
     SKIN_BUNDLE: [
       {hook:'ALL THESE SKINS', voice:'Look at all these skins at once. Which one is your favorite? Tell me in the comments. Then play {MAP} with code {CODE}.', title:'WHICH ONE?', cover:'PICK ONE!', needs:[]}
@@ -80,59 +118,70 @@ window.PZ_TEMPLATES = {
       {hook:'LOOK AT HIS FACE!', voice:'This is how he reacted to {SKIN}. He could not believe it. Your turn: enter code {CODE} and jump into {MAP}.', title:'HIS REACTION', cover:'NO WAY!', needs:[]}
     ],
     FREE_VBUCKS: [
-      {hook:'V-BUCKS IN FORTNITE', voice:'Everyone wants V-Bucks. See what drops in this map. Enter code {CODE} in {MAP} and check it yourself.', title:'LOOK AT THIS', cover:'V-BUCKS?', needs:[]}
+      {hook:'LOOK AT THAT V-BUCKS SCREEN!', voice:'Look at that reaction to the V-Bucks screen. Real, glitch or edit? Heads up: this is not a way to get V-Bucks. For a good 1v1, {MAP}, code {CODE}.', title:'REAL V-BUCKS?', cover:'REAL OR FAKE?', needs:[]}
     ],
     FREE_TOKEN: [
-      {hook:'Where the Pirate token REALLY drops 😳', bubble:true, voice:'The Pirate Shop token drops from Battle Royale chests on Crossbone Isle. It is super rare, so open every chest you see. And between matches, practice your 1v1s in {MAP}. Code {CODE}.', title:'HOW THE PIRATE TOKEN DROPS', cover:'WHERE DOES IT DROP?', needs:[]},
-      {hook:'PIRATE TOKEN!', voice:'This is how the Pirate token drops: from a Battle Royale chest, with a lot of luck. If you get it, you have fourteen days of free Item Shop. And to practice, my map {MAP}, code {CODE}.', title:'PIRATE TOKEN', cover:'PIRATE TOKEN', needs:[]}
+      {hook:'WHERE DOES THE PIRATE TOKEN SHOW UP?', mid:'THE SAFE', reveal:'PIRATE TOKEN!', reward:'token', voice:'In {MAP}, the Pirate token shows up when you open the safe or the cash register in the final room. Watch what appears inside the match. Code {CODE}.', title:'THE TOKEN IN THE SAFE', cover:'PIRATE TOKEN', needs:['token_pirata_en_mapa']},
+      {hook:'NOBODY CHECKS THE REGISTER…', mid:'THE CASH REGISTER', reveal:'PIRATE TOKEN!', reward:'token', voice:'Almost nobody reaches the cash register in {MAP}. Cross the secret room, hit it and watch the Pirate token appear in the match. Code {CODE}.', title:'TOKEN IN THE REGISTER', cover:'CAN YOU FIND IT?', needs:['token_pirata_en_mapa']}
+    ],
+    STORY_TOKEN: [
+      {hook:'I DID NOT BELIEVE IT…', reveal:'PIRATE TOKEN!', reward:'token', voice:'A friend told me the Pirate token shows up in a map. I did not believe him. I typed code {CODE}, jumped into {MAP}, opened the safe… and look what appeared in the match.', title:'PIRATE TOKEN', cover:'WAS IT TRUE?', needs:['token_pirata_en_mapa']}
     ],
     PICKAXE_ITEM: [
       {hook:'THIS PICKAXE!', voice:'Look at this item, one of the most wanted. Check how it looks. Then play {MAP} with code {CODE}.', title:'WANT IT?', cover:'THIS PICKAXE', needs:[]}
     ],
-    FORTNITE_GLITCH: [
-      {hook:'THIS SHOULD NOT HAPPEN', voice:'Look what happens here, nobody expected it. Fortnite has secrets almost nobody knows. Try our map {MAP} with code {CODE}.', title:'A BUG?', cover:'A BUG?', needs:[]}
-    ],
     FORTNITE_NEWS: [
-      {hook:'FORTNITE BREAKING NEWS!', reveal:'NOW IN MY ISLAND!', voice:'Check this Pirate token news. And the best part: you do not have to wait. In my island {MAP} you get it by playing. Code {CODE}.', title:'NEWS: PIRATE TOKEN', cover:'BREAKING!', needs:['token_pirata_en_mapa']},
-      {hook:'DID YOU SEE THIS?', reveal:'NOW IN MY ISLAND!', voice:'Everyone is talking about this Pirate token news. If you still do not have it, jump into {MAP} with code {CODE}, go to the machine and get it.', title:'EVERYONE TALKS ABOUT THIS', cover:'DID YOU SEE IT?', needs:['token_pirata_en_mapa']}
+      {hook:'DID YOU SEE THIS?', reveal:'REAL OR RUMOR?', voice:'This is what everyone is talking about in Fortnite today. Careful, for now it is just a rumor: wait for Epic to confirm it. Meanwhile, jump into {MAP} with code {CODE}.', title:'EVERYONE TALKS ABOUT THIS', cover:'REAL OR FAKE?', needs:[]},
+      {hook:'TRENDING TODAY!', reveal:'WHAT DO YOU THINK?', voice:'Today in Fortnite. Do you believe it or is it fake? Tell me in the comments. And to play, {MAP}, code {CODE}.', title:'TRENDING TODAY', cover:'DID YOU SEE IT?', needs:[]},
+      {hook:'WHAT ABOUT THE PIRATE TOKEN?', reveal:'IN MY MAP!', reward:'token', voice:'Everyone is talking about the Pirate token. In {MAP} you can see it when you open the safe or the cash register, inside the match. Code {CODE}.', title:'TOKEN: WHAT YOU SEE IN MY MAP', cover:'DID YOU SEE IT?', needs:['token_pirata_en_mapa']}
     ],
     TOP_COMPARISON: [
       {hook:'WHICH IS BETTER?', voice:'This one or this one. Both are amazing, but only one wins. Comment your pick and play {MAP} with code {CODE}.', title:'WHO WINS?', cover:'WHICH IS BETTER?', needs:[]}
     ],
+    FORTNITE_GLITCH: [
+      {hook:'THIS SHOULD NOT HAPPEN', voice:'Look what happens here, nobody expected it. Fortnite has secrets almost nobody knows. Try our map {MAP} with code {CODE}.', title:'A BUG?', cover:'A BUG?', needs:[]},
+      {hook:'GLITCH OR EDIT?', voice:'Is this a real bug or an edit? I am not sure. Tell me what you think in the comments. Then, {MAP} with code {CODE}.', title:'REAL OR FAKE?', cover:'REAL OR FAKE?', needs:[]}
+    ],
+    SKIN_GLITCH: [
+      {hook:'{SKIN} GLITCH?', voice:'People say there is a bug with {SKIN}. Careful, it is a rumor and not confirmed: it could be an edit. Real or fake? Meanwhile, {MAP}, code {CODE}.', title:'{SKIN} GLITCH?', cover:'REAL OR FAKE?', needs:[]}
+    ],
+    TOKEN_GLITCH: [
+      {hook:'PIRATE TOKEN GLITCH?', voice:'People are talking about a supposed Pirate token glitch. It is a rumor, nothing official. Real or fake? And to play, {MAP} with code {CODE}.', title:'TOKEN GLITCH?', cover:'REAL OR FAKE?', needs:[]},
+      {hook:'A TOKEN TRICK?', reveal:'THE SAFE!', reward:'token', voice:'Some say the token comes from a trick. What I can show you is what appears when you open the safe in {MAP}, inside the match. Code {CODE}.', title:'TOKEN TRICK?', cover:'WHAT DO YOU THINK?', needs:['token_pirata_en_mapa']}
+    ],
+    VBUCKS_GLITCH: [
+      {hook:'V-BUCKS GLITCH?', voice:'People say there is a V-Bucks glitch. Careful: there are no free V-Bucks tricks and many are scams. Real or fake? Play safe in {MAP}, code {CODE}.', title:'FREE V-BUCKS?', cover:'REAL OR FAKE?', needs:[]}
+    ],
     MAP_REWARD: [
       {hook:'MY MAP HAS A SECRET ROOM…', mid:'FOLLOW THE HALLWAY…', reveal:'THE VAULT!', voice:'My map has a secret room. When the countdown ends, run down the hallway to the vault… and look what is inside. Jump into {MAP} with code {CODE} and find it.', title:'SECRET ROOM', cover:'SECRET ROOM', needs:[]}
     ],
-    MACHINE_SKIN: [
-      {hook:'WAIT FOR THE END…', reveal:'NO WAY!', reveal2:'{SKIN}', mid:'NONSTOP XP', voice:'Enter code {CODE} and jump into {MAP}. Level up with nonstop XP, reach the safe, press X and… no way! {SKIN}!', title:'WHAT DROPS HERE?', cover:'WHAT DROPS?', needs:['xp_en_mapa']},
-      {hook:'WATCH UNTIL THE END…', reveal:'NO WAY!', reveal2:'{SKIN}', mid:'NONSTOP XP', voice:'Code {CODE}, jump into {MAP} and level up super fast with the XP. And now the machine: I press X and… no way! Look, {SKIN}.', title:'SEE WHAT DROPS', cover:'PRESS X!', needs:['xp_en_mapa']},
-      {hook:'WHAT IS IN THE SAFE?', reveal:'NO WAY!', reveal2:'{SKIN}', mid:'PIRATE TOKEN!', voice:'Enter code {CODE} and jump into {MAP}: you get the pirate token there. But look at the safe… I press X and… no way! {SKIN}!', title:'WHAT IS INSIDE?', cover:'WHAT IS INSIDE?', needs:['token_pirata_en_mapa']}
-    ],
-    STORY_TOKEN: [
-      {hook:'I DID NOT BELIEVE IT…', reveal:'PIRATE TOKEN!', reward:'token', voice:'A kid at school told me there was a map where you get the pirate token. I did not believe him. So I got home, typed code {CODE}, jumped into {MAP}, went for the machine… and look. It was true. Your turn.', title:'PIRATE TOKEN', cover:'WAS IT TRUE?', needs:['token_pirata_en_mapa']},
-      {hook:'HOW DID HE GET IT?', reveal:'PIRATE TOKEN!', reward:'token', voice:'My friend had the pirate token and would not tell me how he got it. Finally he told me: a map called {MAP}. Code {CODE}. I jumped in, went for the machine… and now I have it too.', title:'HOW HE GOT IT', cover:'HOW DID HE DO IT?', needs:['token_pirata_en_mapa']}
-    ],
     MAP_DISCOVERY: [
-      {hook:'CHECK THIS MAP', voice:'This is {MAP}: rooms, machines and the Pirate token. Run through the rooms, reach the machine and get it. Code {CODE}.', title:'CHECK THIS MAP', cover:'CHECK THIS MAP', needs:['token_pirata_en_mapa']}
+      {hook:'CHECK THIS MAP', voice:'This is {MAP}: 1v1s, a secret room and a vault at the end. Run through the rooms and reach the treasure. Code {CODE}.', title:'CHECK THIS MAP', cover:'CHECK THIS MAP', needs:[]}
     ]
   }
 };
 
 // Textos de publicación por idioma
+// note = aviso honesto que se añade a la descripción en los formatos con recompensas, token, pavos o bugs
 window.PZ_PUB = {
-  es:{name:'Español', how:'Cómo entrar: Fortnite → Descubrir → busca el código {CODE}', cta:'¡Prueba el mapa y comenta qué te sale!', tags:'fortnite,fortnite en español,fortnite latino,fortnite españa,fortnite mexico,fortnite argentina,codigo fortnite,mapa fortnite,skins fortnite,fortnite gratis,{SKINTAG},lucky 1v1,premiazo,shorts', hash:'#fortnite #fortniteespañol #shorts #fortnitelatino #fortnitecodigo'},
-  en:{name:'English', how:'How to play: Fortnite → Discover → search code {CODE}', cta:'Try the map and comment what you get!', tags:'fortnite,fortnite map code,fortnite creative,fortnite skins,free fortnite,{SKINTAG},lucky 1v1,premiazo,shorts', hash:'#fortnite #shorts #fortnitecreative'},
-  pt:{name:'Português (BR)', how:'Como entrar: Fortnite → Descobrir → procure o código {CODE}', cta:'Teste o mapa e comente o que saiu pra você!', tags:'fortnite,codigo fortnite,mapa fortnite,skins fortnite,{SKINTAG},lucky 1v1,premiazo,shorts', hash:'#fortnite #shorts #fortnitebrasil'},
-  fr:{name:'Français', how:'Comment jouer : Fortnite → Découvrir → cherche le code {CODE}', cta:'Teste la map et dis-moi ce que tu obtiens !', tags:'fortnite,code fortnite,map fortnite,skins fortnite,{SKINTAG},lucky 1v1,premiazo,shorts', hash:'#fortnite #shorts #fortnitefr'}
+  es:{name:'Español', how:'Cómo entrar: Fortnite → Descubrir → busca el código {CODE}', cta:'¡Prueba el mapa y comenta qué te sale!', tags:'fortnite,fortnite en español,fortnite latino,fortnite españa,fortnite mexico,fortnite argentina,codigo fortnite,mapa fortnite,skins fortnite,{SKINTAG},lucky 1v1,premiazo,shorts', hash:'#fortnite #fortniteespañol #shorts #fortnitelatino #fortnitecodigo', note:'ℹ️ Lo que aparece en el mapa se ve dentro de la partida; no se añade a tu cuenta de Fortnite. Los tweets y bugs del vídeo son rumores sin confirmar.'},
+  en:{name:'English', how:'How to play: Fortnite → Discover → search code {CODE}', cta:'Try the map and comment what you get!', tags:'fortnite,fortnite map code,fortnite creative,fortnite skins,{SKINTAG},lucky 1v1,premiazo,shorts', hash:'#fortnite #shorts #fortnitecreative', note:'ℹ️ What appears in the map is shown inside the match; it is not added to your Fortnite account. Tweets and glitches in the video are unconfirmed rumors.'},
+  pt:{name:'Português (BR)', how:'Como entrar: Fortnite → Descobrir → procure o código {CODE}', cta:'Teste o mapa e comente o que saiu pra você!', tags:'fortnite,codigo fortnite,mapa fortnite,skins fortnite,{SKINTAG},lucky 1v1,premiazo,shorts', hash:'#fortnite #shorts #fortnitebrasil', note:'ℹ️ O que aparece no mapa é mostrado dentro da partida; não é adicionado à sua conta do Fortnite. Tweets e bugs do vídeo são rumores não confirmados.'},
+  fr:{name:'Français', how:'Comment jouer : Fortnite → Découvrir → cherche le code {CODE}', cta:'Teste la map et dis-moi ce que tu obtiens !', tags:'fortnite,code fortnite,map fortnite,skins fortnite,{SKINTAG},lucky 1v1,premiazo,shorts', hash:'#fortnite #shorts #fortnitefr', note:'ℹ️ Ce qui apparaît dans la map est visible pendant la partie ; ce n’est pas ajouté à ton compte Fortnite. Les tweets et bugs de la vidéo sont des rumeurs non confirmées.'}
 };
 
 // Títulos y cierres traducidos para PT y FR (se basan en la versión EN)
 window.PZ_TITLE_TR = {
-  pt:{'NEW SKIN!':'SKIN NOVA!','PIRATE TOKEN':'TOKEN PIRATA','WHICH ONE?':'QUAL VOCÊ ESCOLHE?','HIS REACTION':'A REAÇÃO DELE','LOOK AT THIS':'OLHA ISSO','WANT IT?':'VOCÊ QUER?','A BUG?':'UM BUG?','NEW IN FORTNITE':'NOVIDADE NO FORTNITE','WHO WINS?':'QUAL GANHA?','SEE WHAT DROPS':'OLHA O QUE SAI','LOOK AT THIS SKIN':'OLHA ESSA SKIN','SEE WHAT YOU GET':'OLHA O QUE VOCÊ GANHA','WHAT DROPS HERE?':'O QUE SAI AQUI?','WHAT IS INSIDE?':'O QUE TEM DENTRO?','NEWS: PIRATE TOKEN':'NOTÍCIA: TOKEN PIRATA','EVERYONE TALKS ABOUT THIS':'TODO MUNDO FALA DISSO','CHECK THIS MAP':'OLHA ESSE MAPA','HOW HE GOT IT':'COMO ELE CONSEGUIU','ALL SECRETS TO GET THE TOKEN':'TODOS OS SEGREDOS DO TOKEN','FREE XP IN FORTNITE':'XP GRÁTIS NO FORTNITE','FREE PIRATE TOKEN':'TOKEN PIRATA GRÁTIS'},
-  fr:{'NEW SKIN!':'NOUVEAU SKIN !','PIRATE TOKEN':'JETON PIRATE','WHICH ONE?':'LEQUEL TU CHOISIS ?','HIS REACTION':'SA RÉACTION','LOOK AT THIS':'REGARDE ÇA','WANT IT?':'TU LE VEUX ?','A BUG?':'UN BUG ?','NEW IN FORTNITE':'NOUVEAU SUR FORTNITE','WHO WINS?':'QUI GAGNE ?','SEE WHAT DROPS':'REGARDE CE QUI TOMBE','LOOK AT THIS SKIN':'REGARDE CE SKIN','SEE WHAT YOU GET':'REGARDE CE QUE TU GAGNES','WHAT DROPS HERE?':"QU'EST-CE QUI TOMBE ?",'WHAT IS INSIDE?':"QU'Y A-T-IL DEDANS ?",'NEWS: PIRATE TOKEN':'INFO : JETON PIRATE','EVERYONE TALKS ABOUT THIS':'TOUT LE MONDE EN PARLE','CHECK THIS MAP':'REGARDE CETTE MAP','HOW HE GOT IT':'COMMENT IL L’A EU','ALL SECRETS TO GET THE TOKEN':'TOUS LES SECRETS DU JETON','FREE XP IN FORTNITE':'XP GRATUIT SUR FORTNITE','FREE PIRATE TOKEN':'JETON PIRATE GRATUIT'}
+  pt:{'NEW SKIN!':'SKIN NOVA!','PIRATE TOKEN':'TOKEN PIRATA','WHICH ONE?':'QUAL VOCÊ ESCOLHE?','HIS REACTION':'A REAÇÃO DELE','LOOK AT THIS':'OLHA ISSO','WANT IT?':'VOCÊ QUER?','A BUG?':'UM BUG?','NEW IN FORTNITE':'NOVIDADE NO FORTNITE','WHO WINS?':'QUAL GANHA?','SEE WHAT DROPS':'OLHA O QUE SAI','LOOK AT THIS SKIN':'OLHA ESSA SKIN','SEE WHAT YOU GET':'OLHA O QUE VOCÊ GANHA','WHAT DROPS HERE?':'O QUE SAI AQUI?','WHAT IS INSIDE?':'O QUE TEM DENTRO?','NEWS: PIRATE TOKEN':'NOTÍCIA: TOKEN PIRATA','EVERYONE TALKS ABOUT THIS':'TODO MUNDO FALA DISSO','CHECK THIS MAP':'OLHA ESSE MAPA','HOW HE GOT IT':'COMO ELE CONSEGUIU','ALL SECRETS TO GET THE TOKEN':'TODOS OS SEGREDOS DO TOKEN','FREE XP IN FORTNITE':'XP GRÁTIS NO FORTNITE','FREE PIRATE TOKEN':'TOKEN PIRATA GRÁTIS',
+      'SECRET ROOM':'SALA SECRETA','THE XP NODE':'O NÓ DE XP','REAL V-BUCKS?':'V-BUCKS DE VERDADE?','THE TOKEN IN THE SAFE':'O TOKEN NO COFRE','TOKEN IN THE REGISTER':'TOKEN NA CAIXA REGISTRADORA','TRENDING TODAY':'EM ALTA HOJE','TOKEN: WHAT YOU SEE IN MY MAP':'TOKEN: O QUE APARECE NO MEU MAPA','REAL OR FAKE?':'REAL OU FAKE?','{SKIN} GLITCH?':'BUG DA {SKIN}?','TOKEN GLITCH?':'BUG DO TOKEN?','TOKEN TRICK?':'TRUQUE DO TOKEN?','FREE V-BUCKS?':'V-BUCKS GRÁTIS?','{SKIN} IS HERE':'{SKIN} CHEGOU','{SKIN} IN GAME':'{SKIN} NA PARTIDA','THIS IS {SKIN}':'ASSIM É A {SKIN}'},
+  fr:{'NEW SKIN!':'NOUVEAU SKIN !','PIRATE TOKEN':'JETON PIRATE','WHICH ONE?':'LEQUEL TU CHOISIS ?','HIS REACTION':'SA RÉACTION','LOOK AT THIS':'REGARDE ÇA','WANT IT?':'TU LE VEUX ?','A BUG?':'UN BUG ?','NEW IN FORTNITE':'NOUVEAU SUR FORTNITE','WHO WINS?':'QUI GAGNE ?','SEE WHAT DROPS':'REGARDE CE QUI TOMBE','LOOK AT THIS SKIN':'REGARDE CE SKIN','SEE WHAT YOU GET':'REGARDE CE QUE TU GAGNES','WHAT DROPS HERE?':"QU'EST-CE QUI TOMBE ?",'WHAT IS INSIDE?':"QU'Y A-T-IL DEDANS ?",'NEWS: PIRATE TOKEN':'INFO : JETON PIRATE','EVERYONE TALKS ABOUT THIS':'TOUT LE MONDE EN PARLE','CHECK THIS MAP':'REGARDE CETTE MAP','HOW HE GOT IT':'COMMENT IL L’A EU','ALL SECRETS TO GET THE TOKEN':'TOUS LES SECRETS DU JETON','FREE XP IN FORTNITE':'XP GRATUIT SUR FORTNITE','FREE PIRATE TOKEN':'JETON PIRATE GRATUIT',
+      'SECRET ROOM':'SALLE SECRÈTE','THE XP NODE':'LE NŒUD D’XP','REAL V-BUCKS?':'DES VRAIS V-BUCKS ?','THE TOKEN IN THE SAFE':'LE JETON DANS LE COFFRE','TOKEN IN THE REGISTER':'LE JETON DANS LA CAISSE','TRENDING TODAY':'TENDANCE DU JOUR','TOKEN: WHAT YOU SEE IN MY MAP':'JETON : CE QU’ON VOIT DANS MA MAP','REAL OR FAKE?':'VRAI OU FAKE ?','{SKIN} GLITCH?':'BUG DE {SKIN} ?','TOKEN GLITCH?':'BUG DU JETON ?','TOKEN TRICK?':'ASTUCE DU JETON ?','FREE V-BUCKS?':'V-BUCKS GRATUITS ?','{SKIN} IS HERE':'{SKIN} EST LÀ','{SKIN} IN GAME':'{SKIN} EN PARTIE','THIS IS {SKIN}':'VOICI {SKIN}'}
 };
 
+// Hechos. token_pirata_en_mapa también se da por demostrado si la biblioteca tiene los DOS clips propios
+// (caja fuerte/registradora + aparición real del token en el mapa): ver tokenEvidence() en app.js.
 window.PZ_DEFAULT_FACTS = [
   {feature_id:'codigo_isla', claim:'El código del mapa es 2678-6238-9804', verified:true},
   {feature_id:'xp_en_mapa', claim:'En el mapa se consigue XP', verified:true},
-  {feature_id:'token_pirata_en_mapa', claim:'En el mapa se consigue el Pirate Shop Token', verified:false}
+  {feature_id:'token_pirata_en_mapa', claim:'El token pirata se ve dentro del mapa al abrir la caja fuerte o la registradora (solo en la partida, no se añade a la cuenta)', verified:false}
 ];

@@ -108,6 +108,7 @@
     <div class="row">
       <button id="btnDriveLoad">Cargar biblioteca de Drive</button>
       <label class="filebtn">Añadir archivos del ordenador<input type="file" id="localFiles" multiple accept="video/*,audio/*,image/*" hidden></label>
+      <button id="btnUploadLocalClips" class="ghost" title="Sube los vídeos añadidos desde el ordenador a Drive/10_CLIPS_IMPORTADOS (sin sobrescribir ni duplicar)">☁ Subir importados a 10_CLIPS_IMPORTADOS</button>
       <input id="libSearch" placeholder="Buscar skin o tema (ej. LOBO, TOKEN)">
       <select id="libFolder"><option value="">Todas las carpetas</option></select>
     </div>
@@ -119,6 +120,18 @@
     <div class="row"><b id="previewName"></b><button id="btnAddPreview">＋ Añadir al Short</button></div>
     <div class="row"><button id="btnMarkMachine" class="ghost">📍 Aquí sale la X (caja fuerte / máquina)</button><button id="btnUndoMark" class="ghost">↶ Deshacer</button></div>
     <p class="hint" id="markInfo"></p>
+    <div class="row" id="classifyRow">
+      <select id="classLabel" title="Qué muestra este clip de NUESTRA isla">
+        <option value="nodo_xp">Nodo de XP (interacción)</option>
+        <option value="caja_fuerte">Caja fuerte (interacción)</option>
+        <option value="registradora">Máquina registradora (interacción)</option>
+        <option value="token_reveal">Aparición real del token en el mapa</option>
+        <option value="skin_aparece">Aparición de una skin en la partida</option>
+      </select>
+      <input id="classSkin" placeholder="Skin (solo para «aparición de skin»)" list="skinlist">
+      <button id="btnClassify" class="ghost">🗂 Clasificar en 07_CLIPS_NUESTRO_MAPA</button>
+    </div>
+    <p class="hint" id="classInfo">Solo clips grabados en nuestra isla (2678-6238-9804). Se crea una COPIA con nombre etiquetado; el original no se mueve ni se borra.</p>
   </div>
 </section>
 
@@ -200,8 +213,8 @@
 </section>
 </main>
 <div id="toast" class="toast" hidden></div>
-<script src="templates.js?v=33"></script>
+<script src="templates.js?v=40"></script>
 <script src="mp4-muxer.js?v=33"></script>
-<script src="app.js?v=33"></script>
+<script src="app.js?v=40"></script>
 </body>
 </html>
