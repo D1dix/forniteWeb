@@ -18,7 +18,7 @@ const cache = new Map(); // id -> {blob,url}
 function load(k, d){ try{ const v = localStorage.getItem(LS+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
 function toast(msg, ms=3500){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, ms); }
-const APP_VERSION='2.9';
+const APP_VERSION='3.0';
 function setStatus(){ const p=['v'+APP_VERSION]; p.push(S.el ? 'ElevenLabs ✓' : 'ElevenLabs ✗'); p.push(st.token ? 'Drive ✓' : 'Drive ✗'); $('status').textContent = p.join(' · '); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function today(){ return new Date().toISOString().slice(0,10); }
@@ -425,10 +425,10 @@ function drawVideo(v, fx=0.45, full=false, z=1){
 // Cierre animado: un cursor pulsa «SUSCRIBIRSE» (pasa a «SUSCRITO» + campana que suena)
 // y luego «SEGUIR» en Fortnite (pasa a «SIGUIENDO» + estrellas)
 const END_TXT = {
-  es:{sub:'SUSCRIBIRSE', subd:'SUSCRITO ✓', fol:'SEGUIR EN FORTNITE · PREMIAZO', fold:'SIGUIENDO A PREMIAZO ✓'},
-  en:{sub:'SUBSCRIBE', subd:'SUBSCRIBED ✓', fol:'FOLLOW IN FORTNITE · PREMIAZO', fold:'FOLLOWING PREMIAZO ✓'},
-  pt:{sub:'INSCREVER-SE', subd:'INSCRITO ✓', fol:'SEGUIR NO FORTNITE · PREMIAZO', fold:'SEGUINDO PREMIAZO ✓'},
-  fr:{sub:"S'ABONNER", subd:'ABONNÉ ✓', fol:'SUIVRE SUR FORTNITE · PREMIAZO', fold:'TU SUIS PREMIAZO ✓'} };
+  es:{capF:'¡SÍGUEME EN FORTNITE!', capL:'¡DALE A FAVORITO Y ME GUSTA!', sub:'SUSCRIBIRSE', subd:'SUSCRITO ✓', fol:'SEGUIR EN FORTNITE · PREMIAZO', fold:'SIGUIENDO A PREMIAZO ✓'},
+  en:{capF:'FOLLOW ME IN FORTNITE!', capL:'FAVORITE AND LIKE IT!', sub:'SUBSCRIBE', subd:'SUBSCRIBED ✓', fol:'FOLLOW IN FORTNITE · PREMIAZO', fold:'FOLLOWING PREMIAZO ✓'},
+  pt:{capF:'ME SIGA NO FORTNITE!', capL:'FAVORITE E CURTA!', sub:'INSCREVER-SE', subd:'INSCRITO ✓', fol:'SEGUIR NO FORTNITE · PREMIAZO', fold:'SEGUINDO PREMIAZO ✓'},
+  fr:{capF:'SUIS-MOI SUR FORTNITE !', capL:'METS EN FAVORI ET LIKE !', sub:"S'ABONNER", subd:'ABONNÉ ✓', fol:'SUIVRE SUR FORTNITE · PREMIAZO', fold:'TU SUIS PREMIAZO ✓'} };
 const ease = x => 1-Math.pow(1-Math.min(1,Math.max(0,x)),3);
 const pop = (u,a) => { const x=(u-a)/0.28; if(x<=0) return 0; if(x>=1) return 1; return 1+0.25*Math.sin(x*Math.PI)*(1-x)+ (ease(x)-1); };
 function endButton(c, cy, w, h, sc, fill, stroke, label, txtCol, press){
@@ -449,17 +449,18 @@ function drawCursor(c, x, y, press){
   c.beginPath(); c.moveTo(0,0); c.lineTo(0,62); c.lineTo(15,48); c.lineTo(26,72); c.lineTo(37,67); c.lineTo(26,44); c.lineTo(46,44); c.closePath(); c.fill(); c.stroke(); c.restore();
   if(press){ c.save(); c.strokeStyle='rgba(255,255,255,.8)'; c.lineWidth=6; c.beginPath(); c.arc(x, y, 50, 0, Math.PI*2); c.stroke(); c.restore(); }
 }
-function drawSub(u){
-  const c = cxRef.c, L = END_TXT[$('lang').value] || END_TXT.es;
-  const Y1 = 1265, Y2 = 1445, T1 = 1.05, T2 = 2.05;           // clics en YouTube y en Fortnite
-  const p1 = pop(u, 0.3), p2 = pop(u, 1.25);
+function drawSub(u, o={}){
+  const c = cxRef.c, L = END_TXT[$('lang').value] || END_TXT.es, SC = o.sc||1;
+  const Y1 = o.y||1265, Y2 = 1445, T1 = o.click||1.05, T2 = o.fn===false ? 99 : 2.05;           // clics en YouTube y en Fortnite
+  const p1 = pop(u, 0.3)*SC, p2 = o.fn===false ? 0 : pop(u, 1.25);
   if(p1){ const done = u>=T1; endButton(c, Y1, 760, 150, p1, done?'#3a3a3a':'#ff1f1f', '#ffffff', done?L.subd:L.sub, '#ffffff', u>=T1 && u<T1+0.12);
-    if(done){ const k = pop(u, T1); drawBell(c, 540+760/2*p1+40, Y1-10, 52*k, 0.45*Math.sin((u-T1)*22)*Math.exp(-(u-T1)*1.6)); } }
+    if(done){ const k = pop(u, T1); drawBell(c, 540+760/2*p1+40*SC, Y1-10, 52*k*SC, 0.45*Math.sin((u-T1)*22)*Math.exp(-(u-T1)*1.6)); } }
   if(p2){ const done = u>=T2; endButton(c, Y2, 980, 128, p2, done?'#ffd400':'#1b5fff', done?'#1b5fff':'#ffd400', done?L.fold:L.fol, '#ffffff', u>=T2 && u<T2+0.12);
     if(done){ const k=(u-T2)/0.7; if(k<1){ c.save(); for(let i=0;i<12;i++){ const a=i/12*Math.PI*2, d=120+380*ease(k);
       const x=540+Math.cos(a)*d, y=Y2+Math.sin(a)*d*0.45; c.globalAlpha=1-k; c.fillStyle=i%2?'#ffd400':'#ffffff'; c.beginPath();
       for(let p=0;p<10;p++){ const rr=p%2?9:22, aa=p/10*Math.PI*2+k*3; c.lineTo(x+Math.cos(aa)*rr, y+Math.sin(aa)*rr); } c.closePath(); c.fill(); } c.restore(); } } }
   // cursor: entra desde abajo a la derecha → clic en SUSCRIBIRSE → baja a SEGUIR → clic → se va
+  if(o.fn===false){ if(u>T1-0.6 && u<T1+0.7){ const k=ease((u-T1+0.6)/0.6), x=1000+(640-1000)*k, y=1920+(Y1+25-1920)*k; drawCursor(c, u>T1+0.3 ? x+300*ease((u-T1-0.3)/0.4) : x, u>T1+0.3 ? y+300*ease((u-T1-0.3)/0.4) : y, u>=T1 && u<T1+0.15); } return; }
   if(u>0.55 && u<T2+0.6){
     let x, y; const tx1=640, ty1=Y1+30, tx2=700, ty2=Y2+25;
     if(u<T1){ const k=ease((u-0.55)/(T1-0.55)); x=1000+(tx1-1000)*k; y=1800+(ty1-1800)*k; }
@@ -513,22 +514,29 @@ function drawCaption(groups, t, accent){
 // Clips de nuestro mapa: 02/03 = ir a la máquina · 06 = sala y máquina · 01 = XP (no se usa) · 04/05 = paseos (solo si no hay otro)
 function pickMapClip(mapItems){
   const cat = $('cat').value, purpose = (cat==='MAP_REWARD' && st.reward==='xp') ? 'xp' : /MAP_REWARD|STORY_TOKEN|FREE_TOKEN/.test(cat) ? 'machine' : 'any';
-  const prefs = { xp:[/gameplay_01/, /gameplay_06/, /gameplay_03/], machine:[/gameplay_02/, /gameplay_05/, /gameplay_03/, /gameplay_06/], any:[/gameplay_05/, /gameplay_02/, /gameplay_03/, /gameplay_06/] }[purpose];   // 05 = sala secreta   // sin vídeos de XP: el 01 ya no se usa salvo que no haya otro
-  const cands = prefs.map(re=>mapItems.find(x=>re.test(x.name))).filter(Boolean);
+  const prefs = { xp:[/gameplay_01/, /gameplay_06/, /gameplay_03/], machine:[/sala_secreta/, /gameplay_02/, /gameplay_05/, /gameplay_03/, /gameplay_06/], any:[/sala_secreta/, /gameplay_05/, /gameplay_02/, /gameplay_03/, /gameplay_06/] }[purpose];   // 05 = sala secreta   // sin vídeos de XP: el 01 ya no se usa salvo que no haya otro
+  const cands = [...new Set(prefs.flatMap(re=>shuffle(mapItems.filter(x=>re.test(x.name)))))];
   if(!cands.length) return shuffle(mapItems)[0];
   const rc = recentClips(); const fresh = cands.filter(x=>!rc.has(x.name));
-  const pool = (fresh.length ? fresh : cands).slice(0, 3);
+  const pool = (fresh.length ? fresh : cands).slice(0, 4);
   return pool[Math.floor(Math.random()*pool.length)];
 }
 // Menú del código en UN trozo seguido (antes eran 3 microcortes y parecía que iba a saltos)
 function menuSpan(){
+  if(st.menuNew) return [[0, Math.min(2.5, st.menuNew.dur||2.5)]];
   const c = S.menuCuts.split(',').map(s=>s.trim().split(':').map(Number)).filter(a=>a.length===2 && !isNaN(a[0]) && !isNaN(a[1]));
   if(!c.length) return [];
   const a = Math.min(...c.map(x=>x[0])), b = Math.max(...c.map(x=>x[0]+x[1]));
   const d = Math.min(1.9, b-a); return [[Math.max(a, b-d), d]];   // resultado de la búsqueda → página de la isla (sin la pantalla vacía)
 }
+// Cierre: si están los clips reales (seguir al creador + favorito/me gusta) se usan; si no, el menú con el código
+function pushClosing(segs, menuItem, cuts, closing){
+  if(st.endFollow && st.endLike){ segs.push({item:st.endFollow, start:0.15, dur:1.5, closing:'follow'}); segs.push({item:st.endLike, start:0.3, dur:closing-1.5, closing:'like'}); return; }
+  const endItem = menuItem && cuts.length ? {item:menuItem, start:cuts[cuts.length-1][0], dur:closing, closing:true} : (segs.length ? Object.assign({}, segs[segs.length-1], {dur:closing, closing:true}) : null);
+  if(endItem) segs.push(endItem);
+}
 function plan(total, menuItem, mapItems){
-  const segs=[]; const b = st.basket; const closing = 3.0;
+  const segs=[]; const b = st.basket; const closing = 3.3;
   let t = 0;
   // montaje: gancho = clip del token en nuestro mapa más largo; revelación = animación «You found» en el mapa
   const mHook = st.montage ? (b.find(x=>/NOTICIA__|mapa_gold|mapa_pirate|maquinas/.test(x.item.name)) || b[0]) : null;
@@ -545,15 +553,14 @@ function plan(total, menuItem, mapItems){
   if(mapItems.length && left>0.5){ const it = pickMapClip(mapItems); const md = last ? Math.min(left, Math.max(4.5, left-1.2)) : left;   // el mapa, como mucho 4,5 s; lo que sobre va a la revelación
     segs.push({item:it, start:999, dur:md, map:true}); t+=md; left-=md; }   // un solo clip, terminando en su mejor momento
   if(last){ segs.push({item:last.item, start:last.start, dur:revDur+Math.max(0,left), frame:last.frame, reveal:true}); t+=revDur+Math.max(0,left); }
-  const endItem = menuItem && cuts.length ? {item:menuItem, start:cuts[cuts.length-1][0], dur:closing, closing:true} : (segs.length ? Object.assign({}, segs[segs.length-1], {dur:closing, closing:true}) : null);
-  if(endItem) segs.push(endItem);
+  pushClosing(segs, menuItem, cuts, closing);
   return segs;
 }
 // Formato «Máquina → sale skin»:
 // buscar el código en el menú → gameplay del mapa → AL FINAL: máquina/caja fuerte con la X → sale la skin → cierre con código
 const MACH_T = 2.0, SKIN_T = [2.6, 1.6];
 function planMachine(total, menuItem, mapItems){
-  const segs=[]; const b = st.basket; const closing = 3.0; let t = 0;
+  const segs=[]; const b = st.basket; const closing = 3.3; let t = 0;
   const [mach, ...skins] = b;
   const cuts = menuSpan();
   if(menuItem && cuts.length){ cuts.forEach(([s,d])=>{ segs.push({item:menuItem, start:s, dur:d, menu:true}); t+=d; }); }
@@ -563,8 +570,7 @@ function planMachine(total, menuItem, mapItems){
     for(let i=0;i<n;i++){ const it = mapItems[(seed+i)%mapItems.length]; segs.push({item:it, start:2+((seed*7+i*13)%8), dur:left/n, map:true}); } t+=left; left=0; }
   if(mach){ segs.push({item:mach.item, start:mach.start, dur:MACH_T + Math.max(0,left), frame:mach.frame, machine:true}); t+=MACH_T+Math.max(0,left); }
   skins.forEach((x,i)=>{ const d = SKIN_T[i] || 1.4; segs.push({item:x.item, start:x.start, dur:d, frame:x.frame, reveal:true}); t+=d; });
-  const endItem = menuItem && cuts.length ? {item:menuItem, start:cuts[cuts.length-1][0], dur:closing, closing:true} : (segs.length ? Object.assign({}, segs[segs.length-1], {dur:closing, closing:true}) : null);
-  if(endItem) segs.push(endItem);
+  pushClosing(segs, menuItem, cuts, closing);
   return segs;
 }
 // Botón X de Xbox (azul, con pulso) que aparece justo antes de que salga la skin
@@ -645,7 +651,10 @@ async function renderOnce(mode){
   if(!$('voiceText').value.trim()) makeScript(false);
   await document.fonts.load('96px "Luckiest Guy"');
   const prog = $('renderProg'); prog.textContent='Preparando clips…';
-  const menuItem = $('useMenu').checked ? st.lib.find(x=>/MAPA__menu_buscar_codigo/i.test(x.name)) : null;
+  st.menuNew = $('useMenu').checked ? st.lib.find(x=>/MAPA__menu_codigo_y_isla/i.test(x.name)) : null;
+  st.endFollow = $('useMenu').checked ? st.lib.find(x=>/MAPA__menu_seguir_creador/i.test(x.name)) : null;
+  st.endLike = $('useMenu').checked ? st.lib.find(x=>/MAPA__menu_favorito_y_me_gusta/i.test(x.name)) : null;
+  const menuItem = $('useMenu').checked ? (st.menuNew || st.lib.find(x=>/MAPA__menu_buscar_codigo/i.test(x.name))) : null;
   const mapItems = $('useMap').checked ? st.lib.filter(x=>/^MAPA__gameplay/i.test(x.name)) : [];
   const ctx = new (window.AudioContext||window.webkitAudioContext)();
   let voiceBuf=null, words=st.words;
@@ -740,7 +749,15 @@ async function renderOnce(mode){
       const u = t-segStart, zoomOn = !seg.menu && !seg.closing && idx%3!==2;
       const spring = 1 - Math.exp(-5*u)*Math.cos(7*u);              // entra con un pequeño rebote y se queda quieto
       drawVideo(v, frameX(seg.item.name, seg.frame), seg.frame==='full', zoomOn ? 1 + 0.07*Math.min(1.15, spring) : 1);
-      if(seg.closing){ cx.fillStyle='rgba(0,0,0,.55)'; cx.fillRect(0,0,W,H); const k=Math.min(1,(t-segStart)/0.35); txt('CÓDIGO', 540, 760, 110, '#ffffff'); txt(S.code, 540, 900, Math.round(120+30*k), cat.accent==='#ffffff'?'#ffd400':cat.accent, {maxW:1020}); txt(S.map, 540, 1050, 90, '#ffffff'); drawSub(t-segStart); }
+      if(seg.closing==='follow' || seg.closing==='like'){
+        const c0 = starts[segs.findIndex(x=>x.closing)], cu = t - c0, uu = t - segStart;
+        const g = cx.createLinearGradient(0,0,0,700); g.addColorStop(0,'rgba(0,0,0,.75)'); g.addColorStop(1,'rgba(0,0,0,0)'); cx.fillStyle=g; cx.fillRect(0,0,W,700);
+        const k=Math.min(1,cu/0.35); txt('CÓDIGO', 540, 300, 96, '#ffffff'); txt(S.code, 540, 430, Math.round(110+20*k), cat.accent==='#ffffff'?'#ffd400':cat.accent, {maxW:1020});
+        const L = END_TXT[$('lang').value] || END_TXT.es, kk = pop(uu, 0.05);
+        if(kk) txt(seg.closing==='follow' ? L.capF : L.capL, 540, 1560, Math.round(96*kk), '#ffd400', {maxW:1000, rot:-0.03});
+        drawSub(cu, {y:1790, sc:0.72, fn:false, click:1.6});
+      }
+      else if(seg.closing){ cx.fillStyle='rgba(0,0,0,.55)'; cx.fillRect(0,0,W,H); const k=Math.min(1,(t-segStart)/0.35); txt('CÓDIGO', 540, 760, 110, '#ffffff'); txt(S.code, 540, 900, Math.round(120+30*k), cat.accent==='#ffffff'?'#ffd400':cat.accent, {maxW:1020}); txt(S.map, 540, 1050, 90, '#ffffff'); drawSub(t-segStart); }
       else {
         const revCat = /MAP_REWARD|STORY_TOKEN|FORTNITE_NEWS/.test($('cat').value) || isMach;
         if(seg.machine){ const left = segStart+seg.dur - t; if(left < 1.1){ drawXButton((1.1-left)/1.1, left < 0.22); } }
