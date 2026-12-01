@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PREMIAZO Studio</title>
+<title>PREMIAZO Studio — Creador de Shorts</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=33">
+<link rel="stylesheet" href="styles.css?v=570">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 <header class="top">
-  <div class="brand">PREMIAZO <span>Studio</span></div>
+  <div class="brand"><span class="brand-mark">P</span><span class="brand-name">PREMIAZO <em>Studio</em><small>SHORTS WORKSPACE</small></span></div>
   <nav class="tabs" id="tabs">
     <button data-tab="crear" class="on">Crear Short</button>
     <button data-tab="biblioteca">Biblioteca</button>
@@ -22,81 +22,125 @@
 </header>
 
 <main>
-<!-- ============ CREAR ============ -->
-<section id="tab-crear" class="tab on">
-  <div class="card lote">
-    <h2>🤖 Lote automático del día</h2>
-    <p class="hint">Un solo botón: elige 6 formatos distintos, rota las skins (las nuevas primero), coge los clips de tu Drive, escribe el guion, pone voz y música, monta los 6 Shorts y guarda en <b>08_SHORTS_LISTOS</b> cada vídeo con su portada y sus textos (título, descripción y etiquetas en ES/EN/PT/FR). Deja esta pestaña abierta y delante mientras trabaja (unos 5 minutos).</p>
-    <div class="row">
-      <label>Skin protagonista del día<input id="loteSkin" placeholder="vacío = la primera de SKINS_PRIORIDAD"></label>
-      <label>Cuántos Shorts<select id="loteN"><option>6</option><option>3</option><option>1</option></select></label>
-      <label class="chk"><input type="checkbox" id="loteDrive" checked> Guardar en Drive</label>
-      <label class="chk"><input type="checkbox" id="loteAICover" checked> Portadas con IA (OpenAI)</label>
-    </div>
-    <div class="row"><button id="btnLote">🤖 Hacer los Shorts del día</button></div>
-    <ol id="loteLog" class="lotelog"></ol>
+<div class="studio-hero">
+  <div>
+    <div class="eyebrow"><span class="pulse-dot"></span> TU ESTUDIO DE FORTNITE</div>
+    <h1>Tu Short de Fortnite, <span>sin complicaciones.</span></h1>
+    <p>Elige la categoría y pulsa crear. Usaremos automáticamente los clips de tu biblioteca. Nada de montar cada escena a mano.</p>
   </div>
-  <p class="hint" style="margin:6px 4px 14px">— o, si quieres hacer uno a mano: —</p>
-  <div class="grid2">
-    <div class="col">
-      <div class="card">
-        <h2>1 · Qué vídeo hacemos</h2>
-        <div class="row">
-          <label>Categoría<select id="cat"></select></label>
-          <label>Idioma<select id="lang"><option value="es">Español</option><option value="en">English</option></select></label>
+  <div class="hero-metrics" aria-live="polite">
+    <div><strong id="v51MediaCount">0</strong><small>Archivos en biblioteca</small></div>
+    <div><strong id="v51SkinsCount">0</strong><small>Skins disponibles</small></div>
+    
+  </div>
+</div>
+<!-- ============ CREAR · V5.4 SIMPLIFICADO ============ -->
+<section id="tab-crear" class="tab on">
+  <div class="simple-grid">
+    <div class="simple-left">
+      <div class="card simple-create-card">
+        <div class="section-heading"><div><span class="eyebrow">CREACIÓN AUTOMÁTICA</span><h2>Crea tu Short</h2></div><label class="lang-compact">Idioma<select id="lang"><option value="es">Español</option><option value="en">English</option></select></label></div>
+        <p class="simple-lead">Elige el tipo de vídeo. PREMIAZO buscará las escenas, montará el Short y generará su portada automáticamente.</p>
+        <div class="simple-drive" id="simpleDriveBox" aria-live="polite">
+          <div class="simple-drive-copy"><strong id="simpleDriveTitle">Biblioteca pendiente de cargar</strong><small id="simpleDriveDesc">Conecta tu Google Drive para utilizar los vídeos que ya tienes.</small></div>
+          <button type="button" class="ghost" id="btnSimpleLoad">☁ Cargar mi biblioteca</button>
         </div>
-        <div class="row">
-          <label>Skin / tema protagonista<input id="skin" list="skinlist" placeholder="Ej. LOBO_MUERTE"><datalist id="skinlist"></datalist></label>
-          <button id="btnSugerir" class="ghost">Sugerir skin del día</button>
+        <label class="visually-hidden" for="cat">Categoría<select id="cat"></select></label>
+        <div id="v51CategoryTiles" class="category-tiles" role="group" aria-label="Tipos de Short"></div>
+        <p id="v51CategoryInfo" class="category-description"></p>
+        <div class="simple-topic" id="v51SkinRow">
+          <label>Skin protagonista <span class="simple-optional">(opcional si quieres que la elija automáticamente)</span><input id="skin" list="skinlist" placeholder="Ej. SCOTT_PILGRIM"><datalist id="skinlist"></datalist></label>
+          <button type="button" id="btnSugerir" class="ghost">✨ Sugerir</button>
+        </div>
+        <div class="simple-topic" id="simpleTopicRow" hidden>
+          <label>Token, evento o tema<input id="v53Topic" value="Pirate Token" placeholder="Ej. Pirate Token, Golden Week"></label>
         </div>
         <p class="hint" id="catWarn"></p>
+        <div class="v55-audio-row"><label>Sonido del Short
+          <select id="v55AudioMode" aria-label="Modo de audio">
+            <option value="music">🎵 Música potente + texto (recomendado)</option>
+            <option value="short">🎙️ Voz de una sola frase + música</option>
+            <option value="meme">🔥 Audio meme/agresivo de la biblioteca</option>
+          </select></label>
+          <small id="v55AudioInfo">No leerá el código de la isla en voz alta. Las pistas se toman de tu biblioteca.</small>
+        </div>
+        <button id="btnSimpleCreate" type="button" class="simple-create-btn">🎬 Crear Short automáticamente</button>
+        <div class="simple-create-meta"><label class="chk"><input type="checkbox" id="simpleSaveDrive" checked> Guardar vídeo y portada en Drive</label><span>Voz, música y portada automáticas si tienes sus servicios configurados. Pueden gastar créditos.</span></div>
+        <p class="simple-progress" id="simpleProgress" role="status" aria-live="polite">La app seleccionará los clips de tu biblioteca. No necesitas preparar el montaje a mano.</p>
       </div>
 
-      <div class="card">
-        <h2>2 · Guion</h2>
-        <div class="row"><button id="btnGuion">Generar guion</button><button id="btnOtro" class="ghost">Otra versión</button></div>
-        <label>Gancho (texto grande de los 2 primeros segundos)<input id="hook"></label>
-        <label>Texto de la voz<textarea id="voiceText" rows="4"></textarea></label>
-        <label>Título en pantalla (arriba)<input id="screenTitle"></label>
-        <p class="hint" id="factsNote"></p>
-      </div>
+      <details class="simple-fold" id="simpleImportDetails">
+        <summary><span>📁 Añadir vídeos desde el ordenador <small>Opcional · arrastrar o seleccionar</small></span><span class="simple-chevron">⌄</span></summary>
+        <div class="card upload-card" id="v51ImportCard">
+          <p class="hint">Sube vídeos solo si quieres ampliar tu biblioteca. Puedes usarlos en el Short actual sin guardarlos en Drive.</p>
+          <div class="row import-options"><label>Qué muestra el vídeo<select id="v51ClipRole"></select></label><span id="v51RoleHint" class="import-role-hint"></span></div>
+          <div id="v51DropZone" class="upload-dropzone" role="button" tabindex="0" aria-label="Arrastra archivos o pulsa para elegir vídeos"><span class="drop-symbol">↑</span><strong>Arrastra vídeos aquí</strong><span>o <span class="linkish">búscalos en tu ordenador</span></span><small>MP4, MOV, WEBM e imágenes · varios a la vez</small></div>
+          <input id="v51Picker" type="file" multiple accept="video/*,image/*,.mp4,.mov,.webm,.m4v" hidden>
+          <div id="v51UploadQueue" class="upload-queue" aria-live="polite">Los archivos que elijas aparecerán aquí.</div>
+          <div class="row upload-actions"><label class="chk"><input id="v51UploadDirect" type="checkbox"> Copiarlos a Drive al añadirlos</label><button id="v51UploadButton" type="button" class="ghost">☁ Guardar archivos en Drive</button></div>
+          <p id="v51UploadInfo" class="hint">Los originales de tu ordenador no se borran.</p>
+        </div>
+      </details>
 
-      <div class="card">
-        <h2>3 · Audio (ElevenLabs)</h2>
-        <div class="row">
-          <button id="btnVoz">Generar voz</button>
-          <label class="chk"><input type="checkbox" id="useMusic" checked> Música ElevenLabs</label>
-          <label class="chk"><input type="checkbox" id="useSfx" checked> Efectos en los cortes</label>
+      <details class="simple-fold" id="simpleAdvanced">
+        <summary><span>⚙️ Ajustar el resultado <small>Opcional · escenas, recortes, guion y sonido</small></span><span class="simple-chevron">⌄</span></summary>
+        <div class="simple-advanced-inner">
+          <div class="card v53-card" id="v53Card">
+            <h2>Editar escenas y tiempos</h2>
+            <p class="hint">PREMIAZO elige una estructura automáticamente. Aquí puedes cambiarla, revisar los clips y ajustar segundos.</p>
+            <label>Otra estructura de montaje<select id="v53Template"><option value="">— Formato automático —</option></select></label>
+            <label>Gameplay de islas<select id="v53IslandScope"><option value="all">Todas las islas identificadas</option><option value="lucky">Solo clips de Lucky 1V1</option></select></label>
+            <div class="row"><button id="btnV53Compose" type="button" class="ghost">Aplicar estructura</button><button id="btnV53Clear" class="ghost" type="button">Vaciar montaje</button></div>
+            <p class="hint" id="v53Status">La app escogerá la estructura cuando pulses Crear Short.</p>
+            <div class="v53-scenes" id="v53Scenes"></div>
+          </div>
+          <div class="card">
+            <h2>Clips del montaje</h2>
+            <div class="row"><button id="btnAutoClips" class="ghost" type="button">Rellenar manualmente</button></div>
+            <ol id="basket" class="basket"></ol>
+            <p class="hint">Modifica los clips, el recorte, el encuadre y los segundos de cada escena. Si no tocas nada, se usa la selección automática.</p>
+            <div class="row"><label class="chk"><input type="checkbox" id="useMenu" checked> Incluir búsqueda del código</label><label class="chk"><input type="checkbox" id="useMap" checked> Incluir gameplay de islas</label></div>
+            <div class="row"><button type="button" class="ghost" id="btnRender">↻ Volver a montar con mis cambios</button></div>
+          </div>
+          <div class="card">
+            <h2>Guion y sonido</h2>
+            <div class="row"><button id="btnGuion" type="button" class="ghost">Generar guion</button><button id="btnOtro" type="button" class="ghost">Otra versión</button></div>
+            <label>Gancho (primeros segundos)<input id="hook"></label>
+            <label>Texto de la voz<textarea id="voiceText" rows="3"></textarea></label>
+            <label>Título del vídeo<input id="screenTitle"></label>
+            <p class="hint" id="factsNote"></p>
+            <div class="row"><button id="btnVoz" type="button" class="ghost">Generar voz</button><label class="chk"><input id="useMusic" type="checkbox" checked> Música ElevenLabs</label><label class="chk"><input id="useSfx" type="checkbox" checked> Efectos</label></div>
+            <label>Música de la biblioteca<select id="libMusic"><option value="">— ninguna —</option></select></label>
+            <audio id="voicePlayer" controls hidden></audio><p class="hint" id="audioNote">Con ElevenLabs puedes generar voz. Sin clave, se crean subtítulos.</p>
+          </div>
+          <!-- Motor anterior conservado internamente: no mostrar un segundo montaje al usuario. -->
+          <div class="legacy-hidden" aria-hidden="true" hidden><div id="v5Card">
+            <select id="v5Template"><option value="">— Generador clásico —</option><option value="skin_crash">Skin · Crash</option><option value="skin_fishmummy">Skin · Fishmummy</option><option value="skin_freddy">Skin · Freddy</option><option value="react_grefg">Reacción · GREFG</option><option value="react_speed">Reacción · SPEED</option></select>
+            <p id="v5TemplateNote"></p><button id="btnV5Compose">Elegir clips</button><button id="btnV5Save">Guardar selección</button><button id="btnV5Sync">Copia en Drive</button><select id="v5Saved"><option value="">— Montajes guardados —</option></select><p id="v5Status"></p>
+          </div></div>
         </div>
-        <div class="row">
-          <label>O música de la biblioteca<select id="libMusic"><option value="">— ninguna —</option></select></label>
+      </details>
+
+      <details class="simple-fold" id="simpleBatch">
+        <summary><span>⚡ Crear varios Shorts <small>Opcional · lote automático de hasta 6</small></span><span class="simple-chevron">⌄</span></summary>
+        <div class="card lote">
+          <h2>Crear varios Shorts</h2>
+          <p class="hint">Genera distintos Shorts de la biblioteca. Previsualiza el plan primero si quieres.</p>
+          <div class="row"><label>Skin protagonista del día<input id="loteSkin" placeholder="Automática si lo dejas vacío"></label><label>Cuántos Shorts<select id="loteN"><option>6</option><option>3</option><option>1</option><option>10</option></select></label></div>
+          <div class="row"><label class="chk"><input type="checkbox" id="loteDrive" checked> Guardar en Drive</label><label class="chk"><input type="checkbox" id="loteAICover" checked> Portadas IA (OpenAI)</label><label class="chk"><input type="checkbox" id="batchTemplates" checked> Variar montajes</label></div>
+          <div class="row"><button id="btnLote">Hacer Shorts del día</button><button id="btnPreviewV5" class="ghost">Previsualizar plan</button></div>
+          <ol id="loteLog" class="lotelog"></ol>
         </div>
-        <audio id="voicePlayer" controls hidden></audio>
-        <p class="hint" id="audioNote">Sin voz todavía. Si no hay clave de ElevenLabs, el vídeo sale con subtítulos y sin voz.</p>
-      </div>
+      </details>
     </div>
-
-    <div class="col">
-      <div class="card">
-        <h2>4 · Clips del Short <small>(en orden)</small></h2>
-        <div class="row"><button id="btnAutoClips" class="ghost">⚡ Rellenar con clips de la skin</button></div>
-        <ol id="basket" class="basket"></ol>
-        <p class="hint">Añade clips desde la pestaña Biblioteca (botón ＋) o con el botón de arriba. El primero es el gancho y el último la revelación. En «Encuadre» eliges qué parte del vídeo se ve (Auto ya busca dónde suele estar la skin).</p>
-        <div class="row">
-          <label class="chk"><input type="checkbox" id="useMenu" checked> Búsqueda del código en el menú</label>
-          <label class="chk"><input type="checkbox" id="useMap" checked> Gameplay de nuestro mapa</label>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>5 · Montar</h2>
-        <div class="row"><button id="btnRender" class="big">Montar Short</button><span id="renderProg" class="hint"></span></div>
+    <div class="simple-right">
+      <div class="card simple-output">
+        <div class="section-heading"><div><span class="eyebrow">RESULTADO</span><h2>Tu Short</h2></div><span class="section-tag">9:16 · vertical</span></div>
+        <p class="hint">El vídeo y la portada aparecerán aquí al terminar.</p>
+        <p id="renderProg" class="hint" role="status"></p>
         <div class="stage"><canvas id="cv" width="1080" height="1920"></canvas></div>
         <video id="outVideo" controls hidden></video>
-        <div class="row" id="outActions" hidden>
-          <button id="btnDl">Descargar vídeo</button>
-          <button id="btnDriveSave" class="ghost">Guardar en Drive (08_SHORTS_LISTOS)</button>
-        </div>
+        <div class="row" id="outActions" hidden><button id="btnDl">Descargar vídeo</button><button id="btnDriveSave" class="ghost">Guardar en Drive (08_SHORTS_LISTOS)</button></div>
       </div>
     </div>
   </div>
@@ -104,10 +148,12 @@
 
 <!-- ============ BIBLIOTECA ============ -->
 <section id="tab-biblioteca" class="tab">
+  <div class="tab-intro"><span class="eyebrow">TU CONTENIDO</span><h2>Biblioteca de clips</h2><p>Todo el material disponible en Drive y los archivos añadidos desde tu ordenador. Los importados se guardan en la carpeta 10 sin borrar los originales.</p></div>
   <div class="card">
     <div class="row">
       <button id="btnDriveLoad">Cargar biblioteca de Drive</button>
       <label class="filebtn">Añadir archivos del ordenador<input type="file" id="localFiles" multiple accept="video/*,audio/*,image/*" hidden></label>
+      <button id="btnUploadLocalClips" class="ghost" title="Sube los vídeos añadidos desde el ordenador a Drive/10_CLIPS_IMPORTADOS (sin sobrescribir ni duplicar)">☁ Subir importados a 10_CLIPS_IMPORTADOS</button>
       <input id="libSearch" placeholder="Buscar skin o tema (ej. LOBO, TOKEN)">
       <select id="libFolder"><option value="">Todas las carpetas</option></select>
     </div>
@@ -116,14 +162,27 @@
   <div class="libgrid" id="libGrid"></div>
   <div class="preview card" id="previewBox" hidden>
     <video id="previewVideo" controls muted playsinline></video>
+    <img id="previewStill" alt="Vista previa de imagen de la biblioteca" hidden style="width:100%;max-height:440px;object-fit:contain;">
     <div class="row"><b id="previewName"></b><button id="btnAddPreview">＋ Añadir al Short</button></div>
     <div class="row"><button id="btnMarkMachine" class="ghost">📍 Aquí sale la X (caja fuerte / máquina)</button><button id="btnUndoMark" class="ghost">↶ Deshacer</button></div>
     <p class="hint" id="markInfo"></p>
+    <div class="row" id="classifyRow">
+      <select id="classLabel" title="Qué muestra este clip de NUESTRA isla">
+        <option value="nodo_xp">Nodo de XP (interacción)</option>
+        <option value="caja_fuerte">Caja fuerte (interacción)</option>
+        <option value="registradora">Máquina registradora (interacción)</option>
+        <option value="token_reveal">Aparición real del token en el mapa</option>
+        <option value="skin_aparece">Aparición de una skin en la partida</option>
+      </select>
+      <input id="classSkin" placeholder="Skin (solo para «aparición de skin»)" list="skinlist">
+      <button id="btnClassify" class="ghost">🗂 Clasificar en 07_CLIPS_NUESTRO_MAPA</button>
+    </div>
+    <p class="hint" id="classInfo">Solo clips grabados en nuestra isla (2678-6238-9804). Se crea una COPIA con nombre etiquetado; el original no se mueve ni se borra.</p>
   </div>
 </section>
 
 <!-- ============ PUBLICAR ============ -->
-<section id="tab-publicar" class="tab">
+<section id="tab-publicar" class="tab"><div class="tab-intro"><span class="eyebrow">PUBLICACIÓN</span><h2>Portadas y títulos</h2><p>Prepara una portada coherente con los clips y los textos de publicación.</p></div>
   <div class="grid2">
     <div class="col">
       <div class="card">
@@ -153,7 +212,7 @@
 </section>
 
 <!-- ============ AJUSTES ============ -->
-<section id="tab-ajustes" class="tab">
+<section id="tab-ajustes" class="tab"><div class="tab-intro"><span class="eyebrow">CONFIGURACIÓN</span><h2>Conexiones y ajustes</h2><p>Controla las cuentas y la biblioteca utilizadas por el estudio.</p></div>
   <div class="grid2">
     <div class="col">
       <div class="card">
@@ -200,8 +259,9 @@
 </section>
 </main>
 <div id="toast" class="toast" hidden></div>
-<script src="templates.js?v=33"></script>
+<script src="templates.js?v=570"></script>
 <script src="mp4-muxer.js?v=33"></script>
-<script src="app.js?v=33"></script>
+<script src="plantillas-v2.js?v=570"></script>
+<script src="app.js?v=570"></script>
 </body>
 </html>
