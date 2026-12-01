@@ -18,7 +18,7 @@ const cache = new Map(); // id -> {blob,url}
 function load(k, d){ try{ const v = localStorage.getItem(LS+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
 function toast(msg, ms=3500){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, ms); }
-const APP_VERSION='5.3';
+const APP_VERSION='5.4';
 function setStatus(){ const p=['v'+APP_VERSION]; p.push(S.el ? 'ElevenLabs ✓' : 'ElevenLabs ✗'); p.push(st.token ? 'Drive ✓' : 'Drive ✗'); $('status').textContent = p.join(' · '); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function today(){ return new Date().toISOString().slice(0,10); }
@@ -268,6 +268,7 @@ function renderLib(){
   $('libGrid').innerHTML = items.slice(0,500).map(x => '<div class="item"><div class="nm">'+(isPreferred(x)?'⭐ ':'')+esc(x.name)+'</div><div class="fd">'+esc(x.folder)+(x.size?' · '+(x.size/1048576).toFixed(1)+' MB':'')+'</div><div class="acts">'+(isVideo(x.name)?'<button class="ghost" data-v="'+esc(x.id)+'">Ver</button><button data-a="'+esc(x.id)+'">＋</button><button class="ghost" data-star="'+esc(x.id)+'" title="'+(isPreferred(x)?'Quitar prioridad':'Marcar clip favorito')+'">'+(isPreferred(x)?'⭐':'☆')+'</button>':'')+'</div></div>').join('');
   const skins = [...new Set(st.lib.filter(x=>x.folder.startsWith('02_SKINS')||x.folder.startsWith('03_')||x.folder.startsWith('10_CLIPS_IMPORTADOS')).map(x=>skinOf(x.name)))].filter(s=>!['TOKEN','BUG','OTRO','NOTICIA','MAPA'].includes(s)).sort();
   $('skinlist').innerHTML = skins.map(s=>'<option value="'+esc(s)+'">').join('');
+  if(typeof v54LibraryStatus==='function') v54LibraryStatus();
   const mus = st.lib.filter(x=>isAudio(x.name) && /^06_MUSICA_Y_SONIDOS\/Musica_libre/.test(x.folder));
   $('libMusic').innerHTML = '<option value="">— ninguna —</option>' + mus.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');
 }
@@ -1898,9 +1899,9 @@ function v53Populate(){
 }
 function v53Compose(){
   const t=V53_TEMPLATES[$('v53Template').value];
-  if(!t)return toast('Selecciona una plantilla compatible. Las reacciones post-render y 30 s no están activadas.');
-  if(!st.lib.length)return toast('Carga primero tu biblioteca de Drive.');
-  if(t.category==='skin'&&!v5Normalize($('skin').value))return toast('Escribe primero el nombre de la skin (por ejemplo SCOTT_PILGRIM).');
+  if(!t){toast('Selecciona una plantilla compatible. Las reacciones post-render y 30 s no están activadas.');return false;}
+  if(!st.lib.length){toast('Carga primero tu biblioteca de Drive.');return false;}
+  if(t.category==='skin'&&!v5Normalize($('skin').value)){toast('Escribe primero el nombre de la skin.');return false;}
   const used=new Set(),basket=[],notes=[];
   for(const [i,s] of t.scenes.entries()){
     const xs=v53Candidates(s,t.category);
@@ -1911,7 +1912,7 @@ function v53Compose(){
   }
   if(notes.length){
     $('v53Status').textContent='No he montado la plantilla porque faltan clips: '+notes.join(' · ')+'. Puedes subirlos y etiquetarlos desde Crear Short.';
-    $('v53Scenes').innerHTML='';return;
+    $('v53Scenes').innerHTML='';return false;
   }
   st.v53TemplateId=t.id;st.v53Plan=null;st.v5TemplateId='';st.reward=null;st.islandLast=false;
   $('v5Template').value='';$('useMenu').checked=false;$('useMap').checked=false;
@@ -1921,6 +1922,7 @@ function v53Compose(){
   const total=basket.reduce((a,b)=>a+b.dur,0);
   $('v53Status').textContent='✓ '+t.name+' · '+total+' s · '+basket.length+' escenas. Puedes cambiar cada clip, inicio, encuadre y duración abajo.';
   $('v53Scenes').innerHTML=basket.map((b,i)=>'<div class="v53-scene"><b>'+b.dur+'s</b><div><strong>'+esc(t.scenes[i].id.replace(/_/g,' '))+'</strong><span>'+esc(b.item.name)+'</span></div></div>').join('');
+  return true;
 }
 $('v53Template').addEventListener('change',()=>{
   const t=V53_TEMPLATES[$('v53Template').value];
@@ -1933,6 +1935,151 @@ $('btnV53Clear').addEventListener('click',()=>{
 });
 $('cat').addEventListener('change',v53Populate);
 v53Populate();
+
+
+// ---------------- PREMIAZO v5.4 · un único flujo automático ----------------
+// La biblioteca, los editores y el montaje clásico siguen disponibles, pero plegados.
+const V54_DEFAULT_TEMPLATES={
+  FREE_SKIN:['SKIN_18_SCOTT','SKIN_15_GANCHO','SKIN_20_TAQUILLA_LOBBY','SKIN_24_GAMEPLAY'],
+  SKIN_PLAY:['SKIN_24_GAMEPLAY','SKIN_20_TAQUILLA_LOBBY','SKIN_18_SCOTT','SKIN_15_GANCHO'],
+  FREE_TOKEN:['TOKEN_20_BR_ISLA','TOKEN_15_APARICION','TOKEN_18_NOTICIA','TOKEN_20_RED_SOCIAL','TOKEN_24_MAQUINA']
+};
+function v54LibraryStatus(){
+  const n=st.lib.filter(x=>isVideo(x.name)||isImage(x.name)).length;
+  const drive=st.lib.some(x=>x.src==='drive');
+  const title=$('simpleDriveTitle'),desc=$('simpleDriveDesc'),btn=$('btnSimpleLoad');
+  if(!title)return;
+  title.textContent=n?(n+' archivos multimedia listos'+(drive?' de Drive':'')):'Biblioteca aún sin cargar';
+  desc.textContent=n?'Puedes crear un Short con tu material. Pulsa actualizar si has subido nuevos archivos.':'Conecta tu Google Drive para usar tu biblioteca de vídeos.';
+  btn.textContent=n?'↻ Actualizar clips de Drive':'☁ Cargar mi biblioteca';
+  $('simpleDriveBox').classList.toggle('loaded',n>0);
+}
+function v54TopicUI(){
+  const cat=$('cat').value;
+  $('simpleTopicRow').hidden=V51_SKIN_TYPES.has(cat);
+  $('v51SkinRow').hidden=!V51_SKIN_TYPES.has(cat);
+  const lbl=$('simpleTopicRow').querySelector('label');
+  // El campo token/evento también sirve a las categorías bug y gameplay de islas.
+  lbl.firstChild.textContent=cat==='FREE_TOKEN'?'Token o evento':cat==='FORTNITE_GLITCH'?'Bug o tema':'Tema o evento';
+  const topic=$('v53Topic');
+  if(cat==='FREE_TOKEN'&&!topic.value.trim())topic.value='Pirate Token';
+  else if(cat!=='FREE_TOKEN'&&topic.value==='Pirate Token')topic.value='';
+  const msg=cat==='STREAMER_REACTION'?'Aviso: por ahora la reacción se monta como escenas consecutivas, no superpuesta al vídeo final.':'';
+  $('simpleProgress').textContent=msg||'PREMIAZO buscará los clips y montará la estructura adecuada automáticamente.';
+  $('simpleProgress').className='simple-progress';
+}
+function v54ReadyTemplate(cat){
+  const order=V54_DEFAULT_TEMPLATES[cat]||[];
+  // Si el usuario escoge una estructura avanzada compatible, respetarla.
+  const selected=$('v53Template').value;
+  const preferred=order.includes(selected)?[selected,...order.filter(x=>x!==selected)]:order;
+  const workable=preferred.map(id=>V53_TEMPLATES[id]).filter(t=>t&&t.scenes.every(s=>v53Candidates(s,t.category).length>0));
+  if(!workable.length)return null;
+  // Por defecto alterna estructuras entre distintos Shorts, no durante un mismo Short.
+  const count=hist.filter(h=>h.cat===cat).length;
+  return selected&&workable[0]?.id===selected?workable[0]:workable[count%workable.length];
+}
+function v54PickSkin(cat){
+  let current=v5Normalize($('skin').value);
+  if(current)return current;
+  const pool=[...new Set(st.lib.filter(x=>/^(02_SKINS\/|10_CLIPS_IMPORTADOS)/i.test(x.folder||'')&&(isVideo(x.name)||isImage(x.name)))
+    .map(x=>skinOf(x.name)).filter(x=>x&&!/^(TOKEN|BUG|PAVOS|PICO|NOTICIA|MAPA|OTRO|SKIN|REACCION|EJEMPLO)$/.test(x)))];
+  const priorities=['SCOTT_PILGRIM','RAMONA_FLOWERS','GATO_CON_BOTAS','LOBO_MUERTE','CRASH','FISHMUMMY','FREDDY_FNAF'];
+  const ordered=[...priorities.filter(x=>pool.includes(x)),...pool.filter(x=>!priorities.includes(x)).sort()];
+  for(const name of ordered){
+    $('skin').value=name;
+    if(cat==='STREAMER_REACTION'){
+      if(v5TemplateClips('react_grefg',name).clips?.length||v5TemplateClips('react_speed',name).clips?.length)return name;
+    }else if(v54ReadyTemplate(cat))return name;
+  }
+  $('skin').value='';
+  return '';
+}
+function v54OtherClips(cat){
+  if(cat==='MAP_DISCOVERY'){
+    const candidates=media().filter(x=>v53RoleMatch(x,'isla_recorrido','token')&&!/token|pirat|maquina|registradora|caja_fuerte|logo/i.test(x.name||''));
+    const picked=shuffle(candidates).slice(0,4);
+    if(!picked.length)throw new Error('No encuentro gameplay de islas bien etiquetado. Revisa la biblioteca.');
+    st.basket=picked.map(item=>({item,start:0,dur:0,frame:'auto'}));
+  }else if(cat==='STREAMER_REACTION'){
+    const skin=v5Normalize($('skin').value);
+    let r=null,id='';
+    for(const tryId of ['react_grefg','react_speed']){
+      const test=v5TemplateClips(tryId,skin);
+      if(test.clips?.length){r=test;id=tryId;break;}
+    }
+    if(!r)throw new Error('No hay reacción etiquetada para '+skin+'. Añade una reacción compatible desde el ordenador o Drive.');
+    st.v5TemplateId=id;st.basket=r.clips;st.reward=r.reward||null;st.islandLast=!!r.islandLast;
+  }else{
+    const r=clipsFor(cat,v5Normalize($('skin').value));
+    if(!r.clips?.length)throw new Error('No encuentro clips para el tema. Prueba otra categoría o importa vídeos.');
+    st.basket=r.clips;st.reward=r.reward||null;st.islandLast=!!r.islandLast;
+  }
+  if(cat!=='STREAMER_REACTION')st.v5TemplateId='';
+  st.v53TemplateId='';st.v53Plan=null;
+  $('useMenu').checked=true;$('useMap').checked=true;
+  renderBasket();makeScript(false);
+}
+async function v54LoadLibrary(){
+  const b=$('btnSimpleLoad');b.disabled=true;const original=b.textContent;
+  try{
+    $('simpleProgress').textContent='Conectando y leyendo tu carpeta '+S.root+'…';
+    // La autorización de Google se inicia al pulsar este botón, no automáticamente sin permiso.
+    await loadDrive();v54LibraryStatus();
+    $('simpleProgress').textContent='✓ Biblioteca lista. Elige un tipo y pulsa Crear Short.';
+    $('simpleProgress').className='simple-progress success';
+  }catch(e){
+    $('simpleProgress').textContent='No he podido cargar Drive: '+e.message+' · Comprueba Ajustes → Google Drive.';
+    $('simpleProgress').className='simple-progress error';
+  }finally{b.disabled=false;v54LibraryStatus();}
+}
+$('btnSimpleLoad').addEventListener('click',v54LoadLibrary);
+$('cat').addEventListener('change',v54TopicUI);
+v54LibraryStatus();v54TopicUI();
+$('btnSimpleCreate').addEventListener('click',async()=>{
+  const b=$('btnSimpleCreate'),status=$('simpleProgress');
+  b.disabled=true; b.textContent='⏳ Preparando Short…';
+  status.className='simple-progress';
+  try{
+    // Si aún no se ha conectado Drive, el mismo botón intenta cargar la biblioteca.
+    if(!st.lib.some(x=>isVideo(x.name)||isImage(x.name))){
+      status.textContent='Cargando tu biblioteca de Drive…';
+      await loadDrive();v54LibraryStatus();
+    }
+    if(!st.lib.some(x=>isVideo(x.name)||isImage(x.name)))throw new Error('No hay vídeos en la biblioteca. Conecta Drive o importa clips.');
+    const cat=$('cat').value;
+    if(V51_SKIN_TYPES.has(cat)&&!v54PickSkin(cat))throw new Error('No encuentro una skin con clips suficientes para este formato. Escribe una skin disponible o importa sus grabaciones.');
+    status.textContent='Seleccionando clips compatibles con '+(V51_SKIN_TYPES.has(cat)?$('skin').value:$('v53Topic').value)+'…';
+    st.v53TemplateId='';st.v53Plan=null;st.v5TemplateId='';
+    if(V54_DEFAULT_TEMPLATES[cat]){
+      const t=v54ReadyTemplate(cat);
+      if(!t)throw new Error('No encuentro una estructura completa con los clips disponibles. Revisa que haya presentación, gameplay, código de isla y final de este tema.');
+      $('v53Template').value=t.id;
+      if(v53Compose()!==true)throw new Error($('v53Status').textContent||'No se ha podido rellenar el montaje.');
+    }else v54OtherClips(cat);
+    if(!st.basket.length)throw new Error('No se han seleccionado escenas.');
+    // v53Compose() crea guion automáticamente; los formatos clásicos lo hacen en v54OtherClips().
+    status.textContent='Guion y '+st.basket.length+' clips preparados. '+(S.el?'Generando voz…':'Sin ElevenLabs: utilizaré subtítulos.');
+    if(S.el){ await $('btnVoz').onclick(); if(!st.voice)status.textContent='La voz no se ha podido generar; continuaré con subtítulos. '+$('audioNote').textContent; }
+    // Si se quiere guardar al final, obtenemos permiso de Drive antes del render.
+    if($('simpleSaveDrive').checked && (!st.token||Date.now()>st.tokenExp))await login();
+    st.out=null;st.cover=null;
+    status.textContent='Montando el vídeo y su portada… No cierres esta pestaña.';
+    await $('btnRender').onclick();
+    if(!st.out)throw new Error($('renderProg').textContent||'No se ha podido montar el vídeo.');
+    if($('simpleSaveDrive').checked){
+      status.textContent='Short listo. Guardándolo en 08_SHORTS_LISTOS…';
+      await dUpload(st.out,st.outName,'08_SHORTS_LISTOS');
+      if(st.cover)await dUpload(st.cover,st.outName.replace(/\.[^.]+$/,'')+'_PORTADA.jpg','08_SHORTS_LISTOS');
+      status.textContent='✓ Short terminado y guardado en Drive. Puedes verlo y descargarlo a la derecha.';
+    }else status.textContent='✓ Short terminado. Puedes verlo y descargarlo a la derecha.';
+    status.className='simple-progress success';
+  }catch(e){
+    status.textContent='No se ha podido completar: '+e.message;
+    status.className='simple-progress error';
+    toast(e.message,8500);
+  }finally{b.disabled=false;b.textContent='🎬 Crear Short automáticamente';}
+});
 
 renderBasket(); setStatus(); showMarks();
 window.PZ_V5_DEBUG = { templates:V5_TEMPLATES,plan:v5SelectBatch,clipsFor:v5TemplateClips,script:v5BuildScript };
