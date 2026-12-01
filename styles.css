@@ -17,3 +17,14 @@ button,.filebtn{font:800 13px 'DM Sans',sans-serif;min-height:41px;padding:10px 
 @media (min-width:1020px){#tab-crear>.studio-grid>.col:last-child>.card:last-child{position:sticky;top:90px;align-self:start}}
 @media(max-width:1030px){.studio-hero{grid-template-columns:1fr;padding:26px}.grid2{grid-template-columns:1fr}.top{gap:13px}.status{margin-left:0}.category-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:620px){main{padding:18px 13px 70px}.studio-hero{padding:23px;border-radius:18px}.studio-hero h1{font-size:29px;letter-spacing:-.8px}.hero-metrics{gap:6px}.hero-metrics>div{padding:11px}.hero-metrics strong{font-size:24px}.hero-metrics small{font-size:10px}.top{padding:10px 13px}.brand{font-size:16px}.brand-mark{width:34px;height:34px;font-size:23px}.tabs{width:100%;justify-content:space-between}.tabs button{padding:7px;font-size:12px;flex:1}.status{font-size:11px}.card{padding:17px;border-radius:14px}.category-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.category-tile{min-height:83px}.section-tag{display:none}h2{font-size:20px}.lang-compact{flex:0 0 120px}.row>*:not(label){max-width:100%}.lote .row>label:not(.chk){max-width:100%}.stage{max-width:240px}}
+
+/* PREMIAZO v5.3 – Storyboard reutilizable */
+.v53-card{border:1px solid #536a9d;background:linear-gradient(180deg,#131e39,#111a31)}
+.v53-inputs{gap:10px}.v53-inputs label{flex:1;min-width:170px}
+.v53-scenes{display:flex;flex-direction:column;gap:7px;margin:12px 0}
+.v53-scene{border:1px solid #354969;background:#0d1832;border-radius:9px;padding:8px;display:grid;grid-template-columns:50px 1fr;gap:8px;align-items:start}
+.v53-scene b{color:#ffd400;font-size:13px}.v53-scene strong{font-size:12px}.v53-scene span{font-size:11px;color:#aabfdb;display:block;margin-top:3px;overflow-wrap:anywhere}
+.v53-scene.warn{border-color:#d9944c}
+.basket li.v53-line{flex-wrap:wrap}.basket li.v53-line .v53-current{font-size:10px;color:#ffd400;min-width:100%;margin-bottom:2px}
+.basket li .v53-choices{max-width:100%;width:100%;flex-basis:100%}
+.basket li .v53-length{width:65px}

@@ -18,7 +18,7 @@ const cache = new Map(); // id -> {blob,url}
 function load(k, d){ try{ const v = localStorage.getItem(LS+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
 function toast(msg, ms=3500){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, ms); }
-const APP_VERSION='5.2';
+const APP_VERSION='5.3';
 function setStatus(){ const p=['v'+APP_VERSION]; p.push(S.el ? 'ElevenLabs ✓' : 'ElevenLabs ✗'); p.push(st.token ? 'Drive ✓' : 'Drive ✗'); $('status').textContent = p.join(' · '); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function today(){ return new Date().toISOString().slice(0,10); }
@@ -292,13 +292,13 @@ $('btnUndoMark').onclick = () => { if(machineMarks.pop()){ save('machineMarks', 
 $('btnAddPreview').onclick = () => { if(previewItem) addToBasket(previewItem, +$('previewVideo').currentTime.toFixed(1)); };
 function addToBasket(it, start=0){ st.basket.push({item:it, start, dur:0, frame:'auto'}); renderBasket(); toast('Añadido: '+it.name); if(!$('skin').value) $('skin').value = skinOf(it.name); }
 function renderBasket(){
-  $('basket').innerHTML = st.basket.map((b,i)=>'<li><span class="nm">'+(i===0?'🎣 ':i===st.basket.length-1&&i>0?'🏁 ':'')+esc(b.item.name)+'</span><input type="number" step="0.1" min="0" value="'+b.start+'" data-i="'+i+'" title="Segundo de inicio"><select data-f="'+i+'" title="Encuadre">'+[['auto','Auto'],['L','Izquierda'],['C','Centro'],['R','Derecha'],['full','Entero']].map(o=>'<option value="'+o[0]+'"'+(b.frame===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select><button class="ghost" data-up="'+i+'">↑</button><button class="ghost" data-del="'+i+'">✕</button></li>').join('') || '<li><span class="nm">Sin clips todavía</span></li>';
+  $('basket').innerHTML = st.basket.map((b,i)=>'<li'+(st.v53TemplateId?' class="v53-line"':'')+'>'+(st.v53TemplateId?'<div class="v53-current">Escena '+(i+1)+': '+esc(b.v53Slot||'')+'</div>':'')+'<span class="nm">'+(i===0?'🎣 ':i===st.basket.length-1&&i>0?'🏁 ':'')+esc(b.item.name)+'</span><input type="number" step="0.1" min="0" value="'+b.start+'" data-i="'+i+'" title="Segundo de inicio"><select data-f="'+i+'" title="Encuadre">'+[['auto','Auto'],['L','Izquierda'],['C','Centro'],['R','Derecha'],['full','Entero']].map(o=>'<option value="'+o[0]+'"'+(b.frame===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>'+(st.v53TemplateId?'<input class="v53-length" type="number" step="0.5" min="0.5" max="12" value="'+b.dur+'" data-v53dur="'+i+'" title="Duración en el Short (segundos)">'+v53ChoiceHTML(b,i):'')+'<button class="ghost" data-up="'+i+'">↑</button><button class="ghost" data-del="'+i+'">✕</button></li>').join('') || '<li><span class="nm">Sin clips todavía</span></li>';
 }
-$('basket').addEventListener('input', e => { const i=e.target.dataset.i; if(i!==undefined) st.basket[i].start = +e.target.value||0; });
-$('basket').addEventListener('change', e => { const f=e.target.dataset.f; if(f!==undefined) st.basket[f].frame = e.target.value; });
+$('basket').addEventListener('input', e => { const i=e.target.dataset.i; if(i!==undefined) st.basket[i].start = +e.target.value||0; const d=e.target.dataset.v53dur;if(d!==undefined)st.basket[+d].dur=Math.max(.5,Math.min(12,+e.target.value||2)); });
+$('basket').addEventListener('change', e => { const f=e.target.dataset.f; if(f!==undefined) st.basket[f].frame = e.target.value; const n=e.target.dataset.v53item;if(n!==undefined){const it=st.lib.find(x=>x.id===e.target.value);if(it){st.basket[+n].item=it;st.basket[+n].start=0;renderBasket();}} });
 $('basket').addEventListener('click', e => {
   const b=e.target.closest('button'); if(!b) return;
-  if(b.dataset.del!==undefined) st.basket.splice(+b.dataset.del,1);
+  if(b.dataset.del!==undefined){st.basket.splice(+b.dataset.del,1);if(st.v53TemplateId)toast('Escena retirada. La plantilla queda incompleta hasta que la restaures.');}
   if(b.dataset.up!==undefined && +b.dataset.up>0){ const i=+b.dataset.up; [st.basket[i-1],st.basket[i]]=[st.basket[i],st.basket[i-1]]; }
   renderBasket();
 });
@@ -576,6 +576,7 @@ function v5BuildScript(next=false){
   return true;
 }
 function v5Present(id,skin,render=true){
+  st.v53TemplateId='';st.v53Plan=null;
   const r=v5TemplateClips(id,v5Normalize(skin));
   if(r.error){$('v5Status').textContent=r.error;return r;}
   st.v5TemplateId=id;st.basket=r.clips;st.reward=null;st.islandLast=true;
@@ -796,6 +797,7 @@ function clipsFor(cat, skin){
   return {skin, clips:[...sc.intro, ...sc.game, ...sc.reveal].map(B)};
 }
 $('btnAutoClips').onclick = () => {
+  st.v53TemplateId='';st.v53Plan=null;
   const skin = ($('skin').value||'').trim().toUpperCase().replace(/\s+/g,'_');
   if(!st.lib.length) return toast('Carga primero la Biblioteca.');
   const r = v5Id() ? v5TemplateClips(v5Id(),skin) : clipsFor($('cat').value, skin);
@@ -815,7 +817,7 @@ const V51_CATEGORIES = Object.freeze([
   {id:'FORTNITE_GLITCH',icon:'⚡',name:'Bugs y secretos',help:'Gancho → clip del bug o noticia → gameplay relacionado.'},
   {id:'SKIN_PLAY',icon:'🎮',name:'Skin nueva / gameplay',help:'Enseña una skin nueva con tomas de Battle Royale.'},
   {id:'STREAMER_REACTION',icon:'😱',name:'Reacción a skin',help:'Reacción del streamer → skin de la reacción → gameplay → remate.'},
-  {id:'MAP_DISCOVERY',icon:'✨',name:'Otro / mi mapa',help:'Usa clips del mapa, descubrimientos o una historia propia.'}
+  {id:'MAP_DISCOVERY',icon:'✨',name:'Otro / gameplay de islas',help:'Usa clips de distintas islas identificadas en tu biblioteca.'}
 ]);
 $('cat').innerHTML=V51_CATEGORIES.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
 const hist = load('hist', []);
@@ -989,6 +991,7 @@ function ensureStory(){
   }
 }
 function makeScript(next){
+  if(st.v53TemplateId){v53BuildScript();return;}
   if(st.v5TemplateId && V5_TEMPLATES[st.v5TemplateId]) {v5BuildScript(next);return;}
   const lang=$('lang').value, cat=$('cat').value;
   if(!st.reward && st.basket.length) st.reward = inferReward(st.basket);
@@ -1321,10 +1324,16 @@ async function renderOnce(mode){
   const needed = isMach
     ? MACH_T + SKIN_T.slice(0, Math.max(0, st.basket.length-1)).reduce((a,b)=>a+b,0) + (menuItem?2.9:0) + (mapItems.length?5:0) + 2.2
     : Math.min(9, Math.max(3, nPre*2.2)) + (menuItem?2.9:0) + (mapItems.length?3:0) + (st.basket.length>1?2:0) + 2.2 + (st.teaser?1.6:0);
-  const total = Math.round(Math.min(32, Math.max(24, voiceDur + 0.25 + 0.6 + 2.5, needed, st.fmt ? Math.min(28, st.fmt.dur) : 0))*100)/100;
-  if(!voiceBuf) words = fakeWords($('voiceText').value, 2.1, total-2.1-2.6);
+  let total = Math.round(Math.min(32, Math.max(24, voiceDur + 0.25 + 0.6 + 2.5, needed, st.fmt ? Math.min(28, st.fmt.dur) : 0))*100)/100;
+  // v5.3: los tiempos proceden de cada escena, no se reparte la cesta al azar.
+  const storyboard=st.v53TemplateId ? v53ValidateAndPlan() : null;
+  if(st.v53TemplateId){
+    if(!storyboard || storyboard.error)throw new Error('Plantilla v5.3: '+(storyboard?.error||'incompleta'));
+    total=storyboard.total;
+  }
+  if(!voiceBuf) words = fakeWords($('voiceText').value, 0.4, Math.max(1,total-0.8));
   else words = words.map(w=>({w:w.w, s:w.s+0.25, e:w.e+0.25}));
-  const segs = isMach ? planMachine(total, menuItem, mapItems) : plan(total, menuItem, mapItems);
+  const segs = storyboard ? storyboard.segs : (isMach ? planMachine(total, menuItem, mapItems) : plan(total, menuItem, mapItems));
   // música y efectos
   const cat = CATS[$('cat').value];
   let musicBuf=null, sfxBuf=null, dingBuf=null; const musicVar = hist.filter(h=>h.cat===$('cat').value).length % 3;
@@ -1433,6 +1442,9 @@ async function renderOnce(mode){
           else txt(hook, 540, 380, sz, '#ffffff', {maxW:1000, rot:-0.03}); }
         else drawBanner(title, accent);
         drawCaption(groups, t, accent);
+        if(st.v53TemplateId && (/(^01_TOKEN\/Recursos_externos)|(^10_CLIPS_IMPORTADOS)/i.test(seg.item.folder||'') && /TOKEN__mapa_|ISLA__|OTRA_ISLA__/i.test(seg.item.name||''))){
+          txt('IMÁGENES DE OTRA ISLA',540,1660,58,'#ffd400',{maxW:950});
+        }
       }
       if(flash>0){ cx.fillStyle='rgba(255,255,255,'+(flash*0.7)+')'; cx.fillRect(0,0,W,H); flash=Math.max(0,flash-0.25); }
       pushFrame(t);
@@ -1466,7 +1478,7 @@ async function renderOnce(mode){
   const name = today()+'_'+String(hist.filter(h=>h.date===today()).length+1).padStart(2,'0')+'_'+$('cat').value+'_'+(($('skin').value||({FREE_TOKEN:'TOKEN',SKIN_BUNDLE:'PACK',TOP_COMPARISON:'TOP'})[$('cat').value]||'MAPA').replace(/\W+/g,'_'))+'_'+$('lang').value.toUpperCase()+'.'+ext;
   st.out = blob; st.outName = name;
   $('outVideo').src = URL.createObjectURL(blob); $('outVideo').hidden=false; $('outActions').hidden=false; $('outVideo').scrollIntoView({behavior:'smooth', block:'center'});
-  hist.push({templateId:st.v5TemplateId||'',date:today(), cat:$('cat').value, skin:$('skin').value, lang:$('lang').value, clips:st.basket.map(b=>b.item.name), clipKeys:st.basket.map(b=>clipKey(b.item)), dur:total, tpl:st.curTpl||''}); save('hist', hist.slice(-500)); checkCat();
+  hist.push({templateId:st.v53TemplateId||st.v5TemplateId||'',date:today(), cat:$('cat').value, skin:$('skin').value, lang:$('lang').value, clips:st.basket.map(b=>b.item.name), clipKeys:st.basket.map(b=>clipKey(b.item)), dur:total, tpl:st.curTpl||''}); save('hist', hist.slice(-500)); checkCat();
   prog.textContent = 'Listo: '+name+' ('+(blob.size/1048576).toFixed(1)+' MB · '+(enc?'H.264+'+enc.aMux.toUpperCase()+(mode==='wc-sw'?' (software)':''):'modo compatible')+(ext==='webm'?' · WebM: YouTube lo acepta':'')+')';
   return blob;
 }
@@ -1730,7 +1742,7 @@ $('btnLote').onclick = async () => {
     for(const [k,j] of jobs.entries()){
       const li = loteLog((k+1)+'/'+jobs.length+' · '+CATS[j.cat].label+(j.skin?' · '+j.skin:'')+' — preparando…');
       try{
-        st.v5TemplateId=j.templateId||''; $('cat').value = j.cat; $('skin').value = j.skin; st.basket = j.basket; st.reward = j.reward; st.islandLast = !!j.islandLast; renderBasket();
+        st.v53TemplateId='';st.v53Plan=null; st.v5TemplateId=j.templateId||''; $('cat').value = j.cat; $('skin').value = j.skin; st.basket = j.basket; st.reward = j.reward; st.islandLast = !!j.islandLast; renderBasket();
         $('libMusic').value = ''; st.tplIdx = Math.floor(Math.random()*5); st.autoPick = true; makeScript(false); st.autoPick = false; ensureStory();
         st.voice=null; st.words=[];
         if(S.el){ li.textContent = li.textContent.replace(/—.*$/,'— voz…'); const voice = $('lang').value==='en'?S.voiceEn:S.voiceEs; const r = await ttsWithTimestamps($('voiceText').value.trim(), voice); st.voice=r.blob; st.words=r.words; }
@@ -1757,6 +1769,170 @@ $('btnLote').onclick = async () => {
   }catch(e){ loteLog(e.message, 'bad'); }
   b.disabled=false;
 };
+
+
+// ---------------- PREMIAZO v5.3 · Storyboards V2.1 ----------------
+// Importante: reacciones post-render y 30 s quedan expresamente pendientes.
+const V53_ALL=(window.PZ_TEMPLATES_V21?.templates||[]);
+const V53_SUPPORTED=V53_ALL.filter(t=>!/^REACCION_POST_/.test(t.id) && t.duration_s<=24);
+const V53_TEMPLATES=Object.fromEntries(V53_SUPPORTED.map(t=>[t.id,t]));
+const V53_MAP_ROLE={
+  skin_taquilla:/__taquilla|__cuerpo|__inicio|__estilo|Cuando_sale_inicio_y_final/i,
+  skin_lobby:/__lobby|\blobby\b/i,
+  skin_gameplay_br:/__gameplay|Gameplay_con_la_skin|__victoria/i,
+  skin_recompensa:/__recompensa|__final|objetos|Recompensa_completa/i,
+  token_br_gameplay:/^TOKEN__br_|^BR__|Battle.Royale|11_GAMEPLAY_BR/i,
+  token_br_aparicion:/^TOKEN__br_|__aparicion_br|__obtencion_br/i,
+  token_br_obtencion_verificada:/__obtencion_verificada/i,
+  token_pantalla_recompensa:/pantalla_reclamar|recompensa|objeto|You.found|pirate.shop|token_.*adquirid/i,
+  token_aparicion:/token.*(sale|aparece|salida|animacion)|pirate.shop|token.*logo|tokens?.*caja/i,
+  token_resultado_visual:/token.*(resultado|recompensa|reclamar|adquirid|aparece|salida)|pirate.shop/i,
+  token_maquina:/token.*(maquina|registradora|caja_fuerte)|maquina.*token/i,
+  token_caja:/token.*(caja|cofre)|cofre.*token/i,
+  isla_busqueda_codigo:/^MAPA__menu_(buscar_codigo|codigo_y_isla)|__codigo_isla|__buscar_codigo/i,
+  isla_recorrido:/gameplay|recorrido|pasillo|sala|isla|caja|tesoro/i,
+  isla_gameplay:/gameplay|recorrido|pasillo|isla/i,
+  isla_pasillo:/pasillo|recorrido|gameplay/i,
+  isla_sala_secreta:/sala_secreta|pasillo|gameplay/i,
+  isla_caja_recompensa:/caja|tesoro|cofre|gameplay/i,
+  isla_maquina:/maquina|gameplay/i,
+  noticia_x:/tweet|twitter|hypex|\bx\b/i,
+  noticia_tiktok:/tiktok/i,
+  noticia_web:/noticia|web|filtracion|news/i,
+  noticia_oficial:/oficial|epic|fortnite/i
+};
+function v53RoleMatch(it,role,category){
+  const f=it.folder||'', n=it.name||'', all=f+'/'+n;
+  if(!isVideo(n)&&!isImage(n))return false;
+  if(!editorialAllowed(it))return false;
+  if(role==='isla_busqueda_codigo')return /^(07_CLIPS_NUESTRO_MAPA\/Menu_con_el_codigo|10_CLIPS_IMPORTADOS)/i.test(f) && V53_MAP_ROLE[role].test(n);
+  if(role.startsWith('isla_')){
+    const looksLikeIsland=/^07_CLIPS_NUESTRO_MAPA\/Gameplay/i.test(f) && /^MAPA__/.test(n) ||
+      /^(10_CLIPS_IMPORTADOS|12_ISLAS|ISLAS|07_CLIPS_NUESTRO_MAPA)/i.test(f) && /^(MAPA|ISLA|OTRA_ISLA)__|__isla|__mapa/i.test(n);
+    // Gameplay de otras islas identificado en la biblioteca V2: recursos externos del token.
+    const externalTokenIsland=category==='token' && /^01_TOKEN\/Recursos_externos/i.test(f) && /^TOKEN__mapa_/i.test(n);
+    if(!looksLikeIsland && !externalTokenIsland)return false;
+    if($('v53IslandScope').value==='lucky' && !(/^07_CLIPS_NUESTRO_MAPA\//i.test(f)&&/^MAPA__/.test(n)))return false;
+    if(externalTokenIsland)return role==='isla_recorrido'||role==='isla_gameplay';
+    // Los clips de caja/token no entran en escenas de skin aunque estén bajo el mapa.
+    if(category==='skin' && /token|pirat|maquina|registradora|caja_fuerte|tesoro|logo/i.test(n))return false;
+    return V53_MAP_ROLE[role].test(n);
+  }
+  if(role.startsWith('skin_')){
+    const subject=v5Normalize($('skin').value);
+    if(!subject || !/^(02_SKINS\/|10_CLIPS_IMPORTADOS)/i.test(f) || skinOf(n)!==subject || /pico|^PAVOS/.test(n))return false;
+    return V53_MAP_ROLE[role]?.test(all) || false;
+  }
+  if(role.startsWith('token_')){
+    if(!/^(01_TOKEN|10_CLIPS_IMPORTADOS|11_GAMEPLAY_BR)/i.test(f)&&!/^TOKEN__|^BR__/i.test(n))return false;
+    // Nunca se etiqueta una obtención como verificada solo por un clip de cofres.
+    if(role==='token_br_obtencion_verificada')return /__obtencion_verificada/i.test(n);
+    return V53_MAP_ROLE[role]?.test(all)||false;
+  }
+  if(role.startsWith('noticia_')){
+    if(!/^(01_TOKEN|10_CLIPS_IMPORTADOS|04_PORTADAS)/i.test(f)&&!/^NOTICIA__|^TOKEN__tweet/i.test(n))return false;
+    return V53_MAP_ROLE[role]?.test(all)||false;
+  }
+  return false;
+}
+function v53Candidates(scene,category){
+  const roles=scene.roles||[];
+  const pool=media().filter(x=>roles.some(r=>v53RoleMatch(x,r,category)));
+  return pool.map(x=>{
+    const first=Math.max(0,roles.findIndex(r=>v53RoleMatch(x,r,category)));
+    const f=x.folder||'',n=x.name||'', isIsland=roles[first]?.startsWith('isla_');
+    const shortPreferred=isIsland?((/^MAPA__gameplay_0[1-6]_/.test(n)?-125:0)+(x.size>40*1024*1024?-100:x.size>15*1024*1024?-35:0)+(/pasillo|cuenta_atras|gameplay_07|gameplay_08|gameplay_11/i.test(n)?40:0)):0;
+    const preferred=(x.src==='local'?80:0)+(isPreferred(x)?30:0)+(Math.max(0,roles.length-first)*4)+shortPreferred;
+    return {x,score:preferred+scoreClip(x,roles[first]?.startsWith('isla_')?'map':'',category==='skin'?v5Normalize($('skin').value):'',1)-usageCount(x)*3};
+  }).sort((a,b)=>b.score-a.score).slice(0,60).map(y=>y.x);
+}
+function v53ChoiceHTML(b,i){
+  const t=V53_TEMPLATES[st.v53TemplateId],scene=t?.scenes[i];if(!scene)return '';
+  const xs=v53Candidates(scene,t.category);
+  return '<select class="v53-choices" data-v53item="'+i+'" aria-label="Cambiar vídeo de escena '+(i+1)+'">'+xs.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===b.item.id?' selected':'')+'>'+esc(x.name)+' · '+esc(x.folder)+'</option>').join('')+'</select>';
+}
+function v53ValidateAndPlan(){
+  const t=V53_TEMPLATES[st.v53TemplateId];
+  if(!t)return {error:'plantilla no disponible'};
+  if(st.basket.length!==t.scenes.length)return {error:'faltan escenas, vuelve a pulsar «Montar escenas de plantilla»'};
+  const segs=[];
+  for(let i=0;i<t.scenes.length;i++){
+    const b=st.basket[i],s=t.scenes[i];
+    if(!b?.item || b.v53Slot!==s.id)return {error:'escena '+(i+1)+' fuera de orden; restaura la plantilla'};
+    if(!v53Candidates(s,t.category).some(x=>x.id===b.item.id))return {error:'clip no válido para '+s.id+': '+b.item.name};
+    const d=Math.min(12,Math.max(.5,+b.dur||s.duration_s));
+    segs.push({item:b.item,start:Math.max(0,+b.start||0),dur:d,frame:b.frame||'auto',reveal:/recompensa|salida|premio|token_out|cierre/.test(s.id),v53:true});
+  }
+  const total=segs.reduce((a,x)=>a+x.dur,0);
+  if(total>32)return {error:'duración '+total+'s supera 32 s; reduce los tiempos'};
+  return {segs,total:Math.round(total*100)/100};
+}
+function v53BuildScript(){
+  const t=V53_TEMPLATES[st.v53TemplateId];if(!t)return;
+  const isEs=$('lang').value==='es',skin=($('skin').value||'').replace(/_/g,' '),topic=($('v53Topic').value||'Pirate Token').trim();
+  const headline=t.category==='skin'?(isEs?'MIRA ESTA SKIN: '+skin:'CHECK OUT '+skin):
+    t.category==='token'?(isEs?'MIRA EL TOKEN: '+topic:'LOOK AT '+topic):
+    (isEs?'NOVEDAD EN FORTNITE':'FORTNITE UPDATE');
+  const narr=t.category==='skin'?(isEs?`Hoy te enseño ${skin}: su presentación, cómo se ve en partida y escenas de distintas islas de Fortnite. Fíjate en las tomas y en el código de la isla que aparece en el vídeo.`:`Here is ${skin}, with a closer look, gameplay and island footage. Check the clips and the island shown on screen.`):
+    t.category==='token'?(isEs?`Mira estas escenas de ${topic}: gameplay de Fortnite, su aparición en pantalla y un recorrido por distintas islas. No todas estas escenas representan una recompensa desbloqueada.`:`A closer look at ${topic}: Fortnite gameplay, item footage and island scenes. These clips don't necessarily prove an unlock.`):
+    (isEs?'Esta es la noticia que se está comentando. Mira la captura y las escenas relacionadas. Comprueba la fuente antes de darla por oficial.':'Here is the update people are discussing. Check the source before treating it as official.');
+  st.story={group:'v53',index:0,cat:$('cat').value,signature:storySignature()};
+  st.cover=null;st.coverText=headline;st.revealText='';st.reveal2Text='';st.midText='';st.montage=false;st.teaser=false;st.fixedTitle=false;st.bubble=false;
+  $('hook').value=headline;$('screenTitle').value=headline;$('voiceText').value=narr;$('coverText').value=headline;
+  $('factsNote').textContent='Montaje V5.3: las escenas muestran los archivos seleccionados; no se afirma que la skin o token se desbloquee en tu cuenta.';
+  $('factsNote').className='hint ok';
+  st.voice=null;st.words=[];$('voicePlayer').hidden=true;
+}
+function v53Populate(){
+  const prev=$('v53Template').value;
+  const select=$('v53Template');
+  const cat=$('cat').value;
+  const allowed=t=>cat==='FREE_SKIN'||cat==='SKIN_PLAY'?t.category==='skin':
+    cat==='FREE_TOKEN'?t.category==='token':cat==='STREAMER_REACTION'?t.category==='reaccion':t.category==='noticia'||t.category==='token';
+  select.innerHTML='<option value="">— Elige un formato —</option>'+V53_ALL.filter(allowed).map(t=>{
+    const supported=!!V53_TEMPLATES[t.id];
+    return '<option value="'+esc(t.id)+'"'+(supported?'':' disabled')+'>'+esc(t.name)+(supported?'':' (pendiente de motor)')+'</option>';
+  }).join('');
+  if(V53_TEMPLATES[prev] && allowed(V53_TEMPLATES[prev])) select.value=prev;
+  if(!select.value) $('v53Status').textContent='Elige una plantilla. Las reacciones sobre un vídeo terminado aún necesitan un compositor adicional.';
+}
+function v53Compose(){
+  const t=V53_TEMPLATES[$('v53Template').value];
+  if(!t)return toast('Selecciona una plantilla compatible. Las reacciones post-render y 30 s no están activadas.');
+  if(!st.lib.length)return toast('Carga primero tu biblioteca de Drive.');
+  if(t.category==='skin'&&!v5Normalize($('skin').value))return toast('Escribe primero el nombre de la skin (por ejemplo SCOTT_PILGRIM).');
+  const used=new Set(),basket=[],notes=[];
+  for(const [i,s] of t.scenes.entries()){
+    const xs=v53Candidates(s,t.category);
+    const best=xs.find(x=>!used.has(clipKey(x)))||xs[0];
+    if(!best){notes.push('Escena '+(i+1)+' ('+s.id+'): no hay clip con el rol requerido');continue;}
+    used.add(clipKey(best));
+    basket.push({item:best,start:0,dur:s.duration_s,frame:'auto',v53Slot:s.id});
+  }
+  if(notes.length){
+    $('v53Status').textContent='No he montado la plantilla porque faltan clips: '+notes.join(' · ')+'. Puedes subirlos y etiquetarlos desde Crear Short.';
+    $('v53Scenes').innerHTML='';return;
+  }
+  st.v53TemplateId=t.id;st.v53Plan=null;st.v5TemplateId='';st.reward=null;st.islandLast=false;
+  $('v5Template').value='';$('useMenu').checked=false;$('useMap').checked=false;
+  $('cat').value=t.category==='skin'?'FREE_SKIN':t.category==='token'?'FREE_TOKEN':'MAP_DISCOVERY';
+  v51UpdateUI();
+  st.basket=basket;renderBasket();v53BuildScript();
+  const total=basket.reduce((a,b)=>a+b.dur,0);
+  $('v53Status').textContent='✓ '+t.name+' · '+total+' s · '+basket.length+' escenas. Puedes cambiar cada clip, inicio, encuadre y duración abajo.';
+  $('v53Scenes').innerHTML=basket.map((b,i)=>'<div class="v53-scene"><b>'+b.dur+'s</b><div><strong>'+esc(t.scenes[i].id.replace(/_/g,' '))+'</strong><span>'+esc(b.item.name)+'</span></div></div>').join('');
+}
+$('v53Template').addEventListener('change',()=>{
+  const t=V53_TEMPLATES[$('v53Template').value];
+  $('v53Status').textContent=t?t.name+' · '+t.duration_s+' segundos, '+t.scenes.length+' escenas. Pulsa «Montar escenas de plantilla».':'Elige una plantilla compatible.';
+});
+$('btnV53Compose').addEventListener('click',v53Compose);
+$('btnV53Clear').addEventListener('click',()=>{
+  st.v53TemplateId='';st.v53Plan=null;st.basket=[];renderBasket();$('v53Scenes').innerHTML='';
+  $('v53Status').textContent='Modo libre activado. Elige otra plantilla o añade clips desde la Biblioteca.';toast('Modo libre activado.');
+});
+$('cat').addEventListener('change',v53Populate);
+v53Populate();
 
 renderBasket(); setStatus(); showMarks();
 window.PZ_V5_DEBUG = { templates:V5_TEMPLATES,plan:v5SelectBatch,clipsFor:v5TemplateClips,script:v5BuildScript };

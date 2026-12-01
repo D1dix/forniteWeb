@@ -6,7 +6,7 @@
 <title>PREMIAZO Studio — Creador de Shorts</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=52">
+<link rel="stylesheet" href="styles.css?v=53">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -98,6 +98,22 @@
         <div class="row"><button id="btnV5Compose">✨ Elegir los clips de esta plantilla</button><button id="btnV5Save" class="ghost">💾 Guardar mi selección como plantilla</button><button id="btnV5Sync" class="ghost">☁ Copia de mis plantillas en Drive</button></div>
         <label>Mis montajes guardados<select id="v5Saved"><option value="">— Elige un montaje guardado —</option></select></label>
         <p class="hint" id="v5Status">Los estilos y montajes guardados quedan en este navegador; no se borran tus originales.</p>
+      </div>
+
+      <div class="card v53-card" id="v53Card">
+        <div class="section-heading"><div><span class="eyebrow">NUEVO · V5.3</span><h2>Montaje por escenas y variables</h2></div></div>
+        <p class="hint">Elige un formato de 15 a 24 segundos. El selector usa las grabaciones de la biblioteca por función, sin introducir clips de ejemplo ni token en vídeos de skins.</p>
+        <label>Plantilla con tiempos fijos
+          <select id="v53Template"><option value="">— Selecciona una estructura —</option></select>
+        </label>
+        <div class="row v53-inputs">
+          <label>Token / evento / tema<input id="v53Topic" value="Pirate Token" placeholder="Ej. Pirate Token, Golden Week"></label>
+          <label>Origen de gameplay de islas<select id="v53IslandScope"><option value="all">Todas las islas identificadas</option><option value="lucky">Solo clips de Lucky 1V1</option></select></label>
+        </div>
+        <div class="row"><button id="btnV53Compose" type="button">🎬 Montar escenas de plantilla</button><button id="btnV53Clear" class="ghost" type="button">Volver al montaje libre</button></div>
+        <p class="hint" id="v53Status">Primero pulsa «Cargar biblioteca de Drive». Luego elige tu plantilla.</p>
+        <div class="v53-scenes" id="v53Scenes"></div>
+        <p class="hint">Puedes cambiar la grabación, el segundo inicial y la duración de cada escena en «Tu montaje». Las reacciones sobre un Short ya terminado requieren un compositor adicional: están identificadas pero no se ofrecen como si ya funcionaran.</p>
       </div>
       <div class="card">
         <h2>Guion y gancho</h2>
@@ -261,8 +277,9 @@
 </section>
 </main>
 <div id="toast" class="toast" hidden></div>
-<script src="templates.js?v=52"></script>
+<script src="templates.js?v=53"></script>
 <script src="mp4-muxer.js?v=33"></script>
-<script src="app.js?v=52"></script>
+<script src="plantillas-v2.js?v=53"></script>
+<script src="app.js?v=53"></script>
 </body>
 </html>
