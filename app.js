@@ -18,7 +18,7 @@ const cache = new Map(); // id -> {blob,url}
 function load(k, d){ try{ const v = localStorage.getItem(LS+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
 function toast(msg, ms=3500){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, ms); }
-const APP_VERSION='5.7';
+const APP_VERSION='5.8';
 function setStatus(){ const p=['v'+APP_VERSION]; p.push(S.el ? 'ElevenLabs ✓' : 'ElevenLabs ✗'); p.push(st.token ? 'Drive ✓' : 'Drive ✗'); $('status').textContent = p.join(' · '); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function today(){ return new Date().toISOString().slice(0,10); }
@@ -316,7 +316,7 @@ function cleanLib(list){
   const seen = new Set(); return list.filter(x => { if(bad(x)) return false; const k = String(x.did || (x.folder+'|'+x.name)).toLowerCase(); if(seen.has(k)) return false; seen.add(k); return true; });
 }
 // Los 447 archivos se muestran en Biblioteca; los exports/referencias quedan fuera del montaje automatico.
-const editorialAllowed = x => !/^07_CLIPS_NUESTRO_MAPA_(?:RESPALDO|ANTERIOR)/i.test(x.folder||'') && !/^(05_VIDEOS_EJEMPLO|08_SHORTS_LISTOS|09_NUESTROS_SHORTS_HECHOS)/i.test(x.folder||'') && !/\/(?:Fuentes_pesadas|Variantes|Archivados_metodos_antiguos)(?:\/|$)/i.test(x.folder||'') && !/^(EJEMPLO|NUESTRO|REF)__/i.test(x.name||'') && !(/07_CLIPS_NUESTRO_MAPA\/Gameplay/i.test(x.folder||'') && !/^MAPA__/.test(x.name||''));
+const editorialAllowed = x => !/^07_CLIPS_NUESTRO_MAPA_(?:RESPALDO|ANTERIOR)/i.test(x.folder||'') && !/^(05_VIDEOS_EJEMPLO|08_SHORTS_LISTOS|09_NUESTROS_SHORTS_HECHOS|13_REFERENCIAS_REPLICA)/i.test(x.folder||'') && !/\/(?:Fuentes_pesadas|Variantes|Archivados_metodos_antiguos)(?:\/|$)/i.test(x.folder||'') && !/^(EJEMPLO|NUESTRO|REF)__/i.test(x.name||'') && !(/07_CLIPS_NUESTRO_MAPA\/Gameplay/i.test(x.folder||'') && !/^MAPA__/.test(x.name||''));
 const vids = () => cleanLib(st.lib.filter(x => isVideo(x.name) && editorialAllowed(x)));
 const media = () => cleanLib(st.lib.filter(x => (isVideo(x.name) || isImage(x.name)) && editorialAllowed(x)));
 const recentClips = () => new Set(load('hist', []).slice(-8).flatMap(h=>h.clips||[]));
@@ -1326,7 +1326,7 @@ async function render(){
 }
 async function renderOnce(mode){
   if(!st.basket.length) throw new Error('Añade al menos un clip al Short (pestaña Biblioteca).');
-  ensureStory();
+  if(!st.v58ReplicaPlan?.length)ensureStory();
   await document.fonts.load('96px "Luckiest Guy"');
   const prog = $('renderProg'); prog.textContent='Preparando clips…';
   st.menuNew = $('useMenu').checked ? st.lib.find(x=>/MAPA__menu_codigo_y_isla/i.test(x.name)) : null;
@@ -1345,7 +1345,7 @@ async function renderOnce(mode){
     : Math.min(9, Math.max(3, nPre*2.2)) + (menuItem?2.9:0) + (mapItems.length?3:0) + (st.basket.length>1?2:0) + 2.2 + (st.teaser?1.6:0);
   let total = Math.round(Math.min(32, Math.max(24, voiceDur + 0.25 + 0.6 + 2.5, needed, st.fmt ? Math.min(28, st.fmt.dur) : 0))*100)/100;
   // v5.3: los tiempos proceden de cada escena, no se reparte la cesta al azar.
-  const storyboard=st.v53TemplateId ? v53ValidateAndPlan() : null;
+  const storyboard=st.v58ReplicaPlan?.length ? v58ReplicaStoryboard() : (st.v53TemplateId ? v53ValidateAndPlan() : null);
   if(st.v53TemplateId){
     if(!storyboard || storyboard.error)throw new Error('Plantilla v5.3: '+(storyboard?.error||'incompleta'));
     total=storyboard.total;
@@ -1797,6 +1797,33 @@ $('btnLote').onclick = async () => {
 const V53_ALL=(window.PZ_TEMPLATES_V21?.templates||[]);
 const V53_SUPPORTED=V53_ALL.filter(t=>!/^REACCION_POST_/.test(t.id) && t.duration_s<=24);
 const V53_TEMPLATES=Object.fromEntries(V53_SUPPORTED.map(t=>[t.id,t]));
+
+// v5.8: la última escena de skin debe ser una PANTALLA DE RECOMPENSA del personaje,
+// no una victoria, un lobby o un gameplay. La escena inmediatamente anterior usa la X REAL.
+for(const t of V53_SUPPORTED){
+  if(t.category!=='skin')continue;
+  const scenes=t.scenes;
+  const last=scenes[scenes.length-1];
+  last.id='recompensa_final';last.roles=['skin_recompensa'];last.text='PANTALLA FINAL';
+  const prior=scenes[scenes.length-2];
+  prior.id='maquina_x_real';prior.roles=['isla_maquina_interaccion'];prior.text='X REAL EN FORTNITE';
+  // La plantilla 18 antes colocaba un premio antes del final; mejor una escena de apoyo.
+  for(const z of scenes.slice(0,-2))if(z.roles?.includes('skin_recompensa'))z.roles=z.roles.filter(r=>r!=='skin_recompensa');
+  t.name=t.name.replace(/·.*$/,'· X real + recompensa');
+}
+function v58RewardScreen(x,subject){
+  const n=x.name||'', f=x.folder||'';
+  if(v56SharedMission(x,subject))return true;
+  if(skinOf(n)!==subject)return false;
+  const inRewardFolder=/^02_SKINS\/Recompensa_completa(?:\/|$)/i.test(f);
+  const inImages=/^02_SKINS\/(Imagenes|Misiones)(?:\/|$)/i.test(f);
+  const explicit=/recompensa|adquirid|objetos|claim|mision_completada|pantalla_premio/i.test(n);
+  // Freddy: __final y __final_2 muestran la pantalla real con recuadros (verificación visual de MP4).
+  const freddyFinal=subject==='FREDDY_FNAF' && /^02_SKINS\/Cuando_sale_inicio_y_final(?:\/|$)/i.test(f) && /^FREDDY_FNAF__final(?:_2)?\.mp4$/i.test(n);
+  return freddyFinal || (inRewardFolder||inImages) && explicit ||
+    /^10_CLIPS_IMPORTADOS(?:\/|$)/i.test(f) && /__recompensa|__objetos_adquiridos|__claim/i.test(n);
+}
+
 const V53_MAP_ROLE={
   skin_taquilla:/__taquilla|__cuerpo|__inicio|__estilo|Cuando_sale_inicio_y_final/i,
   skin_lobby:/__lobby|\blobby\b/i,
@@ -1858,7 +1885,7 @@ function v53RoleMatch(it,role,category){
     if(sharedMission)return true;
     if(role==='skin_lobby')return V53_MAP_ROLE.skin_lobby.test(all) || V53_MAP_ROLE.skin_taquilla.test(all);
     if(role==='skin_gameplay_br')return V53_MAP_ROLE.skin_gameplay_br.test(all) || V53_MAP_ROLE.skin_lobby.test(all) || V53_MAP_ROLE.skin_taquilla.test(all);
-    if(role==='skin_recompensa')return V53_MAP_ROLE.skin_recompensa.test(all) || V53_MAP_ROLE.skin_taquilla.test(all) || V53_MAP_ROLE.skin_lobby.test(all);
+    if(role==='skin_recompensa')return v58RewardScreen(it,subject);
     return V53_MAP_ROLE[role]?.test(all) || false;
   }
   if(role.startsWith('token_')){
@@ -1901,8 +1928,7 @@ function v53Candidates(scene,category){
     // Preferencia exacta: el premio de GATO_CON_BOTAS debe ganar a LOBO_Y_GATO.
     // Para LOBO_MUERTE, la misión compartida sí es su mejor remate conocido.
     const subject=v5Normalize($('skin').value);
-    const trueReward=scene.roles?.includes('skin_recompensa') && skinOf(n)===subject &&
-      /^(02_SKINS\/Recompensa_completa\/|10_CLIPS_IMPORTADOS)/i.test(f) && /__recompensa|__final|adquirid|objetos/i.test(n);
+    const trueReward=scene.roles?.includes('skin_recompensa') && v58RewardScreen(x,subject) && !sharedMission;
     const sharedMissionBoost=sharedMission&&scene.roles?.includes('skin_recompensa')?
       (subject==='LOBO_MUERTE'?(isVideo(n)?320:250):5):0;
     const exactSubjectRewardBoost=trueReward?440:0;
@@ -1929,6 +1955,7 @@ function v53ValidateAndPlan(){
     const b=st.basket[i],s=t.scenes[i];
     if(!b?.item || b.v53Slot!==s.id)return {error:'escena '+(i+1)+' fuera de orden; restaura la plantilla'};
     if(!v53Candidates(s,t.category).some(x=>x.id===b.item.id))return {error:'clip no válido para '+s.id+': '+b.item.name};
+    if(t.category==='skin'&&i===t.scenes.length-1&&!v58RewardScreen(b.item,v5Normalize($('skin').value)))return {error:'El final debe ser una pantalla de recompensa de esta skin (02_SKINS), no gameplay o taquilla'};
     const d=Math.min(12,Math.max(.5,+b.dur||s.duration_s));
     segs.push({item:b.item,start:Math.max(0,+b.start||0),dur:d,frame:b.frame||'auto',machine:false,reveal:/recompensa|salida|premio|token_out|cierre/.test(s.id),v53:true});
   }
@@ -1974,6 +2001,17 @@ function v53Populate(){
 }
 // __D2p6s => 2.6 s. Hace posible terminar EXACTAMENTE donde aparece la X real.
 function v57KnownDuration(name){ const m=String(name||'').match(/__D(\d+)p(\d+)s(?:__|\.)/i);return m?Number(m[1]+'.'+m[2]):null; }
+// Verificados por fotogramas de los vídeos originales: nunca arrancar la misión por 'Victory Royale'.
+function v58RewardStart(item){
+  if(/^LOBO_Y_GATO__mision_completada\.mp4$/i.test(item.name||''))return 2.55;
+  return 0;
+}
+function v58RewardDuration(item){
+  if(/^FREDDY_FNAF__final(?:_2)?\.mp4$/i.test(item.name||''))return 1.9;
+  if(/^LOBO_Y_GATO__mision_completada\.mp4$/i.test(item.name||''))return 4.2;
+  return v57KnownDuration(item.name);
+}
+
 function v53Compose(){
   const t=V53_TEMPLATES[$('v53Template').value];
   if(!t){toast('Selecciona una plantilla compatible. Las reacciones post-render y 30 s no están activadas.');return false;}
@@ -1985,9 +2023,10 @@ function v53Compose(){
     const best=xs.find(x=>!used.has(clipKey(x)))||xs[0];
     if(!best){notes.push('Escena '+(i+1)+' ('+s.id+'): no hay clip con el rol requerido');continue;}
     used.add(clipKey(best));
-    const available=v57KnownDuration(best.name);
-    const planned=available?Math.min(s.duration_s,Math.max(0.5,available-0.06)):s.duration_s;
-    basket.push({item:best,start:0,dur:Math.round(planned*100)/100,frame:'auto',v53Slot:s.id});
+    const isReward=t.category==='skin'&&s.roles?.includes('skin_recompensa');
+    const available=isReward?v58RewardDuration(best):v57KnownDuration(best.name);
+    const planned=available?Math.min(s.duration_s,Math.max(0.5,available-(isReward&&available>3?0.12:0))):s.duration_s;
+    basket.push({item:best,start:isReward?v58RewardStart(best):0,dur:Math.round(planned*100)/100,frame:'auto',v53Slot:s.id});
   }
   if(notes.length){
     $('v53Status').textContent='No he montado la plantilla porque faltan clips: '+notes.join(' · ')+'. Puedes subirlos y etiquetarlos desde Crear Short.';
@@ -2177,6 +2216,7 @@ $('btnSimpleCreate').addEventListener('click',async()=>{
       await loadDrive();v54LibraryStatus();
     }
     if(!st.lib.some(x=>isVideo(x.name)||isImage(x.name)))throw new Error('No hay vídeos en la biblioteca. Conecta Drive o importa clips.');
+    st.v58ReplicaPlan=null;
     const cat=$('cat').value;st.v55ReactionNotice='';
     if(V51_SKIN_TYPES.has(cat)&&!v54PickSkin(cat))throw new Error('No encuentro una skin con clips suficientes para este formato. Escribe una skin disponible o importa sus grabaciones.');
     status.textContent='Seleccionando clips compatibles con '+(V51_SKIN_TYPES.has(cat)?$('skin').value:$('v53Topic').value)+'…';
@@ -2212,6 +2252,198 @@ $('btnSimpleCreate').addEventListener('click',async()=>{
     status.className='simple-progress error';
     toast(e.message,8500);
   }finally{b.disabled=false;b.textContent='🎬 Crear Short automáticamente';}
+});
+
+// ================== PREMIAZO v5.8 · REPLICAR SHORT ==================
+// No se añaden los originales de ejemplo a la selección automática.
+const V58_ROLES=[
+ ['skin_intro','Presentación de skin / taquilla'],['skin_gameplay','Gameplay de la skin'],
+ ['island_code','Búsqueda del código'],['island_gameplay','Gameplay / recorrido de isla'],
+ ['machine_x','Máquina: X real de interacción'],['skin_reward','Pantalla final de recompensa'],
+ ['token','Token / logo / salida'],['token_br','Token en Battle Royale'],
+ ['news','X / TikTok / noticia'],['reaction','Reacción'],['other','Otro / transición']
+];
+st.v58References=[];st.v58RefIndex=-1;st.v58Shots=[];st.v58ReplicaPlan=null;
+const v58RoleOpts=sel=>V58_ROLES.map(([id,label])=>'<option value="'+id+'"'+(id===sel?' selected':'')+'>'+label+'</option>').join('');
+function v58Current(){return st.v58References[st.v58RefIndex]||null;}
+function v58Say(msg,bad=false){$('v58Status').textContent=msg;$('v58Status').className='hint'+(bad?' bad':' ok');}
+function v58SelectRef(i){
+  st.v58RefIndex=i;
+  const r=v58Current();if(!r)return;
+  $('v58Selected').value=String(i);
+  $('v58Player').src=r.url;
+  $('v58Player').load();
+  $('v58Title').textContent=r.file.name+' · '+(r.duration?r.duration.toFixed(1)+' s':'pendiente');
+  v58PaintCuts();v58Say('Referencia elegida. Detecta los cortes o ajusta los segundos manualmente.');
+}
+function v58SetRefs(files){
+  const incoming=Array.from(files||[]).filter(f=>/\.(mp4|mov|webm|m4v)$/i.test(f.name));
+  if(!incoming.length)return v58Say('Selecciona vídeos MP4, MOV o WEBM.',true);
+  const space=6-st.v58References.length;
+  if(space<1)return v58Say('Máximo 6 referencias por sesión. Recarga para empezar otra.',true);
+  for(const f of incoming.slice(0,space)){
+    const r={file:f,url:URL.createObjectURL(f),cuts:[],duration:0};st.v58References.push(r);
+  }
+  $('v58Selected').innerHTML=st.v58References.map((r,i)=>'<option value="'+i+'">'+esc(r.file.name)+'</option>').join('');
+  v58SelectRef(st.v58References.length-incoming.slice(0,space).length);
+  v58Say(st.v58References.length+' referencia(s) cargadas solo en esta sesión; tus archivos originales no se modifican.');
+}
+$('v58PickFiles').addEventListener('change',e=>v58SetRefs(e.target.files));
+$('v58Selected').addEventListener('change',e=>v58SelectRef(+e.target.value));
+const v58Drop=$('v58Drop');
+v58Drop.addEventListener('click',()=>{$('v58PickFiles').click();});
+v58Drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('v58PickFiles').click();}});
+for(const ev of ['dragenter','dragover'])v58Drop.addEventListener(ev,e=>{e.preventDefault();v58Drop.classList.add('v58-hover');});
+for(const ev of ['dragleave','drop'])v58Drop.addEventListener(ev,e=>{e.preventDefault();v58Drop.classList.remove('v58-hover');if(ev==='drop')v58SetRefs(e.dataTransfer?.files);});
+async function v58Duration(r){
+  const v=await loadVideo(r.url);r.duration=v.duration;v.pause();v.removeAttribute('src');v.load();
+  if(!Number.isFinite(r.duration)||r.duration<=0)throw new Error('No he podido medir la duración.');
+  if(r.duration>90)throw new Error('Referencias de máximo 90 segundos; recorta este vídeo primero.');
+  return r.duration;
+}
+function v58DefaultRole(idx,length){
+  if(idx===0)return 'skin_intro';if(idx===length-1)return 'skin_reward';
+  if(idx===length-2)return 'machine_x';if(idx===1)return 'skin_gameplay';
+  if(idx===2)return 'island_code';return 'island_gameplay';
+}
+// Mide diferencias de fotogramas muestreados, NO reconoce por IA qué personaje sale.
+// Los cortes sugeridos se pueden editar. No interpreta texto ni códigos incrustados.
+async function v58FindCuts(r){
+  const duration=await v58Duration(r);const v=await loadVideo(r.url);
+  const canvas=document.createElement('canvas');canvas.width=48;canvas.height=72;
+  const c=canvas.getContext('2d',{willReadFrequently:true});
+  const sample=Math.max(.4,Math.min(.85,duration/45));
+  const observations=[];let before=null;
+  for(let t=0;t<duration-.09;t+=sample){
+    await seek(v,t);c.drawImage(v,0,0,canvas.width,canvas.height);
+    const pixels=c.getImageData(0,0,canvas.width,canvas.height).data;
+    const vals=new Uint8Array(48*72*3);
+    for(let i=0,j=0;i<pixels.length;i+=4){vals[j++]=pixels[i];vals[j++]=pixels[i+1];vals[j++]=pixels[i+2];}
+    if(before){let d=0;for(let i=0;i<vals.length;i+=3){d+=Math.abs(vals[i]-before[i])+Math.abs(vals[i+1]-before[i+1])+Math.abs(vals[i+2]-before[i+2]);}
+      observations.push({t,d:d/(vals.length*255)});
+    }
+    before=vals;
+  }
+  v.pause();v.removeAttribute('src');v.load();
+  let changes=observations.filter((x,i,arr)=>x.d>0.22&&x.d>=(arr[i-1]?.d||0)&&x.d>=(arr[i+1]?.d||0)).sort((a,b)=>b.d-a.d);
+  const times=[0];for(const x of changes){if(times.length>=11)break;if(x.t<.8||duration-x.t<.8)continue;if(times.every(q=>Math.abs(q-x.t)>1.0))times.push(x.t);}
+  times.sort((a,b)=>a-b);times.push(duration);
+  // Sin cortes claros, intervalos útiles editables; no pretende reconocer escenas.
+  if(times.length<4){const n=Math.min(6,Math.max(3,Math.floor(duration/3.5)));times.length=0;for(let i=0;i<=n;i++)times.push(duration*i/n);}
+  r.cuts=times.slice(0,-1).map((st,i)=>({start:+st.toFixed(2),end:+times[i+1].toFixed(2),role:v58DefaultRole(i,times.length-1),use:'library'}));
+  return r.cuts;
+}
+$('v58Analyze').addEventListener('click',async()=>{
+  const r=v58Current();if(!r)return v58Say('Primero sube un MP4 de referencia.',true);
+  const b=$('v58Analyze');b.disabled=true;v58Say('Analizando cambios de imagen del MP4. Puedes corregir los cortes después…');
+  try{await v58FindCuts(r);$('v58Title').textContent=r.file.name+' · '+r.duration.toFixed(1)+' s';v58PaintCuts();v58Say('✓ '+r.cuts.length+' escenas sugeridas. Los roles son aproximados: comprueba y modifica antes de generar.');}
+  catch(e){v58Say(e.message,true);}finally{b.disabled=false;}
+});
+function v58PaintCuts(){
+  const r=v58Current();const parent=$('v58Cuts');if(!r||!r.cuts.length){parent.innerHTML='<p class="hint">Sube un vídeo y pulsa «Detectar cortes». Podrás ajustar cada escena aquí.</p>';return;}
+  parent.innerHTML=r.cuts.map((z,i)=>`<div class="v58-scene" data-ridx="${i}"><b>${i+1}</b><label>Inicio<input type="number" min="0" step="0.1" data-field="start" value="${z.start}"></label><label>Final<input type="number" min="0" step="0.1" data-field="end" value="${z.end}"></label><label>Qué muestra<select data-field="role">${v58RoleOpts(z.role)}</select></label><label>Vídeo que usar<select data-field="use"><option value="library" ${z.use==='library'?'selected':''}>Sustituir por mi biblioteca</option><option value="original" ${z.use==='original'?'selected':''}>Conservar este fragmento</option></select></label></div>`).join('');
+}
+$('v58Cuts').addEventListener('change',e=>{
+  const el=e.target;if(!el.dataset.field)return;
+  const idx=+(el.closest('[data-ridx]')?.dataset.ridx||0),r=v58Current();if(!r||!r.cuts[idx])return;
+  r.cuts[idx][el.dataset.field]=el.dataset.field==='start'||el.dataset.field==='end'?+el.value:el.value;
+});
+function v58AssetRole(role){
+  return {skin_intro:['skin_taquilla','skin_lobby'],skin_gameplay:['skin_gameplay_br','skin_lobby','skin_taquilla'],
+    island_code:['isla_busqueda_codigo'],island_gameplay:['isla_recorrido','isla_gameplay','isla_pasillo'],
+    machine_x:['isla_maquina_interaccion'],skin_reward:['skin_recompensa'],
+    token:['token_resultado_visual','token_aparicion'],token_br:['token_br_gameplay','token_br_aparicion'],
+    news:['noticia_x','noticia_tiktok','noticia_web'] }[role]||[];
+}
+function v58ReplicaStoryboard(){
+  if(!st.v58ReplicaPlan?.length)return {error:'No hay escenas de réplica'};
+  const segs=st.v58ReplicaPlan.map(x=>({...x}));const total=segs.reduce((a,x)=>a+x.dur,0);
+  if(total>32.05)return {error:'El reproductor actual admite máximo 32 s de Short; reduce los tiempos.'};
+  if(segs.some(x=>x.dur<.45))return {error:'Hay escenas de menos de 0,45 segundos'};
+  return {segs,total:Math.round(total*100)/100};
+}
+function v58CreatePlan(){
+  const r=v58Current();if(!r||!r.cuts?.length)throw new Error('Sube y analiza un Short antes.');
+  const skin=v5Normalize($('v58Subject').value),category=$('v58Category').value;
+  if(category==='skin'&&!skin)throw new Error('Escribe la skin protagonista de la nueva versión.');
+  if(!st.lib.length&&r.cuts.some(x=>x.use==='library'))throw new Error('Carga tu biblioteca de Drive desde «Crear Short» antes de sustituir escenas.');
+  const used=new Set(),basket=[],out=[],old=$('skin').value;
+  $('skin').value=skin;
+  try{
+    const origin={id:'v58_'+st.v58RefIndex+'_'+r.file.name,name:r.file.name,folder:'13_REFERENCIAS_REPLICA/SESION',size:r.file.size,src:'local',file:r.file};
+    for(let i=0;i<r.cuts.length;i++){
+      const x=r.cuts[i],start=Math.max(0,+x.start||0),end=Math.min(r.duration,+x.end||0),duration=+(end-start).toFixed(2);
+      if(duration<.45)throw new Error('Escena '+(i+1)+': segundo final debe ser mayor que inicio.');
+      let item=origin,clipStart=start,sceneDur=duration;
+      if(x.use==='library'){
+        const roles=v58AssetRole(x.role);
+        if(!roles.length)throw new Error('Escena '+(i+1)+': el tipo «'+x.role+'» no tiene sustitución automática. Usa Conservar o cambia el rol.');
+        const scene={roles,duration_s:duration};const mediaCat=roles[0].startsWith('token')?'token':category==='token'?'token':'skin';
+        const pool=v53Candidates(scene,mediaCat);item=pool.find(x=>!used.has(clipKey(x)))||pool[0];
+        if(!item)throw new Error('Escena '+(i+1)+': no hay clip para «'+x.role+'» y '+(skin||category)+'.');
+        if(x.role==='skin_reward'&&!v58RewardScreen(item,skin))throw new Error('Falta pantalla de recompensa de '+skin+'.');
+        clipStart=x.role==='skin_reward'?v58RewardStart(item):0;
+        const mediaDuration=x.role==='skin_reward'?v58RewardDuration(item):v57KnownDuration(item.name);
+        if(mediaDuration)sceneDur=Math.min(sceneDur,Math.max(.5,mediaDuration-(mediaDuration>3?.12:0)));
+        used.add(clipKey(item));
+      }
+      basket.push({item,start:clipStart,dur:sceneDur,frame:'auto',v58Role:x.role});
+      out.push({item,start:clipStart,dur:sceneDur,frame:'auto',reveal:x.role==='skin_reward'||x.role==='token',machine:x.role==='machine_x'});
+    }
+    const total=out.reduce((sum,z)=>sum+z.dur,0);
+    if(total>32.05)throw new Error('Las escenas suman '+total.toFixed(1)+' s; el motor admite máximo 32 s. Ajusta los recortes.');
+    st.v58ReplicaPlan=out;st.v53TemplateId='';st.v5TemplateId='';st.islandLast=false;st.reward=null;
+    st.basket=basket;$('cat').value=category==='token'?'FREE_TOKEN':'FREE_SKIN';
+    $('skin').value=skin;v51UpdateUI();renderBasket();
+    $('hook').value=category==='skin'?'MIRA ESTA SKIN: '+skin.replace(/_/g,' '):'MIRA ESTE TOKEN';
+    $('screenTitle').value=$('hook').value;$('coverText').value=$('hook').value;
+    $('voiceText').value='';st.voice=null;st.words=[];st.v55NoNarration=true;
+    $('useMusic').checked=true;$('useSfx').checked=false;$('useMenu').checked=false;$('useMap').checked=false;
+    st.story={group:'replica',cat:$('cat').value,signature:storySignature()};
+    return {total,count:out.length};
+  }catch(e){$('skin').value=old;throw e;}
+}
+$('v58Compose').addEventListener('click',async()=>{
+  const b=$('v58Compose');b.disabled=true;
+  try{
+    const p=v58CreatePlan();v58Say('✓ '+p.count+' escenas preparadas ('+p.total.toFixed(1)+' s). Montando copia con sustituciones…');
+    // Motor original: mismos segundos de referencia, cambia escenas marcadas.
+    await $('btnRender').onclick();
+    if(!st.out)throw new Error('La exportación no ha terminado: '+$('renderProg').textContent);
+    $('v58Result').src=URL.createObjectURL(st.out);$('v58Result').hidden=false;
+    $('v58SaveOutput').hidden=false;
+    v58Say('✓ Copia creada. Revisa las escenas y comprueba códigos/nombres incrustados en los originales.');
+  }catch(e){v58Say('Error: '+e.message,true);}finally{b.disabled=false;}
+});
+$('v58SaveOutput').addEventListener('click',async()=>{
+  try{if(!st.out)throw new Error('Primero monta el vídeo');await dUpload(st.out,st.outName,'08_SHORTS_LISTOS');v58Say('Vídeo exportado a 08_SHORTS_LISTOS ✓');}
+  catch(e){v58Say('No se pudo guardar en Drive: '+e.message,true);}
+});
+// Metadatos de seis referencias para revisión con Claude. No copia los MP4 en el JSON.
+function v58Manifest(){
+ return {version:'PREMIAZO.5.8',generated:new Date().toISOString(),island_code:S.code,
+  note:'Los cortes son sugerencias visuales, los roles y permisos deben revisarse. No se deben atribuir escenas de otras islas a esta.',
+  references:st.v58References.map(r=>({name:r.file.name,size:r.file.size,duration_s:r.duration,
+    scenes:r.cuts.map(z=>({...z,review_required:true,origin_island:'sin_verificar',usage_permission:'pendiente'}))}))};
+}
+$('v58Manifest').addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify(v58Manifest(),null,2)],{type:'application/json'});
+  download(blob,'PREMIAZO_REFERENCIAS_PARA_CLAUDE.json');
+});
+$('v58StoreRefs').addEventListener('click',async()=>{
+  const b=$('v58StoreRefs');b.disabled=true;try{
+    if(!st.v58References.length)throw new Error('No hay vídeos de referencia');
+    const root=st.folderIds['']||await dFindFolder(S.root);if(!root)throw new Error('No está conectada la carpeta '+S.root);
+    const dir=await dEnsureFolder('13_REFERENCIAS_REPLICA',root);
+    const existing=await dList("'"+dir+"' in parents and trashed=false");const taken=new Set(existing.map(x=>x.name));
+    let added=0;
+    for(const r of st.v58References){
+      if(existing.some(x=>x.name===r.file.name && +x.size===r.file.size))continue;
+      const name=freeName(r.file.name,taken);taken.add(name);await dUploadTo(r.file,name,dir);added++;
+    }
+    await dUploadTo(new Blob([JSON.stringify(v58Manifest(),null,2)],{type:'application/json'}),'PLAN_CORTES_'+Date.now()+'.json',dir);
+    v58Say('✓ '+added+' vídeos de referencia y plan JSON copiados en 13_REFERENCIAS_REPLICA. No se usan como clips automáticos.');
+  }catch(e){v58Say('Error Drive: '+e.message,true);}finally{b.disabled=false;}
 });
 
 renderBasket(); setStatus(); showMarks();

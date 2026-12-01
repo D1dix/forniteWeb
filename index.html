@@ -6,7 +6,7 @@
 <title>PREMIAZO Studio — Creador de Shorts</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=570">
+<link rel="stylesheet" href="styles.css?v=580">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -14,6 +14,7 @@
   <div class="brand"><span class="brand-mark">P</span><span class="brand-name">PREMIAZO <em>Studio</em><small>SHORTS WORKSPACE</small></span></div>
   <nav class="tabs" id="tabs">
     <button data-tab="crear" class="on">Crear Short</button>
+    <button data-tab="replicar">Replicar vídeo</button>
     <button data-tab="biblioteca">Biblioteca</button>
     <button data-tab="publicar">Publicar</button>
     <button data-tab="ajustes">Ajustes</button>
@@ -147,6 +148,37 @@
 </section>
 
 <!-- ============ BIBLIOTECA ============ -->
+
+<section id="tab-replicar" class="tab">
+ <div class="replica-hero"><div class="eyebrow">NUEVO · v5.8</div><h2>Replicar un Short</h2><p>Sube hasta seis MP4 de referencia. Detectamos los cortes, tú ajustas qué conservar y qué sustituir. PREMIAZO monta una nueva versión con tu biblioteca, respetando los tiempos.</p></div>
+ <div class="replica-grid">
+  <div class="card replica-card">
+   <h3>1 · Vídeos de referencia</h3>
+   <div id="v58Drop" class="upload-dropzone" role="button" tabindex="0"><span class="drop-symbol">↑</span><strong>Arrastra aquí hasta seis Shorts terminados</strong><span>o pulsa para elegir archivos del PC</span><small>MP4, MOV o WEBM · sin modificar tus originales</small></div>
+   <input type="file" id="v58PickFiles" accept="video/*,.mp4,.mov,.webm" multiple hidden>
+   <label>Referencia activa<select id="v58Selected"><option>— Sin referencias —</option></select></label>
+   <p id="v58Title" class="hint">Ningún vídeo cargado</p>
+   <video id="v58Player" playsinline controls class="replica-preview"></video>
+   <div class="row"><button id="v58Analyze" type="button" class="big">Detectar cortes automáticamente</button><button type="button" id="v58Manifest" class="ghost">Exportar plan JSON para Claude</button></div>
+   <p class="hint">Detectamos cambios visuales de fotograma: <b>no identificamos automáticamente personajes, nombres ni códigos incrustados</b>. Los roles que aparecen son sugerencias y debes revisarlos.</p>
+   <div id="v58Cuts" class="replica-cut-list"><p class="hint">Sube un vídeo para empezar.</p></div>
+  </div>
+  <div class="card replica-card">
+   <h3>2 · Crea tu versión</h3>
+   <label>Tipo de vídeo<select id="v58Category"><option value="skin">Skin / recompensa</option><option value="token">Token</option></select></label>
+   <label>Skin o evento que quieres poner<input id="v58Subject" placeholder="Ej. SCOTT_PILGRIM, ARCANGEL"></label>
+   <p class="hint">«Sustituir» elige clips de tu Drive según la etiqueta de cada escena. «Conservar» mantiene ese trozo del MP4 de ejemplo. Revisa que no queden códigos, nombres de jugadores ni marcas de otra isla en los trozos conservados.</p>
+   <button id="v58Compose" type="button" class="simple-create-btn">🎬 Replicar con mis escenas</button>
+   <p id="v58Status" class="hint" role="status">Carga tu biblioteca desde «Crear Short» antes de sustituir escenas.</p>
+   <video id="v58Result" playsinline controls hidden class="replica-preview"></video>
+   <button id="v58SaveOutput" type="button" class="ghost" hidden>☁ Guardar resultado en 08_SHORTS_LISTOS</button>
+   <hr><h3>3 · Guardar para futuros Shorts</h3>
+   <p class="hint">Guarda los seis MP4 como <b>referencias</b> con su JSON en <code>13_REFERENCIAS_REPLICA</code>. No entrarán solos al mezclador de clips. Los recortes que Claude te devuelva podrás importarlos después desde «Añadir vídeos», etiquetados con skin, token, isla y función.</p>
+   <button id="v58StoreRefs" type="button" class="ghost">☁ Copiar referencias + cortes a Drive</button>
+  </div>
+ </div>
+</section>
+
 <section id="tab-biblioteca" class="tab">
   <div class="tab-intro"><span class="eyebrow">TU CONTENIDO</span><h2>Biblioteca de clips</h2><p>Todo el material disponible en Drive y los archivos añadidos desde tu ordenador. Los importados se guardan en la carpeta 10 sin borrar los originales.</p></div>
   <div class="card">
@@ -259,9 +291,9 @@
 </section>
 </main>
 <div id="toast" class="toast" hidden></div>
-<script src="templates.js?v=570"></script>
+<script src="templates.js?v=580"></script>
 <script src="mp4-muxer.js?v=33"></script>
-<script src="plantillas-v2.js?v=570"></script>
-<script src="app.js?v=570"></script>
+<script src="plantillas-v2.js?v=580"></script>
+<script src="app.js?v=580"></script>
 </body>
 </html>
