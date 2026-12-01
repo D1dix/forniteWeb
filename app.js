@@ -18,7 +18,7 @@ const cache = new Map(); // id -> {blob,url}
 function load(k, d){ try{ const v = localStorage.getItem(LS+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
 function toast(msg, ms=3500){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, ms); }
-const APP_VERSION='5.6';
+const APP_VERSION='5.7';
 function setStatus(){ const p=['v'+APP_VERSION]; p.push(S.el ? 'ElevenLabs ✓' : 'ElevenLabs ✗'); p.push(st.token ? 'Drive ✓' : 'Drive ✗'); $('status').textContent = p.join(' · '); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function today(){ return new Date().toISOString().slice(0,10); }
@@ -316,7 +316,7 @@ function cleanLib(list){
   const seen = new Set(); return list.filter(x => { if(bad(x)) return false; const k = String(x.did || (x.folder+'|'+x.name)).toLowerCase(); if(seen.has(k)) return false; seen.add(k); return true; });
 }
 // Los 447 archivos se muestran en Biblioteca; los exports/referencias quedan fuera del montaje automatico.
-const editorialAllowed = x => !/^(05_VIDEOS_EJEMPLO|08_SHORTS_LISTOS|09_NUESTROS_SHORTS_HECHOS)/i.test(x.folder||'') && !/\/(?:Fuentes_pesadas|Variantes|Archivados_metodos_antiguos)(?:\/|$)/i.test(x.folder||'') && !/^(EJEMPLO|NUESTRO|REF)__/i.test(x.name||'') && !(/07_CLIPS_NUESTRO_MAPA\/Gameplay/i.test(x.folder||'') && !/^MAPA__/.test(x.name||''));
+const editorialAllowed = x => !/^07_CLIPS_NUESTRO_MAPA_(?:RESPALDO|ANTERIOR)/i.test(x.folder||'') && !/^(05_VIDEOS_EJEMPLO|08_SHORTS_LISTOS|09_NUESTROS_SHORTS_HECHOS)/i.test(x.folder||'') && !/\/(?:Fuentes_pesadas|Variantes|Archivados_metodos_antiguos)(?:\/|$)/i.test(x.folder||'') && !/^(EJEMPLO|NUESTRO|REF)__/i.test(x.name||'') && !(/07_CLIPS_NUESTRO_MAPA\/Gameplay/i.test(x.folder||'') && !/^MAPA__/.test(x.name||''));
 const vids = () => cleanLib(st.lib.filter(x => isVideo(x.name) && editorialAllowed(x)));
 const media = () => cleanLib(st.lib.filter(x => (isVideo(x.name) || isImage(x.name)) && editorialAllowed(x)));
 const recentClips = () => new Set(load('hist', []).slice(-8).flatMap(h=>h.clips||[]));
@@ -397,11 +397,11 @@ const machineMarks = load('machineMarks', []);
 // Nombres que reconoce (ver GUIA_CLIPS.md): MAPA__nodo_xp__01 · MAPA__caja_fuerte__01 · MAPA__registradora__01 ·
 // MAPA__skin_aparece__<SKIN>__01 · MAPA__token_reveal__01 (o TOKEN__mapa_token_reveal_01 en 01_TOKEN).
 const NOT_OWN = /^(EJEMPLO|REF|NUESTRO|NOTICIA|REACCION)__|_(externo|youtube|ref)(_|\.|$)/i;
-const ownMap = x => !!x && /^07_CLIPS_NUESTRO_MAPA/.test(x.folder||'') && !/\/Variantes(?:\/|$)/i.test(x.folder||'') && /^MAPA__/.test(x.name) && !NOT_OWN.test(x.name);
+const ownMap = x => !!x && /^07_CLIPS_NUESTRO_MAPA(?:\/|$)/.test(x.folder||'') && !/\/Variantes(?:\/|$)/i.test(x.folder||'') && /^MAPA__/.test(x.name) && !NOT_OWN.test(x.name);
 const xpNodeClips = () => vids().filter(x=>ownMap(x) && /^MAPA__nodo_xp__/i.test(x.name)); // maquina_xp sin confirmar NO equivale a nodo XP
-const vaultClips = () => vids().filter(x=>ownMap(x) && (/^MAPA__caja_fuerte__(?:\d+)/i.test(x.name) || /^MAPA__(registradora|caja_abierta|boton)__/.test(x.name)));
+const vaultClips = () => vids().filter(x=>ownMap(x) && (/^MAPA__caja_fuerte__(?:\d+)/i.test(x.name) || /^MAPA__(registradora|caja_abierta|boton)__/.test(x.name) || /^MAPA__maquina_interaccion_x__/i.test(x.name)));
 // Llegada, maquina roja y senales XP no acreditan automaticamente apertura ni entrega.
-const approachClips = () => vids().filter(x=>ownMap(x) && /gameplay_(?:07|08|09|11)_|caja_fuerte_01\./i.test(x.name));
+const approachClips = () => vids().filter(x=>ownMap(x) && /gameplay_(?:07|08|09|11)_|caja_fuerte_01\.|recorrido_corto|caja_acercamiento/i.test(x.name));
 const tokenRevealClips = () => vids().filter(x=>(ownMap(x) && /^MAPA__token_reveal__/i.test(x.name)) || (/^01_TOKEN/.test(x.folder||'') && /^TOKEN__mapa_token_reveal_/i.test(x.name)));
 const skinInMapClips = skin => vids().filter(x=>ownMap(x) && /^MAPA__skin_aparece__/i.test(x.name) && (x.name.split('__')[2]||'').toUpperCase()===String(skin||'').toUpperCase());
 const isOwnMapItem = x => ownMap(x) || tokenRevealClips().includes(x);
@@ -461,7 +461,7 @@ function hookMedia(topic, skin){
   return chosen.map(x=>({x,score:newsScore(x,topic)+scoreClip(x,'hook',topic)*0.15}))
     .sort((a,b)=>b.score-a.score).map(v=>v.x);
 }
-const ownGameplay = () => vids().filter(x=>ownMap(x) && /^MAPA__gameplay/.test(x.name));
+const ownGameplay = () => vids().filter(x=>ownMap(x) && /^MAPA__(?:gameplay|recorrido)/i.test(x.name));
 // Complementos editoriales de la biblioteca; NO son demostraciones de premios en nuestra isla.
 const exampleClip = x => /^(05_VIDEOS_EJEMPLO|09_NUESTROS_SHORTS_HECHOS)/.test(x.folder||'') || /^(EJEMPLO|REF)__/.test(x.name);
 const supportClips = (re, count=2) => shuffle(vids().filter(x=>!ownMap(x) && !exampleClip(x) && re.test(x.folder+'/'+x.name))).slice(0,count);
@@ -1188,9 +1188,9 @@ function pickMapClip(mapItems){
   const cat=$('cat').value;
   const purpose=cat==='MAP_REWARD'?'sala':/STORY_TOKEN|FREE_TOKEN/.test(cat)?'machine':'any';
   const prefs={
-    sala:[/gameplay_09_|hacia_la_caja/i,/gameplay_08_|pasillo_rosa/i,/gameplay_07_|cuenta_atras/i,/sala_secreta/i],
-    machine:[/caja_fuerte|registradora|hacia_la_caja/i,/sala_secreta/i,/gameplay_02|gameplay_05/i],
-    any:[/hacia_la_caja|sala_secreta/i,/gameplay_05|gameplay_02/i,/gameplay_03|gameplay_06/i]
+    sala:[/recorrido_corto__hacia_boveda|gameplay_09_|hacia_la_caja/i,/recorrido_corto__pasillo|gameplay_08_|pasillo_rosa/i,/recorrido_medio|recorrido_largo/i,/sala_secreta/i],
+    machine:[/maquina_interaccion_x|caja_fuerte|registradora|hacia_la_caja/i,/tesoro_boveda|recorrido_corto/i,/recorrido_medio|recorrido_largo|gameplay_02|gameplay_05/i],
+    any:[/recorrido_corto|hacia_la_caja|sala_secreta/i,/recorrido_medio|gameplay_05|gameplay_02/i,/recorrido_largo|gameplay_03|gameplay_06/i]
   }[purpose];
   // Un favorito del usuario manda; de lo contrario, calidad según escena y menos reutilización.
   const ranked=mapItems.map(x=>({x, priority:isPreferred(x)?-10:(()=>{const p=prefs.findIndex(re=>re.test(x.name));return p<0?prefs.length:p;})(), used:usageCount(x)}));
@@ -1433,7 +1433,7 @@ async function renderOnce(mode){
       let i = starts.findIndex((s,k)=> t>=s && (k===segs.length-1 || t<starts[k+1]));
       if(i<0) i=0;
       if(i!==idx){ const v=segV[i]; if(idx>=0 && segV[idx]!==v) segV[idx].pause();
-        idx=i; segStart=starts[i]; try{ v.playbackRate = RATE; v.play().catch(()=>{}); }catch(e){} if(isMach ? (segs[i].reveal && segs[i-1] && segs[i-1].machine) : (i>0 && i%2===1 && !segs[i].menu)) flash=1; }
+        idx=i; segStart=starts[i]; try{ v.playbackRate = RATE; v.play().catch(()=>{}); }catch(e){} if(!st.v53TemplateId && (isMach ? (segs[i].reveal && segs[i-1] && segs[i-1].machine) : (i>0 && i%2===1 && !segs[i].menu))) flash=1; }
       const v = segV[idx];
       cx.fillStyle='#000'; cx.fillRect(0,0,W,H);
       const seg = segs[idx];
@@ -1451,7 +1451,7 @@ async function renderOnce(mode){
       else if(seg.closing){ cx.fillStyle='rgba(0,0,0,.55)'; cx.fillRect(0,0,W,H); const k=Math.min(1,(t-segStart)/0.35); txt('CÓDIGO', 540, 760, 110, '#ffffff'); txt(S.code, 540, 900, Math.round(120+30*k), cat.accent==='#ffffff'?'#ffd400':cat.accent, {maxW:1020}); txt(S.map, 540, 1050, 90, '#ffffff'); drawSub(t-segStart); }
       else {
         const revCat = /MAP_REWARD|STORY_TOKEN|FORTNITE_NEWS/.test($('cat').value) || isMach;
-        if(seg.machine){ const left = segStart+seg.dur - t; if(left < 1.1){ drawXButton((1.1-left)/1.1, left < 0.22); } }
+        // X REAL: el aviso de interacción ya aparece grabado dentro del clip. No dibujar una X artificial.
         if(seg.reveal && st.revealText && revCat){ const k=Math.min(1,(t-segStart)/0.3); txt(st.revealText, 540, 400, Math.round(120*(0.6+0.4*k)), accent, {maxW:1020, rot:-0.04}); if(st.reveal2Text && isMach){ const k2=Math.max(0,Math.min(1,(t-segStart-0.25)/0.3)); if(k2>0) txt(st.reveal2Text, 540, 540, Math.round(104*(0.6+0.4*k2)), '#ffffff', {maxW:1000, rot:-0.04}); } }
         else if(seg.menu && isMach && t >= 2.1){ txt('CÓDIGO', 540, 330, 96, '#ffffff', {rot:-0.03}); txt(S.code, 540, 450, 112, '#ffd400', {maxW:1020, rot:-0.03}); }
         else if(seg.map && st.midText && revCat){ txt(st.midText, 540, 400, 104, '#ffffff', {maxW:1000, rot:-0.03}); }
@@ -1840,7 +1840,13 @@ function v53RoleMatch(it,role,category){
     // Los clips de caja/token no entran en escenas de skin aunque estén bajo el mapa.
     if(category==='skin' && /token|pirat|logo/i.test(n))return false;
     if(category==='skin' && role!=='isla_maquina_interaccion' && /maquina|registradora|caja_fuerte|tesoro/i.test(n))return false;
-    if(role==='isla_maquina_interaccion' && /maquina_xp|gameplay_0[1-9]/i.test(n))return false;
+    // En el paquete 07 nuevo, SOLO estos clips tienen X de Fortnite verificada dentro de la grabación.
+    if(role==='isla_maquina_interaccion' && /^MAPA__maquina_interaccion_x__/i.test(n))return true;
+    if(role==='isla_maquina_interaccion' && (/maquina_xp|xp_visual|gameplay_0[1-9]/i.test(n)))return false;
+    if(role==='isla_maquina_interaccion' && /^(MAPA__recorrido|MAPA__tesoro|MAPA__caja_acercamiento)/i.test(n))return false;
+    if(role==='isla_recorrido'||role==='isla_gameplay'||role==='isla_pasillo'){
+      if(/^MAPA__(?:maquina_interaccion_x|xp_visual|caja_acercamiento|tesoro_boveda)/i.test(n))return false;
+    }
     return V53_MAP_ROLE[role].test(n);
   }
   if(role.startsWith('skin_')){
@@ -1873,12 +1879,19 @@ function v53Candidates(scene,category){
   return pool.map(x=>{
     const first=Math.max(0,roles.findIndex(r=>v53RoleMatch(x,r,category)));
     const f=x.folder||'',n=x.name||'', isIsland=roles[first]?.startsWith('isla_');
-    const shortPreferred=isIsland?((/^MAPA__gameplay_0[1-6]_/.test(n)?-125:0)+(x.size>40*1024*1024?-100:x.size>15*1024*1024?-35:0)+(/pasillo|cuenta_atras|gameplay_07|gameplay_08|gameplay_11/i.test(n)?40:0)):0;
+    const plannedSeconds=+scene.duration_s||3;
+    const isLong=/^MAPA__recorrido_largo__/i.test(n),isMedium=/^MAPA__recorrido_medio__/i.test(n),isShort=/^MAPA__recorrido_corto__/i.test(n);
+    // Los clips largos son útiles para recorridos largos. No descartarlos por peso: alternar según tiempo y uso.
+    const durationPreference=isIsland ? (isLong?(plannedSeconds>=5?60:-35):isMedium?(plannedSeconds>=4?40:5):isShort?(plannedSeconds<=6?48:20):0):0;
+    const interactionPreference=scene.roles?.includes('isla_maquina_interaccion') && /^MAPA__maquina_interaccion_x__/i.test(n)?220:0;
+    const codePreference=scene.roles?.includes('isla_busqueda_codigo')?( /menu_codigo_y_isla/i.test(n)?150:/menu_buscar_codigo/i.test(n)?-30:0 ):0;
+    const shortPreferred=durationPreference+interactionPreference+codePreference;
     const preferred=(x.src==='local'?80:0)+(isPreferred(x)?30:0)+(Math.max(0,roles.length-first)*4)+shortPreferred;
     const k=clipKey(x),recent=hist.slice(-12),last4=recent.slice(-4);
     const in4=last4.reduce((a,h)=>a+(h.clipKeys?.includes(k)||h.clips?.includes(n)?1:0),0);
     const in12=recent.reduce((a,h)=>a+(h.clipKeys?.includes(k)||h.clips?.includes(n)?1:0),0);
     const repeatedIntro=/hacia_la_caja|caja_fuerte_01|gameplay_09/i.test(n)?-18:0;
+    const variantBias=/07_VARIANTES_APROVECHABLES/.test(f)?-8:0;
     // Prioriza una pantalla final real; después, la misión compartida con Lobo y Gato.
     // Las imágenes de 02_SKINS/Imagenes también están disponibles como escenas fijas.
     const sharedMission=/^LOBO_Y_GATO__mision_completada\./i.test(n);
@@ -1899,7 +1912,7 @@ function v53Candidates(scene,category){
       (/__taquilla/i.test(n)?125:/__cuerpo|__inicio/i.test(n)?80:/__estilo/i.test(n)?30:0) : 0;
     const exactLobby=scene.roles?.includes('skin_lobby')? (/__lobby|lobby/i.test(n)?45:0):0;
     const tokenBR=scene.roles?.some(r=>r.startsWith('token_br_')) ? (/^TOKEN__br_/i.test(n)?145:/^BR__/i.test(n)?-95:0):0;
-    return {x,score:preferred+scoreClip(x,roles[first]?.startsWith('isla_')?'map':'',category==='skin'?v5Normalize($('skin').value):'',1)-usageCount(x)*4-in4*180-in12*24+repeatedIntro+explicitReward+sharedMissionBoost+exactSubjectRewardBoost+exactAction+exactLobby+introPriority+tokenBR};
+    return {x,score:preferred+scoreClip(x,roles[first]?.startsWith('isla_')?'map':'',category==='skin'?v5Normalize($('skin').value):'',1)-usageCount(x)*4-in4*180-in12*24+repeatedIntro+variantBias+explicitReward+sharedMissionBoost+exactSubjectRewardBoost+exactAction+exactLobby+introPriority+tokenBR};
   }).sort((a,b)=>b.score-a.score).slice(0,60).map(y=>y.x);
 }
 function v53ChoiceHTML(b,i){
@@ -1917,7 +1930,7 @@ function v53ValidateAndPlan(){
     if(!b?.item || b.v53Slot!==s.id)return {error:'escena '+(i+1)+' fuera de orden; restaura la plantilla'};
     if(!v53Candidates(s,t.category).some(x=>x.id===b.item.id))return {error:'clip no válido para '+s.id+': '+b.item.name};
     const d=Math.min(12,Math.max(.5,+b.dur||s.duration_s));
-    segs.push({item:b.item,start:Math.max(0,+b.start||0),dur:d,frame:b.frame||'auto',machine:/maquina_x|boton_x/.test(s.id),reveal:/recompensa|salida|premio|token_out|cierre/.test(s.id),v53:true});
+    segs.push({item:b.item,start:Math.max(0,+b.start||0),dur:d,frame:b.frame||'auto',machine:false,reveal:/recompensa|salida|premio|token_out|cierre/.test(s.id),v53:true});
   }
   const total=segs.reduce((a,x)=>a+x.dur,0);
   if(total>32)return {error:'duración '+total+'s supera 32 s; reduce los tiempos'};
@@ -1959,6 +1972,8 @@ function v53Populate(){
   if(V53_TEMPLATES[prev] && allowed(V53_TEMPLATES[prev])) select.value=prev;
   if(!select.value) $('v53Status').textContent='Elige una plantilla. Las reacciones sobre un vídeo terminado aún necesitan un compositor adicional.';
 }
+// __D2p6s => 2.6 s. Hace posible terminar EXACTAMENTE donde aparece la X real.
+function v57KnownDuration(name){ const m=String(name||'').match(/__D(\d+)p(\d+)s(?:__|\.)/i);return m?Number(m[1]+'.'+m[2]):null; }
 function v53Compose(){
   const t=V53_TEMPLATES[$('v53Template').value];
   if(!t){toast('Selecciona una plantilla compatible. Las reacciones post-render y 30 s no están activadas.');return false;}
@@ -1970,7 +1985,9 @@ function v53Compose(){
     const best=xs.find(x=>!used.has(clipKey(x)))||xs[0];
     if(!best){notes.push('Escena '+(i+1)+' ('+s.id+'): no hay clip con el rol requerido');continue;}
     used.add(clipKey(best));
-    basket.push({item:best,start:0,dur:s.duration_s,frame:'auto',v53Slot:s.id});
+    const available=v57KnownDuration(best.name);
+    const planned=available?Math.min(s.duration_s,Math.max(0.5,available-0.06)):s.duration_s;
+    basket.push({item:best,start:0,dur:Math.round(planned*100)/100,frame:'auto',v53Slot:s.id});
   }
   if(notes.length){
     $('v53Status').textContent='No he montado la plantilla porque faltan clips: '+notes.join(' · ')+'. Puedes subirlos y etiquetarlos desde Crear Short.';
