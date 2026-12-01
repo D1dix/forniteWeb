@@ -18,7 +18,7 @@ const cache = new Map(); // id -> {blob,url}
 function load(k, d){ try{ const v = localStorage.getItem(LS+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
 function toast(msg, ms=3500){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, ms); }
-const APP_VERSION='5.4';
+const APP_VERSION='5.6';
 function setStatus(){ const p=['v'+APP_VERSION]; p.push(S.el ? 'ElevenLabs ✓' : 'ElevenLabs ✗'); p.push(st.token ? 'Drive ✓' : 'Drive ✗'); $('status').textContent = p.join(' · '); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function today(){ return new Date().toISOString().slice(0,10); }
@@ -186,7 +186,8 @@ async function loadDrive(){
     await dWalk(root, '');
     renderLib();
     const skipped=st.driveSkipped.length;
-    const msg='Biblioteca cargada: '+st.lib.length+' archivos binarios'+
+    const numSkins=st.lib.filter(x=>/^02_SKINS\//i.test(x.folder||'')&&(isVideo(x.name)||isImage(x.name))).length;
+    const msg='Biblioteca cargada: '+st.lib.length+' archivos binarios · 02_SKINS: '+numSkins+ ' archivos multimedia'+
       (skipped?' · '+skipped+' documento(s) o atajo(s) excluidos para evitar errores 403.':'');
     $('libInfo').textContent=msg; toast(msg,skipped?8000:3500);
 }
@@ -264,12 +265,14 @@ function renderLib(){
   const items = st.lib.filter(x => (!q || x.name.toUpperCase().includes(q)) && (!fsel || x.folder===fsel));
   $('libInfo').textContent = st.lib.length ? items.length+' de '+st.lib.length+' archivos' : 'Biblioteca vacía.';
   if($('v51MediaCount')) $('v51MediaCount').textContent=String(st.lib.length);
-  if($('v51SkinsCount')) $('v51SkinsCount').textContent=String(new Set(st.lib.filter(x=>/^02_SKINS|^03_REACCIONES|^10_CLIPS_IMPORTADOS/.test(x.folder||'')).map(x=>skinOf(x.name)).filter(x=>!['TOKEN','BUG','MAPA','OTRO'].includes(x))).size);
-  $('libGrid').innerHTML = items.slice(0,500).map(x => '<div class="item"><div class="nm">'+(isPreferred(x)?'⭐ ':'')+esc(x.name)+'</div><div class="fd">'+esc(x.folder)+(x.size?' · '+(x.size/1048576).toFixed(1)+' MB':'')+'</div><div class="acts">'+(isVideo(x.name)?'<button class="ghost" data-v="'+esc(x.id)+'">Ver</button><button data-a="'+esc(x.id)+'">＋</button><button class="ghost" data-star="'+esc(x.id)+'" title="'+(isPreferred(x)?'Quitar prioridad':'Marcar clip favorito')+'">'+(isPreferred(x)?'⭐':'☆')+'</button>':'')+'</div></div>').join('');
-  const skins = [...new Set(st.lib.filter(x=>x.folder.startsWith('02_SKINS')||x.folder.startsWith('03_')||x.folder.startsWith('10_CLIPS_IMPORTADOS')).map(x=>skinOf(x.name)))].filter(s=>!['TOKEN','BUG','OTRO','NOTICIA','MAPA'].includes(s)).sort();
+  const skinNames=[...new Set(st.lib.filter(x=>/^02_SKINS\//i.test(x.folder||'') && (isVideo(x.name)||isImage(x.name)))
+    .map(x=>skinOf(x.name)).filter(x=>x && !['TOKEN','BUG','MAPA','OTRO','LOBO_Y_GATO','PICO','PAVOS'].includes(x)))];
+  if($('v51SkinsCount')) $('v51SkinsCount').textContent=String(skinNames.length);
+  $('libGrid').innerHTML = items.slice(0,500).map(x => '<div class="item"><div class="nm">'+(isPreferred(x)?'⭐ ':'')+esc(x.name)+'</div><div class="fd">'+esc(x.folder)+(x.size?' · '+(x.size/1048576).toFixed(1)+' MB':'')+'</div><div class="acts">'+((isVideo(x.name)||isImage(x.name))?'<button class="ghost" data-v="'+esc(x.id)+'">'+(isImage(x.name)?'Imagen':'Ver')+'</button><button data-a="'+esc(x.id)+'">＋</button><button class="ghost" data-star="'+esc(x.id)+'" title="'+(isPreferred(x)?'Quitar prioridad':'Marcar clip favorito')+'">'+(isPreferred(x)?'⭐':'☆')+'</button>':'')+'</div></div>').join('');
+  const skins = [...new Set(st.lib.filter(x=>x.folder.startsWith('02_SKINS')||x.folder.startsWith('03_')||x.folder.startsWith('10_CLIPS_IMPORTADOS')).map(x=>skinOf(x.name)))].filter(s=>!['TOKEN','BUG','OTRO','NOTICIA','MAPA','LOBO_Y_GATO','PICO','PAVOS'].includes(s)).sort();
   $('skinlist').innerHTML = skins.map(s=>'<option value="'+esc(s)+'">').join('');
   if(typeof v54LibraryStatus==='function') v54LibraryStatus();
-  const mus = st.lib.filter(x=>isAudio(x.name) && /^06_MUSICA_Y_SONIDOS\/Musica_libre/.test(x.folder));
+  const mus = st.lib.filter(x=>isAudio(x.name) && (/^06_MUSICA_Y_SONIDOS\/Musica_libre/.test(x.folder) || /^10_CLIPS_IMPORTADOS/.test(x.folder)) && !/voz_ejemplo|voice_sample|sfx__|efecto|whoosh/i.test(x.name));
   $('libMusic').innerHTML = '<option value="">— ninguna —</option>' + mus.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');
 }
 $('libSearch').oninput = renderLib; $('libFolder').onchange = renderLib;
@@ -279,10 +282,10 @@ $('libGrid').addEventListener('click', async e => {
   const it = st.lib.find(x=>x.id===(b.dataset.v||b.dataset.a||b.dataset.star)); if(!it) return;
   if(b.dataset.star){ togglePreferred(it); return; }
   if(b.dataset.a){ addToBasket(it); return; }
-  b.disabled = true; try{ const c = await dBlob(it); previewItem = it; $('previewVideo').src = c.url; $('previewName').textContent = it.name; $('previewBox').hidden=false; $('previewVideo').play().catch(()=>{}); }catch(err){ toast(err.message); } b.disabled=false;
+  b.disabled = true; try{ const c = await dBlob(it); previewItem = it; const still=isImage(it.name); $('previewVideo').hidden=still; $('previewStill').hidden=!still; if(still){$('previewVideo').pause();$('previewVideo').removeAttribute('src');$('previewStill').src=c.url;}else{$('previewStill').removeAttribute('src');$('previewVideo').src=c.url;$('previewVideo').play().catch(()=>{});} $('previewName').textContent = it.name; $('previewBox').hidden=false; }catch(err){ toast(err.message); } b.disabled=false;
 });
 $('btnMarkMachine').onclick = () => {
-  if(!previewItem) return toast('Abre primero un clip con «Ver».');
+  if(!previewItem || isImage(previewItem.name)) return toast('Abre primero un vídeo de máquina con «Ver».');
   if(!ownMap(previewItem)) return toast('Para la caja fuerte marca un clip clasificado de nuestra isla en 07_CLIPS_NUESTRO_MAPA.',6000);
   const at = $('previewVideo').currentTime;
   machineMarks.push({id:previewItem.id, name:previewItem.name, t:Math.max(0, +(at-2).toFixed(2))});
@@ -290,7 +293,7 @@ $('btnMarkMachine').onclick = () => {
   toast('📍 Marcado '+previewItem.name+' a los '+at.toFixed(1)+' s. Ya lo usa el formato «Máquina → sale skin».', 5000);
 };
 $('btnUndoMark').onclick = () => { if(machineMarks.pop()){ save('machineMarks', machineMarks); showMarks(); toast('Última marca borrada.'); } };
-$('btnAddPreview').onclick = () => { if(previewItem) addToBasket(previewItem, +$('previewVideo').currentTime.toFixed(1)); };
+$('btnAddPreview').onclick = () => { if(previewItem) addToBasket(previewItem, isImage(previewItem.name)?0:+$('previewVideo').currentTime.toFixed(1)); };
 function addToBasket(it, start=0){ st.basket.push({item:it, start, dur:0, frame:'auto'}); renderBasket(); toast('Añadido: '+it.name); if(!$('skin').value) $('skin').value = skinOf(it.name); }
 function renderBasket(){
   $('basket').innerHTML = st.basket.map((b,i)=>'<li'+(st.v53TemplateId?' class="v53-line"':'')+'>'+(st.v53TemplateId?'<div class="v53-current">Escena '+(i+1)+': '+esc(b.v53Slot||'')+'</div>':'')+'<span class="nm">'+(i===0?'🎣 ':i===st.basket.length-1&&i>0?'🏁 ':'')+esc(b.item.name)+'</span><input type="number" step="0.1" min="0" value="'+b.start+'" data-i="'+i+'" title="Segundo de inicio"><select data-f="'+i+'" title="Encuadre">'+[['auto','Auto'],['L','Izquierda'],['C','Centro'],['R','Derecha'],['full','Entero']].map(o=>'<option value="'+o[0]+'"'+(b.frame===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>'+(st.v53TemplateId?'<input class="v53-length" type="number" step="0.5" min="0.5" max="12" value="'+b.dur+'" data-v53dur="'+i+'" title="Duración en el Short (segundos)">'+v53ChoiceHTML(b,i):'')+'<button class="ghost" data-up="'+i+'">↑</button><button class="ghost" data-del="'+i+'">✕</button></li>').join('') || '<li><span class="nm">Sin clips todavía</span></li>';
@@ -377,9 +380,9 @@ function pickRanked(pool,role='',subject='',count=1,used=new Set()){
     .slice(0,count).map(o=>{used.add(clipKey(o.x));return o.x});
 }
 function coherentSkinSequence(skin,nIntro=1,nGame=1,nReveal=1){
-  const pool=vids().filter(x=>/^(02_SKINS\/|10_CLIPS_IMPORTADOS)/.test(x.folder||'') && skinOf(x.name)===skin && !/__pico|^PICO_|PAVOS/i.test(x.name));
+  const pool=v5Pool(skin).filter(x=>!/victoria|victory.royale/i.test(x.name));
   const used=new Set();
-  const intro=pickRanked(pool.filter(x=>/Cuando_sale_inicio_y_final|__inicio|__taquilla|__cuerpo|__estilo/i.test(x.folder+'/'+x.name)),'intro',skin,nIntro,used);
+  const intro=pickRanked(pool.filter(x=>/Cuando_sale_inicio_y_final|Imagenes|__inicio|__taquilla|__cuerpo|__estilo/i.test(x.folder+'/'+x.name) && !v56SharedMission(x,skin)),'intro',skin,nIntro,used);
   const game=pickRanked(pool.filter(x=>/Gameplay_con_la_skin|__gameplay/i.test(x.folder+'/'+x.name)),'action',skin,nGame,used);
   const reveal=pickRanked(pool.filter(x=>/Recompensa_completa|__final|__recompensa|mision_completada/i.test(x.folder+'/'+x.name)),'reveal',skin,nReveal,used);
   if(!intro.length) intro.push(...pickRanked(pool,'intro',skin,1,used));
@@ -492,9 +495,18 @@ const V5_TEMPLATES = Object.freeze({
 const v5SavedLayouts=load('v5SavedLayouts', []);
 const v5Id=()=>($('v5Template')?.value||'');
 const v5Normalize=s=>String(s||'').trim().toUpperCase().replace(/\s+/g,'_');
+// Incluye vídeo e imagen de todas las subcarpetas de 02_SKINS.
+// LOBO_Y_GATO es material del evento compartido, pero no una skin desbloqueada.
+function v56SharedMission(x,subject){
+  return /^(LOBO_MUERTE|GATO_CON_BOTAS)$/.test(subject) &&
+    /^02_SKINS\/(?:Imagenes|Misiones)(?:\/|$)/i.test(x.folder||'') &&
+    /^LOBO_Y_GATO__mision_completada\.(?:mp4|jpe?g|png|webp)$/i.test(x.name||'');
+}
 function v5Pool(skin){
   const s=v5Normalize(skin);
-  return vids().filter(x=>skinOf(x.name)===s && /^(02_SKINS\/|10_CLIPS_IMPORTADOS)/.test(x.folder||'') && !/pico|^PAVOS/.test(x.name));
+  return media().filter(x=>/^(02_SKINS\/|10_CLIPS_IMPORTADOS)/i.test(x.folder||'') &&
+    (skinOf(x.name)===s || v56SharedMission(x,s)) &&
+    !/(?:__pico|^PICO_|PAVOS|pico_hoces|__mochila)/i.test(x.name));
 }
 function v5ReactionPool(skin){
   const s=v5Normalize(skin);
@@ -506,7 +518,10 @@ function v5TemplateClips(id,skin,ignoreKeys=new Set()){
   const pool=v5Pool(skin), used=new Set(ignoreKeys);
   // Cada slot consume otro clip; la prioridad de favoritas e historial la da scoreClip.
   const intro=pool.filter(x=>/Cuando_sale_inicio_y_final|__inicio|__taquilla|__cuerpo|__estilo/i.test(x.folder+'/'+x.name));
-  const action=pool.filter(x=>/Gameplay_con_la_skin|__gameplay|__victoria/i.test(x.folder+'/'+x.name));
+  // Los pares de reacción (CRASH, CHARLIE, SILVER...) no tienen gameplay BR propio.
+  // En ese caso mostrar otra pose/presentación de ESA MISMA SKIN, no bloquearlo ni mezclar otras skins.
+  const realAction=pool.filter(x=>/Gameplay_con_la_skin|__gameplay/i.test(x.folder+'/'+x.name));
+  const action=realAction.length?realAction:(t.kind==='reaction'?pool.filter(x=>/__final|taquilla|estilo|__inicio/i.test(x.name)):[]);
   const reveal=pool.filter(x=>/Recompensa_completa|__final|__recompensa|mision_completada/i.test(x.folder+'/'+x.name));
   const reaction=v5ReactionPool(skin);
   const chosen=[];
@@ -517,7 +532,7 @@ function v5TemplateClips(id,skin,ignoreKeys=new Set()){
     if(picked) chosen.push({item:picked,start:0.2,dur:0,frame:'auto',v5Slot:slot});
   }
   if(!chosen.some(x=>x.v5Slot==='intro'))return {skin,clips:[],error:'Falta presentación de '+skin};
-  if(!chosen.some(x=>x.v5Slot==='action'))return {skin,clips:[],error:'Falta gameplay de '+skin};
+  if(t.kind==='skin'&&!chosen.some(x=>x.v5Slot==='action'))return {skin,clips:[],error:'Falta gameplay de '+skin};
   if(t.kind==='reaction'&&!chosen.some(x=>x.v5Slot==='reaction'))return {skin,clips:[],error:'No hay reacción etiquetada para '+skin};
   // Si no hay recompensa, se puede previsualizar, pero no se promete desbloqueo.
   return {skin,clips:chosen,islandLast:true,reward:null,templateId:id,
@@ -526,7 +541,8 @@ function v5TemplateClips(id,skin,ignoreKeys=new Set()){
 function v5BuildScript(next=false){
   const id=st.v5TemplateId||v5Id();const t=V5_TEMPLATES[id]; if(!t)return false;
   const sk=($('skin').value||'').trim().replace(/_/g,' '), es=$('lang').value==='es';
-  const hasReveal=st.basket.some(x=>x.v5Slot==='reveal' || (/^02_SKINS/.test(x.item.folder||'') && /recompensa|__final/i.test(x.item.name)));
+  const sharedMission=st.basket.some(x=>/^LOBO_Y_GATO__mision_completada/i.test(x.item?.name||''));
+  const hasReveal=!sharedMission && st.basket.some(x=>x.v5Slot==='reveal' || (/^02_SKINS/.test(x.item.folder||'') && /recompensa|__final/i.test(x.item.name)));
   const variant=(st.tplIdx+(next?1:0))%3;
   if(next) st.tplIdx++;
   const hookES=t.kind==='reaction'?[
@@ -985,6 +1001,8 @@ function storyCoverClip(){
   return selected;
 }
 function ensureStory(){
+  // Modo sin voz: una voz vacía es deliberada y NO debe regenerar el guion largo.
+  if(st.v55NoNarration && st.story && st.story.signature===storySignature())return;
   if(!st.story || st.story.signature!==storySignature() || !$('voiceText').value.trim()){
     st.voice=null; st.words=[];
     st.tplIdx=0; makeScript(false);
@@ -1332,7 +1350,7 @@ async function renderOnce(mode){
     if(!storyboard || storyboard.error)throw new Error('Plantilla v5.3: '+(storyboard?.error||'incompleta'));
     total=storyboard.total;
   }
-  if(!voiceBuf) words = fakeWords($('voiceText').value, 0.4, Math.max(1,total-0.8));
+  if(!voiceBuf) words = fakeWords(st.v55NoNarration? $('hook').value : $('voiceText').value, 0.4, Math.max(1,total-0.8));
   else words = words.map(w=>({w:w.w, s:w.s+0.25, e:w.e+0.25}));
   const segs = storyboard ? storyboard.segs : (isMach ? planMachine(total, menuItem, mapItems) : plan(total, menuItem, mapItems));
   // música y efectos
@@ -1367,7 +1385,7 @@ async function renderOnce(mode){
     const master = ac.createGain(); master.connect(out);
     master.gain.setValueAtTime(1, t0); master.gain.setValueAtTime(1, t0+total-1); master.gain.linearRampToValueAtTime(0, t0+total);
     if(voiceBuf){ const s=ac.createBufferSource(); s.buffer=voiceBuf; s.connect(master); s.start(t0+0.25); }
-    if(musicBuf){ const s=ac.createBufferSource(); s.buffer=musicBuf; const g=ac.createGain(); g.gain.value = voiceBuf?0.16:0.45; if(voiceBuf){ g.gain.setValueAtTime(0.16,t0); g.gain.setValueAtTime(0.16,t0+total-2.3); g.gain.linearRampToValueAtTime(0.4,t0+total-2.0);} s.connect(g); g.connect(master); s.start(t0, 0, total); }
+    if(musicBuf){ const s=ac.createBufferSource(); s.buffer=musicBuf; s.loop=musicBuf.duration<total; const g=ac.createGain(); g.gain.value = voiceBuf?0.16:0.45; if(voiceBuf){ g.gain.setValueAtTime(0.16,t0); g.gain.setValueAtTime(0.16,t0+total-2.3); g.gain.linearRampToValueAtTime(0.4,t0+total-2.0);} s.connect(g); g.connect(master); s.start(t0, 0, total); }
     let tt=0, dinged=false; segs.forEach((s,i)=>{
       const flashCut = isMach ? (s.reveal && segs[i-1] && segs[i-1].machine) : (i>0 && i%2===1 && !s.menu);
       if(flashCut && sfxBuf){ const x=ac.createBufferSource(); x.buffer=sfxBuf; const g=ac.createGain(); g.gain.value=0.4; x.connect(g); g.connect(master); x.start(Math.max(0, t0+tt-0.15)); }
@@ -1619,7 +1637,9 @@ $('btnCoverDrive').onclick = async () => { if(!st.cover) return toast('Haz la po
 function pubTexts(langs){
   const skin = ($('skin').value||'').replace(/_/g,' ').trim();
   const cat = $('cat').value;
-  const musicCredit = $('libMusic').value && /MUSICA__/.test(($('libMusic').selectedOptions[0]||{}).text||'') ? '\n\nMusic: '+($('libMusic').selectedOptions[0].text.replace(/^MUSICA__/,'').replace(/\.\w+$/,'').replace(/_/g,' '))+' – Kevin MacLeod (incompetech.com), CC BY 4.0' : '';
+  const musicSelected=($('libMusic').selectedOptions[0]||{}).text||'';
+  const kevinNames=/Fluffing_a_Duck|Investigations|Monkeys_Spinning_Monkeys|Pixel_Peeker_Polka|Run_Amok|Scheming_Weasel|Sneaky_Snitch|Wallpaper/i;
+  const musicCredit=musicSelected&&kevinNames.test(musicSelected)?'\n\nMusic: '+musicSelected.replace(/^MUSICA__/,'').replace(/\.\w+$/,'').replace(/_/g,' ')+' – Kevin MacLeod (incompetech.com), CC BY 4.0':'';
   return langs.map(l => {
     const P = window.PZ_PUB[l];
     const baseLang = (l==='es') ? 'es' : 'en';
@@ -1781,14 +1801,14 @@ const V53_MAP_ROLE={
   skin_taquilla:/__taquilla|__cuerpo|__inicio|__estilo|Cuando_sale_inicio_y_final/i,
   skin_lobby:/__lobby|\blobby\b/i,
   skin_gameplay_br:/__gameplay|Gameplay_con_la_skin|__victoria/i,
-  skin_recompensa:/__recompensa|__final|objetos|Recompensa_completa/i,
+  skin_recompensa:/__recompensa|__final|objetos|Recompensa_completa|__mision_completada/i,
   token_br_gameplay:/^TOKEN__br_|^BR__|Battle.Royale|11_GAMEPLAY_BR/i,
   token_br_aparicion:/^TOKEN__br_|__aparicion_br|__obtencion_br/i,
   token_br_obtencion_verificada:/__obtencion_verificada/i,
   token_pantalla_recompensa:/pantalla_reclamar|recompensa|objeto|You.found|pirate.shop|token_.*adquirid/i,
-  token_aparicion:/token.*(sale|aparece|salida|animacion)|pirate.shop|token.*logo|tokens?.*caja/i,
-  token_resultado_visual:/token.*(resultado|recompensa|reclamar|adquirid|aparece|salida)|pirate.shop/i,
-  token_maquina:/token.*(maquina|registradora|caja_fuerte)|maquina.*token/i,
+  token_aparicion:/token.*(sale|aparece|salida|animacion|logo|you_found)|pirate.shop|tokens?.*caja/i,
+  token_resultado_visual:/token.*(resultado|recompensa|reclamar|adquirid|aparece|salida|logo|you_found|pantalla)|pirate.shop|YOU_FOUND_PIRATE/i,
+  token_maquina:/token.*(maquina|registradora|caja_fuerte|tienda_pirata)|maquina.*token|pirate.*shop.*maquina/i,
   token_caja:/token.*(caja|cofre)|cofre.*token/i,
   isla_busqueda_codigo:/^MAPA__menu_(buscar_codigo|codigo_y_isla)|__codigo_isla|__buscar_codigo/i,
   isla_recorrido:/gameplay|recorrido|pasillo|sala|isla|caja|tesoro/i,
@@ -1797,6 +1817,7 @@ const V53_MAP_ROLE={
   isla_sala_secreta:/sala_secreta|pasillo|gameplay/i,
   isla_caja_recompensa:/caja|tesoro|cofre|gameplay/i,
   isla_maquina:/maquina|gameplay/i,
+  isla_maquina_interaccion:/^MAPA__(maquina|caja_fuerte__|registradora|boton)|__boton_x|__interaccion/i,
   noticia_x:/tweet|twitter|hypex|\bx\b/i,
   noticia_tiktok:/tiktok/i,
   noticia_web:/noticia|web|filtracion|news/i,
@@ -1806,6 +1827,7 @@ function v53RoleMatch(it,role,category){
   const f=it.folder||'', n=it.name||'', all=f+'/'+n;
   if(!isVideo(n)&&!isImage(n))return false;
   if(!editorialAllowed(it))return false;
+  if(role.startsWith('skin_') && /victoria|victory.royale|victory_royale/i.test(n))return false;
   if(role==='isla_busqueda_codigo')return /^(07_CLIPS_NUESTRO_MAPA\/Menu_con_el_codigo|10_CLIPS_IMPORTADOS)/i.test(f) && V53_MAP_ROLE[role].test(n);
   if(role.startsWith('isla_')){
     const looksLikeIsland=/^07_CLIPS_NUESTRO_MAPA\/Gameplay/i.test(f) && /^MAPA__/.test(n) ||
@@ -1816,12 +1838,21 @@ function v53RoleMatch(it,role,category){
     if($('v53IslandScope').value==='lucky' && !(/^07_CLIPS_NUESTRO_MAPA\//i.test(f)&&/^MAPA__/.test(n)))return false;
     if(externalTokenIsland)return role==='isla_recorrido'||role==='isla_gameplay';
     // Los clips de caja/token no entran en escenas de skin aunque estén bajo el mapa.
-    if(category==='skin' && /token|pirat|maquina|registradora|caja_fuerte|tesoro|logo/i.test(n))return false;
+    if(category==='skin' && /token|pirat|logo/i.test(n))return false;
+    if(category==='skin' && role!=='isla_maquina_interaccion' && /maquina|registradora|caja_fuerte|tesoro/i.test(n))return false;
+    if(role==='isla_maquina_interaccion' && /maquina_xp|gameplay_0[1-9]/i.test(n))return false;
     return V53_MAP_ROLE[role].test(n);
   }
   if(role.startsWith('skin_')){
     const subject=v5Normalize($('skin').value);
-    if(!subject || !/^(02_SKINS\/|10_CLIPS_IMPORTADOS)/i.test(f) || skinOf(n)!==subject || /pico|^PAVOS/.test(n))return false;
+    // LOBO_Y_GATO es un recurso COMPARTIDO del evento (también válido para el Short de Lobo).
+    // Solo sirve para mostrar 'misión completada'; NO acredita desbloqueo de la skin.
+    const sharedMission=role==='skin_recompensa' && v56SharedMission(it,subject);
+    if(!subject || !/^(02_SKINS\/|10_CLIPS_IMPORTADOS)/i.test(f) || (skinOf(n)!==subject&&!sharedMission) || /pico|^PAVOS/.test(n))return false;
+    if(sharedMission)return true;
+    if(role==='skin_lobby')return V53_MAP_ROLE.skin_lobby.test(all) || V53_MAP_ROLE.skin_taquilla.test(all);
+    if(role==='skin_gameplay_br')return V53_MAP_ROLE.skin_gameplay_br.test(all) || V53_MAP_ROLE.skin_lobby.test(all) || V53_MAP_ROLE.skin_taquilla.test(all);
+    if(role==='skin_recompensa')return V53_MAP_ROLE.skin_recompensa.test(all) || V53_MAP_ROLE.skin_taquilla.test(all) || V53_MAP_ROLE.skin_lobby.test(all);
     return V53_MAP_ROLE[role]?.test(all) || false;
   }
   if(role.startsWith('token_')){
@@ -1844,7 +1875,31 @@ function v53Candidates(scene,category){
     const f=x.folder||'',n=x.name||'', isIsland=roles[first]?.startsWith('isla_');
     const shortPreferred=isIsland?((/^MAPA__gameplay_0[1-6]_/.test(n)?-125:0)+(x.size>40*1024*1024?-100:x.size>15*1024*1024?-35:0)+(/pasillo|cuenta_atras|gameplay_07|gameplay_08|gameplay_11/i.test(n)?40:0)):0;
     const preferred=(x.src==='local'?80:0)+(isPreferred(x)?30:0)+(Math.max(0,roles.length-first)*4)+shortPreferred;
-    return {x,score:preferred+scoreClip(x,roles[first]?.startsWith('isla_')?'map':'',category==='skin'?v5Normalize($('skin').value):'',1)-usageCount(x)*3};
+    const k=clipKey(x),recent=hist.slice(-12),last4=recent.slice(-4);
+    const in4=last4.reduce((a,h)=>a+(h.clipKeys?.includes(k)||h.clips?.includes(n)?1:0),0);
+    const in12=recent.reduce((a,h)=>a+(h.clipKeys?.includes(k)||h.clips?.includes(n)?1:0),0);
+    const repeatedIntro=/hacia_la_caja|caja_fuerte_01|gameplay_09/i.test(n)?-18:0;
+    // Prioriza una pantalla final real; después, la misión compartida con Lobo y Gato.
+    // Las imágenes de 02_SKINS/Imagenes también están disponibles como escenas fijas.
+    const sharedMission=/^LOBO_Y_GATO__mision_completada\./i.test(n);
+    const explicitReward=scene.roles?.includes('skin_recompensa') ?
+      (/(recompensa|adquirid|claim|__final)/i.test(f+'/'+n)?140:
+       sharedMission?110:-100) : 0;
+    // Preferencia exacta: el premio de GATO_CON_BOTAS debe ganar a LOBO_Y_GATO.
+    // Para LOBO_MUERTE, la misión compartida sí es su mejor remate conocido.
+    const subject=v5Normalize($('skin').value);
+    const trueReward=scene.roles?.includes('skin_recompensa') && skinOf(n)===subject &&
+      /^(02_SKINS\/Recompensa_completa\/|10_CLIPS_IMPORTADOS)/i.test(f) && /__recompensa|__final|adquirid|objetos/i.test(n);
+    const sharedMissionBoost=sharedMission&&scene.roles?.includes('skin_recompensa')?
+      (subject==='LOBO_MUERTE'?(isVideo(n)?320:250):5):0;
+    const exactSubjectRewardBoost=trueReward?440:0;
+    const exactAction=scene.roles?.includes('skin_gameplay_br')? (/Gameplay_con_la_skin|__gameplay/i.test(f+'/'+n)?150:-70):0;
+    // Intro: primero la taquilla o plano principal del personaje; no un pico/mochila.
+    const introPriority=category==='skin' && (scene.roles?.includes('skin_taquilla') || scene.roles?.includes('skin_lobby')) ?
+      (/__taquilla/i.test(n)?125:/__cuerpo|__inicio/i.test(n)?80:/__estilo/i.test(n)?30:0) : 0;
+    const exactLobby=scene.roles?.includes('skin_lobby')? (/__lobby|lobby/i.test(n)?45:0):0;
+    const tokenBR=scene.roles?.some(r=>r.startsWith('token_br_')) ? (/^TOKEN__br_/i.test(n)?145:/^BR__/i.test(n)?-95:0):0;
+    return {x,score:preferred+scoreClip(x,roles[first]?.startsWith('isla_')?'map':'',category==='skin'?v5Normalize($('skin').value):'',1)-usageCount(x)*4-in4*180-in12*24+repeatedIntro+explicitReward+sharedMissionBoost+exactSubjectRewardBoost+exactAction+exactLobby+introPriority+tokenBR};
   }).sort((a,b)=>b.score-a.score).slice(0,60).map(y=>y.x);
 }
 function v53ChoiceHTML(b,i){
@@ -1862,7 +1917,7 @@ function v53ValidateAndPlan(){
     if(!b?.item || b.v53Slot!==s.id)return {error:'escena '+(i+1)+' fuera de orden; restaura la plantilla'};
     if(!v53Candidates(s,t.category).some(x=>x.id===b.item.id))return {error:'clip no válido para '+s.id+': '+b.item.name};
     const d=Math.min(12,Math.max(.5,+b.dur||s.duration_s));
-    segs.push({item:b.item,start:Math.max(0,+b.start||0),dur:d,frame:b.frame||'auto',reveal:/recompensa|salida|premio|token_out|cierre/.test(s.id),v53:true});
+    segs.push({item:b.item,start:Math.max(0,+b.start||0),dur:d,frame:b.frame||'auto',machine:/maquina_x|boton_x/.test(s.id),reveal:/recompensa|salida|premio|token_out|cierre/.test(s.id),v53:true});
   }
   const total=segs.reduce((a,x)=>a+x.dur,0);
   if(total>32)return {error:'duración '+total+'s supera 32 s; reduce los tiempos'};
@@ -1874,13 +1929,20 @@ function v53BuildScript(){
   const headline=t.category==='skin'?(isEs?'MIRA ESTA SKIN: '+skin:'CHECK OUT '+skin):
     t.category==='token'?(isEs?'MIRA EL TOKEN: '+topic:'LOOK AT '+topic):
     (isEs?'NOVEDAD EN FORTNITE':'FORTNITE UPDATE');
-  const narr=t.category==='skin'?(isEs?`Hoy te enseño ${skin}: su presentación, cómo se ve en partida y escenas de distintas islas de Fortnite. Fíjate en las tomas y en el código de la isla que aparece en el vídeo.`:`Here is ${skin}, with a closer look, gameplay and island footage. Check the clips and the island shown on screen.`):
-    t.category==='token'?(isEs?`Mira estas escenas de ${topic}: gameplay de Fortnite, su aparición en pantalla y un recorrido por distintas islas. No todas estas escenas representan una recompensa desbloqueada.`:`A closer look at ${topic}: Fortnite gameplay, item footage and island scenes. These clips don't necessarily prove an unlock.`):
+  const sharedMissionFinal=t.category==='skin' && st.basket.some(b=>/^LOBO_Y_GATO__mision_completada\./i.test(b.item?.name||''));
+  const verifiedRewardVisual=t.category==='skin' && st.basket.some(b=>/^(02_SKINS\/Recompensa_completa)/i.test(b.item?.folder||'') && /recompensa|__final/i.test(b.item?.name||''));
+  const narr=t.category==='skin'?(sharedMissionFinal?
+    (isEs?`Mira a ${skin} y el final de la misión del evento.`:`Look at ${skin} and the event quest completion screen.`):
+    (isEs?`Mira a ${skin}. Accede a esta isla y mira la escena final.`:`Here is ${skin}, with a closer look, gameplay and island footage. Check the clips and the island shown on screen.`)):
+    t.category==='token'?(isEs?`Mira el ${topic}. Fíjate en estas máquinas y en el token.`:`A closer look at ${topic}: Fortnite gameplay, item footage and island scenes. These clips don't necessarily prove an unlock.`):
     (isEs?'Esta es la noticia que se está comentando. Mira la captura y las escenas relacionadas. Comprueba la fuente antes de darla por oficial.':'Here is the update people are discussing. Check the source before treating it as official.');
   st.story={group:'v53',index:0,cat:$('cat').value,signature:storySignature()};
   st.cover=null;st.coverText=headline;st.revealText='';st.reveal2Text='';st.midText='';st.montage=false;st.teaser=false;st.fixedTitle=false;st.bubble=false;
   $('hook').value=headline;$('screenTitle').value=headline;$('voiceText').value=narr;$('coverText').value=headline;
-  $('factsNote').textContent='Montaje V5.3: las escenas muestran los archivos seleccionados; no se afirma que la skin o token se desbloquee en tu cuenta.';
+  $('factsNote').textContent=sharedMissionFinal ?
+    'Pantalla del evento Lobo y Gato: muestra una misión completada y artículos/gesto, no prueba que se haya desbloqueado la skin Lobo Muerte.' :
+    verifiedRewardVisual ? 'Escenas de recompensa encontradas en 02_SKINS. Comprueba qué objeto se ve antes de atribuir un desbloqueo.' :
+    'Escenas existentes de 02_SKINS. Una taquilla o lobby no demuestra por sí solo el desbloqueo de una skin.';
   $('factsNote').className='hint ok';
   st.voice=null;st.words=[];$('voicePlayer').hidden=true;
 }
@@ -1940,9 +2002,9 @@ v53Populate();
 // ---------------- PREMIAZO v5.4 · un único flujo automático ----------------
 // La biblioteca, los editores y el montaje clásico siguen disponibles, pero plegados.
 const V54_DEFAULT_TEMPLATES={
-  FREE_SKIN:['SKIN_18_SCOTT','SKIN_15_GANCHO','SKIN_20_TAQUILLA_LOBBY','SKIN_24_GAMEPLAY'],
-  SKIN_PLAY:['SKIN_24_GAMEPLAY','SKIN_20_TAQUILLA_LOBBY','SKIN_18_SCOTT','SKIN_15_GANCHO'],
-  FREE_TOKEN:['TOKEN_20_BR_ISLA','TOKEN_15_APARICION','TOKEN_18_NOTICIA','TOKEN_20_RED_SOCIAL','TOKEN_24_MAQUINA']
+  FREE_SKIN:['SKIN_22_MAQUINA_PREMIO','SKIN_21_ISLA_RECOMPENSA','SKIN_20_TAQUILLA_LOBBY','SKIN_24_GAMEPLAY','SKIN_18_SCOTT','SKIN_15_GANCHO'],
+  SKIN_PLAY:['SKIN_21_ISLA_RECOMPENSA','SKIN_24_GAMEPLAY','SKIN_22_MAQUINA_PREMIO','SKIN_20_TAQUILLA_LOBBY','SKIN_18_SCOTT','SKIN_15_GANCHO'],
+  FREE_TOKEN:['TOKEN_22_MAQUINAS_LOGO','TOKEN_20_BR_ISLA','TOKEN_24_MAQUINA','TOKEN_18_NOTICIA','TOKEN_15_APARICION','TOKEN_20_RED_SOCIAL']
 };
 function v54LibraryStatus(){
   const n=st.lib.filter(x=>isVideo(x.name)||isImage(x.name)).length;
@@ -1950,7 +2012,13 @@ function v54LibraryStatus(){
   const title=$('simpleDriveTitle'),desc=$('simpleDriveDesc'),btn=$('btnSimpleLoad');
   if(!title)return;
   title.textContent=n?(n+' archivos multimedia listos'+(drive?' de Drive':'')):'Biblioteca aún sin cargar';
-  desc.textContent=n?'Puedes crear un Short con tu material. Pulsa actualizar si has subido nuevos archivos.':'Conecta tu Google Drive para usar tu biblioteca de vídeos.';
+  const skinRows=st.lib.filter(x=>/^02_SKINS(?:\/|$)/i.test(x.folder||'') && (isVideo(x.name)||isImage(x.name)));
+  const skinFolders=new Set(skinRows.map(x=>x.folder.replace(/^02_SKINS\/?/i,''))).size;
+  const mediaVideo=skinRows.filter(x=>isVideo(x.name)).length, mediaImg=skinRows.filter(x=>isImage(x.name)).length;
+  desc.textContent= n ? (skinRows.length?
+    '02_SKINS: '+skinRows.length+' recursos ('+mediaVideo+' vídeos, '+mediaImg+' imágenes), '+skinFolders+' subcarpetas. Actualiza si has subido nuevos archivos.' :
+    '⚠ No encuentro archivos dentro de 02_SKINS. Revisa Ajustes → carpeta raíz: '+S.root) :
+    'Conecta tu Google Drive para usar tu biblioteca de vídeos.';
   btn.textContent=n?'↻ Actualizar clips de Drive':'☁ Cargar mi biblioteca';
   $('simpleDriveBox').classList.toggle('loaded',n>0);
 }
@@ -1964,20 +2032,26 @@ function v54TopicUI(){
   const topic=$('v53Topic');
   if(cat==='FREE_TOKEN'&&!topic.value.trim())topic.value='Pirate Token';
   else if(cat!=='FREE_TOKEN'&&topic.value==='Pirate Token')topic.value='';
-  const msg=cat==='STREAMER_REACTION'?'Aviso: por ahora la reacción se monta como escenas consecutivas, no superpuesta al vídeo final.':'';
+  const msg=cat==='STREAMER_REACTION'?'Reacción: si no existe un vídeo de la skin elegida, se usará otra skin con reacción real y se avisará. La superposición aún no está disponible.':'';
   $('simpleProgress').textContent=msg||'PREMIAZO buscará los clips y montará la estructura adecuada automáticamente.';
   $('simpleProgress').className='simple-progress';
 }
 function v54ReadyTemplate(cat){
   const order=V54_DEFAULT_TEMPLATES[cat]||[];
   // Si el usuario escoge una estructura avanzada compatible, respetarla.
-  const selected=$('v53Template').value;
+  // Nunca fijar accidentalmente el formato del último Short como una elección manual.
+  const selected=st.v55ManualTemplate?$('v53Template').value:'';
   const preferred=order.includes(selected)?[selected,...order.filter(x=>x!==selected)]:order;
   const workable=preferred.map(id=>V53_TEMPLATES[id]).filter(t=>t&&t.scenes.every(s=>v53Candidates(s,t.category).length>0));
   if(!workable.length)return null;
   // Por defecto alterna estructuras entre distintos Shorts, no durante un mismo Short.
-  const count=hist.filter(h=>h.cat===cat).length;
-  return selected&&workable[0]?.id===selected?workable[0]:workable[count%workable.length];
+  const recent=hist.filter(h=>h.cat===cat).slice(-12);
+  if(selected&&workable[0]?.id===selected)return workable[0];
+  // Menor repetición real: rotar entre plantillas disponibles (15/18/20/21/22/24 s).
+  return [...workable].sort((a,b)=>{
+    const penalty=id=>recent.reduce((sum,h,i)=>sum+(h.templateId===id?(i>=recent.length-3?20:1):0),0);
+    return penalty(a.id)-penalty(b.id)||order.indexOf(a.id)-order.indexOf(b.id);
+  })[0];
 }
 function v54PickSkin(cat){
   let current=v5Normalize($('skin').value);
@@ -2008,7 +2082,22 @@ function v54OtherClips(cat){
       const test=v5TemplateClips(tryId,skin);
       if(test.clips?.length){r=test;id=tryId;break;}
     }
-    if(!r)throw new Error('No hay reacción etiquetada para '+skin+'. Añade una reacción compatible desde el ordenador o Drive.');
+    if(!r){
+      // No presentamos una reacción de otra skin como si fuera de LOBO_MUERTE.
+      // Si existe un tema con material compatible, usarlo de forma EXPLÍCITA y avisar.
+      const available=[...new Set(vids().filter(x=>/^(03_REACCIONES\/Videos|10_CLIPS_IMPORTADOS)/.test(x.folder||'')&&/^REACCION__/.test(x.name)).map(x=>v5Normalize(x.name.split('__')[1])))];
+      for(const alt of available){
+        if(alt===skin)continue;
+        for(const tryId of ['react_grefg','react_speed']){
+          const test=v5TemplateClips(tryId,alt);
+          if(test.clips?.length){r=test;id=tryId;$('skin').value=alt;
+            st.v55ReactionNotice='No hay reacción de '+skin+'. Para no fingir una reacción a esa skin, se ha utilizado una reacción REAL a '+alt+'.';
+            break;}
+        }
+        if(r)break;
+      }
+    }
+    if(!r)throw new Error('No hay reacción compatible con ninguna skin de tu biblioteca. Importa una reacción etiquetada y una presentación/gameplay de la misma skin.');
     st.v5TemplateId=id;st.basket=r.clips;st.reward=r.reward||null;st.islandLast=!!r.islandLast;
   }else{
     const r=clipsFor(cat,v5Normalize($('skin').value));
@@ -2020,6 +2109,30 @@ function v54OtherClips(cat){
   $('useMenu').checked=true;$('useMap').checked=true;
   renderBasket();makeScript(false);
 }
+// PREMIAZO v5.5: 3 modos de sonido; no leer códigos en voz. Música de biblioteca si existe.
+function v55AudioMode(){return $('v55AudioMode')?.value||'music';}
+function v55PrepareAudio(cat){
+  const mode=v55AudioMode(),es=$('lang').value==='es',skin=($('skin').value||'').trim().replace(/_/g,' '),topic=($('v53Topic').value||'token pirata').trim();
+  st.v55NoNarration=mode!=='short'; st.voice=null;st.words=[];
+  const short=cat==='FREE_SKIN'||cat==='SKIN_PLAY'?(es?'Mira esta skin: '+skin+'. Entra a esta isla.':'Look at '+skin+'. Check out this island.'):
+    cat==='FREE_TOKEN'?(es?'Mira este token. Fíjate en las máquinas.':'Look at this token and these machines.'):
+    cat==='STREAMER_REACTION'?(es?'¡Mira esta reacción!':'Look at this reaction!'):(es?'¡Dios mío, mira esto!':'Look at this!');
+  $('voiceText').value=mode==='short'?short:'';
+  // Selección musical reproducible, pero alternando entre Shorts. Nunca seleccionar muestras de voz.
+  const all=st.lib.filter(x=>isAudio(x.name)&&/^(06_MUSICA_Y_SONIDOS|10_CLIPS_IMPORTADOS)/i.test(x.folder||'')&&!/VOZ__|voz_|voice|sample|demo/i.test(x.name));
+  const ranked=all.map(x=>({x,p:(/mixkit|infected|agresi|aggress|phonk|drum|bass|trap|epic|hype|energi|intens|meme|electro/i.test(x.name)?65:/run_amok|music[a_]+0[1-9]/i.test(x.name)?28:0)+(/music|musica/i.test(x.folder)?15:0)+(/efecto|sfx|whoosh|transition/i.test(x.name)?-30:0)})).sort((a,b)=>b.p-a.p||a.x.name.localeCompare(b.x.name));
+  if(ranked.length){const top=ranked.filter(x=>x.p>=ranked[0].p-20); const ix=hist.filter(h=>h.cat===cat).length%top.length;
+    $('libMusic').value=top[ix].x.id;
+  }else {$('libMusic').value='';$('v55AudioInfo').textContent='No hay música local compatible. Puedes añadir una pista de audio autorizada a Drive/06_MUSICA_Y_SONIDOS.';}
+  // No consumir créditos por defecto si faltan pistas. ElevenLabs solo con la voz corta elegida.
+  $('useMusic').checked=mode==='meme' && !ranked.length && !!S.el;
+  $('useSfx').checked=false;
+  if(mode==='meme'&&ranked.length){ $('v55AudioInfo').textContent='Audio de tu biblioteca: '+ranked[hist.filter(h=>h.cat===cat).length%ranked.length].x.name+'. Comprueba que tienes derechos de uso.';}
+}
+$('v55AudioMode').value=load('v55AudioMode','music');
+$('v55AudioMode').addEventListener('change',()=>save('v55AudioMode',v55AudioMode()));
+// Marcar solamente una elección del usuario; la selección automática no dispara change.
+$('v53Template').addEventListener('change',()=>{st.v55ManualTemplate=!!$('v53Template').value;});
 async function v54LoadLibrary(){
   const b=$('btnSimpleLoad');b.disabled=true;const original=b.textContent;
   try{
@@ -2047,7 +2160,7 @@ $('btnSimpleCreate').addEventListener('click',async()=>{
       await loadDrive();v54LibraryStatus();
     }
     if(!st.lib.some(x=>isVideo(x.name)||isImage(x.name)))throw new Error('No hay vídeos en la biblioteca. Conecta Drive o importa clips.');
-    const cat=$('cat').value;
+    const cat=$('cat').value;st.v55ReactionNotice='';
     if(V51_SKIN_TYPES.has(cat)&&!v54PickSkin(cat))throw new Error('No encuentro una skin con clips suficientes para este formato. Escribe una skin disponible o importa sus grabaciones.');
     status.textContent='Seleccionando clips compatibles con '+(V51_SKIN_TYPES.has(cat)?$('skin').value:$('v53Topic').value)+'…';
     st.v53TemplateId='';st.v53Plan=null;st.v5TemplateId='';
@@ -2058,9 +2171,12 @@ $('btnSimpleCreate').addEventListener('click',async()=>{
       if(v53Compose()!==true)throw new Error($('v53Status').textContent||'No se ha podido rellenar el montaje.');
     }else v54OtherClips(cat);
     if(!st.basket.length)throw new Error('No se han seleccionado escenas.');
-    // v53Compose() crea guion automáticamente; los formatos clásicos lo hacen en v54OtherClips().
-    status.textContent='Guion y '+st.basket.length+' clips preparados. '+(S.el?'Generando voz…':'Sin ElevenLabs: utilizaré subtítulos.');
-    if(S.el){ await $('btnVoz').onclick(); if(!st.voice)status.textContent='La voz no se ha podido generar; continuaré con subtítulos. '+$('audioNote').textContent; }
+    // Sonido simple. No repetir voz larga ni leer número o nombre de isla.
+    v55PrepareAudio(cat);
+    const mode=v55AudioMode();
+    status.textContent='✓ '+st.basket.length+' escenas · '+(mode==='short'?'voz breve':mode==='meme'?'música intensa / meme':'música y texto')+'. '+(st.v55ReactionNotice||'');
+    if(mode==='short'&&S.el){await $('btnVoz').onclick();if(!st.voice)status.textContent+=' Voz no disponible: usaré solo música y texto.';}
+    else if(mode==='short'&&!S.el)status.textContent+=' Sin ElevenLabs: usaré texto y música.';
     // Si se quiere guardar al final, obtenemos permiso de Drive antes del render.
     if($('simpleSaveDrive').checked && (!st.token||Date.now()>st.tokenExp))await login();
     st.out=null;st.cover=null;
@@ -2071,8 +2187,8 @@ $('btnSimpleCreate').addEventListener('click',async()=>{
       status.textContent='Short listo. Guardándolo en 08_SHORTS_LISTOS…';
       await dUpload(st.out,st.outName,'08_SHORTS_LISTOS');
       if(st.cover)await dUpload(st.cover,st.outName.replace(/\.[^.]+$/,'')+'_PORTADA.jpg','08_SHORTS_LISTOS');
-      status.textContent='✓ Short terminado y guardado en Drive. Puedes verlo y descargarlo a la derecha.';
-    }else status.textContent='✓ Short terminado. Puedes verlo y descargarlo a la derecha.';
+      status.textContent='✓ Short terminado y guardado en Drive. Puedes verlo y descargarlo a la derecha. '+(st.v55ReactionNotice||'');
+    }else status.textContent='✓ Short terminado. Puedes verlo y descargarlo a la derecha. '+(st.v55ReactionNotice||'');
     status.className='simple-progress success';
   }catch(e){
     status.textContent='No se ha podido completar: '+e.message;

@@ -6,7 +6,7 @@
 <title>PREMIAZO Studio — Creador de Shorts</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=54">
+<link rel="stylesheet" href="styles.css?v=560">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -56,6 +56,14 @@
           <label>Token, evento o tema<input id="v53Topic" value="Pirate Token" placeholder="Ej. Pirate Token, Golden Week"></label>
         </div>
         <p class="hint" id="catWarn"></p>
+        <div class="v55-audio-row"><label>Sonido del Short
+          <select id="v55AudioMode" aria-label="Modo de audio">
+            <option value="music">🎵 Música potente + texto (recomendado)</option>
+            <option value="short">🎙️ Voz de una sola frase + música</option>
+            <option value="meme">🔥 Audio meme/agresivo de la biblioteca</option>
+          </select></label>
+          <small id="v55AudioInfo">No leerá el código de la isla en voz alta. Las pistas se toman de tu biblioteca.</small>
+        </div>
         <button id="btnSimpleCreate" type="button" class="simple-create-btn">🎬 Crear Short automáticamente</button>
         <div class="simple-create-meta"><label class="chk"><input type="checkbox" id="simpleSaveDrive" checked> Guardar vídeo y portada en Drive</label><span>Voz, música y portada automáticas si tienes sus servicios configurados. Pueden gastar créditos.</span></div>
         <p class="simple-progress" id="simpleProgress" role="status" aria-live="polite">La app seleccionará los clips de tu biblioteca. No necesitas preparar el montaje a mano.</p>
@@ -154,6 +162,7 @@
   <div class="libgrid" id="libGrid"></div>
   <div class="preview card" id="previewBox" hidden>
     <video id="previewVideo" controls muted playsinline></video>
+    <img id="previewStill" alt="Vista previa de imagen de la biblioteca" hidden style="width:100%;max-height:440px;object-fit:contain;">
     <div class="row"><b id="previewName"></b><button id="btnAddPreview">＋ Añadir al Short</button></div>
     <div class="row"><button id="btnMarkMachine" class="ghost">📍 Aquí sale la X (caja fuerte / máquina)</button><button id="btnUndoMark" class="ghost">↶ Deshacer</button></div>
     <p class="hint" id="markInfo"></p>
@@ -250,9 +259,9 @@
 </section>
 </main>
 <div id="toast" class="toast" hidden></div>
-<script src="templates.js?v=54"></script>
+<script src="templates.js?v=55"></script>
 <script src="mp4-muxer.js?v=33"></script>
-<script src="plantillas-v2.js?v=54"></script>
-<script src="app.js?v=54"></script>
+<script src="plantillas-v2.js?v=560"></script>
+<script src="app.js?v=560"></script>
 </body>
 </html>
