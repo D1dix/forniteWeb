@@ -92,6 +92,7 @@ $('v55AudioMode').value='viral_sfx'; run('FREE_SKIN','YURI','auto',1);
 D.st.v59Viral=false; $('v55AudioMode').value='music';
 // v5.9.2: réplica exacta con audio original
 $('v55AudioMode').value='viral';
+w.localStorage.setItem('premiazo_v1_v595Audio', JSON.stringify('original'));   // estas comprobaciones son del audio original (modo manual)
 function replica(skin, lang, expectErr){
   $('lang').value=lang; $('skin').value=skin; $('v59IslandMode').value='auto'; $('v53IslandScope').value='auto';
   let err=''; try{ V.prepare('FREE_SKIN', skin); }catch(e){ err=e.message; }
@@ -125,7 +126,18 @@ replica('TREASURE_HUNTER_HOPE_DORADA','es');
   ok(!e && V.templates[D.st.v53TemplateId].lucky_replica && !D.st.basket.some(b=>w.PZ59.isOtherIsland(b.item)), 'réplica Lucky con «solo nuestra isla»: '+(e||D.st.basket.map(b=>b.item.name).join(' > ')));
   $('v59IslandMode').value='auto'; w.localStorage.setItem('premiazo_v1_v595Audio', JSON.stringify('musica')); e=''; try{ V.prepare('FREE_SKIN','ARIELLA'); }catch(x){ e=x.message; }
   ok(!e && D.st.basket.some(b=>w.PZ59.isOtherIsland(b.item)), 'réplica Lucky con música: puede usar apoyo de otras islas (rotulado): '+(e||D.st.basket.map(b=>b.item.name).join(' > ')));
-  w.localStorage.removeItem('premiazo_v1_v595Audio'); $('v55AudioMode').value='viral'; }   // v5.9.5: ya no promete la skin → vale para cualquier skin
+  w.localStorage.setItem('premiazo_v1_v595Audio', JSON.stringify('original')); $('v55AudioMode').value='viral'; }
+// v5.9.5.2 · audio automático variado, independiente de la plantilla visual
+{ w.localStorage.setItem('premiazo_v1_v595Audio', JSON.stringify('auto')); w.localStorage.removeItem('premiazo_v1_v595MusicHist');
+  const saved = D.st.lib; D.st.lib = saved.filter(x=>!/RECOMPENSA_VIRAL/.test(x.folder||''));   // sin los audios de LMPLAY
+  const modes=[], errs=[];
+  for(const [sk,lg] of [['ARIELLA','es'],['YURI','en'],['NATSUKI','es'],['TREASURE_HUNTER_HOPE_DORADA','en']]){ $('lang').value=lg; $('v55AudioMode').value='viral';
+    try{ V.prepare('FREE_SKIN', sk); modes.push(D.st.v595Resolved); if(!V.templates[D.st.v53TemplateId].lucky_replica || D.st.v592Audio) errs.push(sk+': usa audio original'); }catch(e){ errs.push(sk+' '+lg+': '+e.message); } }
+  ok(!errs.length, 'réplicas con audio automático sin los audios de LMPLAY, en español e inglés: '+errs.join(' | '));
+  ok(modes.every((m,i)=>i===0||m!==modes[i-1]), 'automático variado alterna el audio: '+modes.join(', '));
+  const picks=[...Array(6)].map(()=>{ const m=D.v59.pickMusic(); return m&&m.name; }); ok(picks.every(Boolean) && picks.every((p,i)=>i===0||p!==picks[i-1]), 'música sin repetir la misma pista seguida: '+picks.join(' | '));
+  ok(JSON.parse(w.localStorage.getItem('premiazo_v1_v595MusicHist')||'[]').length>=6, 'historial de canciones guardado en localStorage');
+  D.st.lib = saved; w.localStorage.setItem('premiazo_v1_v595Audio', JSON.stringify('original')); $('lang').value='es'; $('v55AudioMode').value='viral'; }   // v5.9.5: ya no promete la skin → vale para cualquier skin
 replica('YURI','en','Falta audio original en ingl');
 $('lang').value='es'; $('v55AudioMode').value='music'; D.st.v59Viral=false;
 { $('v55AudioMode').value='viral_sfx'; $('v59IslandMode').value='otras'; V.prepare('MAP_DISCOVERY',''); const o=V.origins(), t=V.pub(['es'])[0];

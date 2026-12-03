@@ -6,7 +6,7 @@
 <title>PREMIAZO Studio — Creador de Shorts</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=5951">
+<link rel="stylesheet" href="styles.css?v=5952">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -141,7 +141,7 @@
             <label>Cantidad<select id="v594Count"><option>5</option><option selected>10</option><option>20</option><option>30</option><option>50</option><option value="custom">Personalizada</option></select><input id="v594Custom" type="number" min="1" max="100" value="12" hidden></label>
             <label>Idioma<select id="v594Lang"><option value="es">Español</option><option value="en">Inglés</option><option value="ambos" selected>Español e inglés (vídeos distintos)</option></select></label>
             <label>Duración<select id="v594Dur"><option value="auto">Automática</option><option value="corta">Corta (≤10 s)</option><option value="media">Media (≤18 s)</option></select></label>
-            <label>Audio<select id="v594Audio"><option value="auto">Automático (original si es compatible, si no música de la biblioteca)</option><option value="music">Música de la biblioteca + texto</option><option value="short">Voz corta ElevenLabs + música</option><option value="viral_sfx">Cortes rápidos + efectos generados</option></select></label>
+            <label>Audio<select id="v594Audio"><option value="auto">Automático variado (música, ElevenLabs o efectos)</option><option value="music">Música de la biblioteca + texto</option><option value="short">Voz corta ElevenLabs + música</option><option value="viral_sfx">Cortes rápidos + efectos generados</option><option value="original">Audio original compatible (manual, solo réplicas en español)</option></select></label>
             <label>Recursos<select id="v594Res"><option value="ambos">Nuevos y antiguos</option><option value="nuevos">Prioridad a los nuevos</option></select></label>
             <label>Promoción LUCKY 1V1<select id="v594PromoWhen"><option value="auto">Automática (inicio y final)</option><option value="final">Solo al final</option><option value="inicio">Solo al inicio</option><option value="intervalo">Cada N segundos</option><option value="siempre">Siempre visible</option></select></label>
             <label>Posición del rótulo<select id="v594PromoPos"><option value="inf-izq">Abajo a la izquierda</option><option value="sup-izq">Arriba a la izquierda</option><option value="sup-der">Arriba a la derecha</option></select></label>
@@ -191,8 +191,9 @@
   <div class="row"><label>Skin (si no se reconoce sola)<input id="v595Skin" list="skinlist" placeholder="p. ej. YURI"></label>
    <label class="chk"><input type="checkbox" id="v595All" checked> Todas las referencias cargadas</label>
    <label class="chk"><input type="checkbox" id="v595Tts" checked> Frase de cierre con ElevenLabs (si hay clave)</label></div>
-  <div class="row"><label>Audio de la réplica<select id="v595Audio"><option value="original">Voz original compatible (cortada y sin «L M») + música</option><option value="musica">Música de la biblioteca</option><option value="elevenlabs">Narración propia con ElevenLabs + música</option><option value="efectos">Música + efectos generados</option></select></label>
-   <label class="chk"><input type="checkbox" id="v595BannerOn" checked> Cartel PREMIAZO</label>
+  <div class="row"><label>Audio de la réplica<select id="v595Audio"><option value="auto">Automático variado (música, ElevenLabs o efectos)</option><option value="original">Voz original compatible (manual · cortada y sin «L M») + música</option><option value="musica">Música de la biblioteca</option><option value="elevenlabs">Narración propia con ElevenLabs + música</option><option value="efectos">Música + efectos generados</option></select></label>
+   <label>Idioma<select id="v595Lang"><option value="es">Español</option><option value="en">Inglés</option><option value="ambos">Ambos</option></select></label>
+   <label class="chk"><input type="checkbox" id="v595BannerOn"> Cartel PREMIAZO</label>
    <label>Texto del cartel<input id="v595BannerText" value="{SKIN} YA ESTÁ AQUÍ" title="{SKIN} y {CODIGO} se sustituyen"></label>
    <label>Posición<select id="v595BannerPos"><option value="arriba">Arriba</option><option value="centro">Centro</option><option value="abajo">Abajo</option></select></label>
    <label class="chk"><input type="checkbox" id="v595BannerCode" checked> Código en el cartel</label></div>
@@ -465,15 +466,15 @@
 </section>
 </main>
 <div id="toast" class="toast" hidden></div>
-<script src="templates.js?v=5951"></script>
+<script src="templates.js?v=5952"></script>
 <script src="mp4-muxer.js?v=33"></script>
-<script src="plantillas-v2.js?v=5951"></script>
-<script src="biblioteca-v59.js?v=5951"></script>
-<script src="biblioteca-v591.js?v=5951"></script>
-<script src="biblioteca-v592.js?v=5951"></script>
-<script src="biblioteca-v594.js?v=5951"></script>
-<script src="biblioteca-v595.js?v=5951"></script>
-<script src="premiazo-v59-core.js?v=5951"></script>
-<script src="app.js?v=5951"></script>
+<script src="plantillas-v2.js?v=5952"></script>
+<script src="biblioteca-v59.js?v=5952"></script>
+<script src="biblioteca-v591.js?v=5952"></script>
+<script src="biblioteca-v592.js?v=5952"></script>
+<script src="biblioteca-v594.js?v=5952"></script>
+<script src="biblioteca-v595.js?v=5952"></script>
+<script src="premiazo-v59-core.js?v=5952"></script>
+<script src="app.js?v=5952"></script>
 </body>
 </html>

@@ -1,3 +1,18 @@
+# PREMIAZO Studio v5.9.5.2 — Sistema de audio
+
+Se conserva la v5.9.5.1. Solo cambia el audio:
+1. **AUTOMÁTICO VARIADO** (opción por defecto en Replicar y en la producción por lotes). Cada réplica alterna música de la biblioteca, narración propia con ElevenLabs (si hay clave) y música + efectos. El turno se guarda en el navegador.
+2. **Historial de canciones** en localStorage (`v595MusicHist`, últimas 30). No se repite la misma pista en dos Shorts seguidos, aunque se cierre la app. Lo usan las réplicas y la música por temática de la producción.
+3. **Plantilla visual separada del audio:** con música, ElevenLabs o efectos no se piden los audios de LMPLAY.
+4. **El selector «Audio» de la producción por lotes también manda en las réplicas.** Opciones: automático variado, música, voz ElevenLabs, efectos o audio original (manual).
+5. **Réplicas en español e inglés** (Replicar → Idioma: español, inglés o ambos) con música o narración propia. El audio original solo existe en español.
+6. **La narración se ajusta a la duración:** se elige el guion más largo que cabe (hay 3 longitudes) y, si aun así no cabe, se alarga el cierre para que no se corte.
+7. **El audio original ya no se fuerza:** queda como opción manual compatible, igual que en la 5.9.5.1.
+8. **El cartel superior viene desactivado por defecto.** Se activa en Replicar.
+- En los Shorts que no son réplicas, el modo automático del lote sigue usando música de la biblioteca, ahora con historial.
+
+---
+
 # PREMIAZO Studio v5.9.5.1 — Ajustes de la 5.9.5 para el uso diario
 
 Se conserva todo lo de la v5.9.5. Solo cambian estos puntos:
