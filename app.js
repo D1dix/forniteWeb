@@ -18,7 +18,7 @@ const cache = new Map(); // id -> {blob,url}
 function load(k, d){ try{ const v = localStorage.getItem(LS+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
 function toast(msg, ms=3500){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, ms); }
-const APP_VERSION='5.8';
+const APP_VERSION='5.9';
 function setStatus(){ const p=['v'+APP_VERSION]; p.push(S.el ? 'ElevenLabs ✓' : 'ElevenLabs ✗'); p.push(st.token ? 'Drive ✓' : 'Drive ✗'); $('status').textContent = p.join(' · '); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function today(){ return new Date().toISOString().slice(0,10); }
@@ -268,7 +268,7 @@ function renderLib(){
   const skinNames=[...new Set(st.lib.filter(x=>/^02_SKINS\//i.test(x.folder||'') && (isVideo(x.name)||isImage(x.name)))
     .map(x=>skinOf(x.name)).filter(x=>x && !['TOKEN','BUG','MAPA','OTRO','LOBO_Y_GATO','PICO','PAVOS'].includes(x)))];
   if($('v51SkinsCount')) $('v51SkinsCount').textContent=String(skinNames.length);
-  $('libGrid').innerHTML = items.slice(0,500).map(x => '<div class="item"><div class="nm">'+(isPreferred(x)?'⭐ ':'')+esc(x.name)+'</div><div class="fd">'+esc(x.folder)+(x.size?' · '+(x.size/1048576).toFixed(1)+' MB':'')+'</div><div class="acts">'+((isVideo(x.name)||isImage(x.name))?'<button class="ghost" data-v="'+esc(x.id)+'">'+(isImage(x.name)?'Imagen':'Ver')+'</button><button data-a="'+esc(x.id)+'">＋</button><button class="ghost" data-star="'+esc(x.id)+'" title="'+(isPreferred(x)?'Quitar prioridad':'Marcar clip favorito')+'">'+(isPreferred(x)?'⭐':'☆')+'</button>':'')+'</div></div>').join('');
+  $('libGrid').innerHTML = items.slice(0,500).map(x => '<div class="item"><div class="nm">'+(isPreferred(x)?'⭐ ':'')+esc(x.name)+'</div><div class="fd">'+esc(x.folder)+(x.size?' · '+(x.size/1048576).toFixed(1)+' MB':'')+v59OriginTag(x)+'</div><div class="acts">'+((isVideo(x.name)||isImage(x.name))?'<button class="ghost" data-v="'+esc(x.id)+'">'+(isImage(x.name)?'Imagen':'Ver')+'</button><button data-a="'+esc(x.id)+'">＋</button><button class="ghost" data-star="'+esc(x.id)+'" title="'+(isPreferred(x)?'Quitar prioridad':'Marcar clip favorito')+'">'+(isPreferred(x)?'⭐':'☆')+'</button>':'')+'</div></div>').join('');
   const skins = [...new Set(st.lib.filter(x=>x.folder.startsWith('02_SKINS')||x.folder.startsWith('03_')||x.folder.startsWith('10_CLIPS_IMPORTADOS')).map(x=>skinOf(x.name)))].filter(s=>!['TOKEN','BUG','OTRO','NOTICIA','MAPA','LOBO_Y_GATO','PICO','PAVOS'].includes(s)).sort();
   $('skinlist').innerHTML = skins.map(s=>'<option value="'+esc(s)+'">').join('');
   if(typeof v54LibraryStatus==='function') v54LibraryStatus();
@@ -830,11 +830,11 @@ $('btnAutoClips').onclick = () => {
 const CATS = window.PZ_CATS;
 const V51_CATEGORIES = Object.freeze([
   {id:'FREE_SKIN',icon:'🎁',name:'Skin gratis',help:'Presentación → gameplay de la skin → recompensa final.'},
-  {id:'FREE_TOKEN',icon:'🏴‍☠️',name:'Token pirata',help:'Tweet o noticia → gameplay → caja fuerte / registradora → cierre.'},
+  {id:'FREE_TOKEN',icon:'🏴‍☠️',name:'Token pirata',help:'Noticia del evento activo, token, cofre, BR o acceso en su isla de origen, y tu mapa como escena aparte.'},
   {id:'FORTNITE_GLITCH',icon:'⚡',name:'Bugs y secretos',help:'Gancho → clip del bug o noticia → gameplay relacionado.'},
   {id:'SKIN_PLAY',icon:'🎮',name:'Skin nueva / gameplay',help:'Enseña una skin nueva con tomas de Battle Royale.'},
   {id:'STREAMER_REACTION',icon:'😱',name:'Reacción a skin',help:'Reacción del streamer → skin de la reacción → gameplay → remate.'},
-  {id:'MAP_DISCOVERY',icon:'✨',name:'Otro / gameplay de islas',help:'Usa clips de distintas islas identificadas en tu biblioteca.'}
+  {id:'MAP_DISCOVERY',icon:'✨',name:'Mapa / gameplay de islas',help:'Recorridos de Lucky 1V1 y, si lo permites, de otras islas (siempre rotuladas como otra isla).'}
 ]);
 $('cat').innerHTML=V51_CATEGORIES.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
 const hist = load('hist', []);
@@ -1369,8 +1369,10 @@ async function renderOnce(mode){
     prog.textContent='Preparando clip '+(k+1)+'/'+segs.length+': '+s.item.name+'…';
     let v;
     try {
-      v = await loadMedia(s.item); v.loop = true;
+      v = await loadMedia(s.item);
       const d = v.duration;
+      // v5.9: si la escena dura más que el clip, se congela el último fotograma (no se repite en bucle).
+      v.loop = !(isFinite(d) && d>0 && s.dur > d-0.05);
       if(isFinite(d) && d>0 && s.start+s.dur>d) s.start=Math.max(0,d-s.dur-0.05);
       await seek(v,s.start);
     } catch(e) {
@@ -1422,7 +1424,7 @@ async function renderOnce(mode){
   // bucle de dibujo en tiempo real
   const RATE = enc ? 0.5 : 1; let vt = 0, lastP = 0;
   const clock = () => { if(!enc) return now(); const p = performance.now(); if(!lastP){ lastP = p; return vt; }
-    let dt = (p-lastP)/1000*RATE; lastP = p; const cv0 = idx>=0 ? segV[idx] : null; if(cv0 && !cv0.isStill && cv0.readyState < 3) dt = 0; vt += Math.min(dt, 0.05); return vt; };
+    let dt = (p-lastP)/1000*RATE; lastP = p; const cv0 = idx>=0 ? segV[idx] : null; if(cv0 && !cv0.isStill && !cv0.ended && cv0.readyState < 3) dt = 0; vt += Math.min(dt, 0.05); return vt; };
   const groups = captionGroups(words), accent = cat.accent;
   const hookRaw = $('hook').value.trim(), hook = hookRaw.toUpperCase(), title = $('screenTitle').value.trim().toUpperCase();
   let idx=-1, segStart=0, flash=0; const starts=[]; { let a=0; segs.forEach(s=>{ starts.push(a); a+=s.dur; }); }
@@ -1433,13 +1435,14 @@ async function renderOnce(mode){
       let i = starts.findIndex((s,k)=> t>=s && (k===segs.length-1 || t<starts[k+1]));
       if(i<0) i=0;
       if(i!==idx){ const v=segV[i]; if(idx>=0 && segV[idx]!==v) segV[idx].pause();
-        idx=i; segStart=starts[i]; try{ v.playbackRate = RATE; v.play().catch(()=>{}); }catch(e){} if(!st.v53TemplateId && (isMach ? (segs[i].reveal && segs[i-1] && segs[i-1].machine) : (i>0 && i%2===1 && !segs[i].menu))) flash=1; }
+        idx=i; segStart=starts[i]; if(segs[i].v59Label) flash=1; try{ v.playbackRate = RATE; v.play().catch(()=>{}); }catch(e){} if(!st.v53TemplateId && (isMach ? (segs[i].reveal && segs[i-1] && segs[i-1].machine) : (i>0 && i%2===1 && !segs[i].menu))) flash=1; }
       const v = segV[idx];
       cx.fillStyle='#000'; cx.fillRect(0,0,W,H);
       const seg = segs[idx];
       const u = t-segStart, zoomOn = !seg.menu && !seg.closing && idx%3!==2;
       const spring = 1 - Math.exp(-5*u)*Math.cos(7*u);              // entra con un pequeño rebote y se queda quieto
-      drawVideo(v, frameX(seg.item.name, seg.frame), seg.frame==='full', zoomOn ? 1 + 0.07*Math.min(1.15, spring) : 1);
+      // v5.9: máscaras (pixelado, desenfoque, recorte) aplicadas al fotograma REAL antes de componer: salen en el MP4.
+      drawVideo(v59RenderMask(v, seg.item), v59FrameX(seg.item, seg.frame), seg.frame==='full', zoomOn ? 1 + 0.07*Math.min(1.15, spring) : 1);
       if(seg.closing==='follow' || seg.closing==='like'){
         const c0 = starts[segs.findIndex(x=>x.closing)], cu = t - c0, uu = t - segStart;
         const g = cx.createLinearGradient(0,0,0,700); g.addColorStop(0,'rgba(0,0,0,.75)'); g.addColorStop(1,'rgba(0,0,0,0)'); cx.fillStyle=g; cx.fillRect(0,0,W,700);
@@ -1459,11 +1462,11 @@ async function renderOnce(mode){
         else if(t < 2.1 && !st.fixedTitle){ const k=Math.min(1,t/0.25), sz=Math.round(110*(0.8+0.2*k)); const hw=hook.split(/\s+/);
           if(hook.length>16 && hw.length>2){ const h=Math.ceil(hw.length/2); txt(hw.slice(0,h).join(' '), 540, 330, sz, '#ffffff', {maxW:1000, rot:-0.03}); txt(hw.slice(h).join(' '), 540, 450, sz, accent, {maxW:1000, rot:-0.03}); }
           else txt(hook, 540, 380, sz, '#ffffff', {maxW:1000, rot:-0.03}); }
+        else if(seg.v59Text && u < 1.8 && idx>0){ const k=Math.min(1,u/0.25); txt(seg.v59Text, 540, 400, Math.round(100*(0.8+0.2*k)), accent, {maxW:1000, rot:-0.03}); }
         else drawBanner(title, accent);
         drawCaption(groups, t, accent);
-        if(st.v53TemplateId && (/(^01_TOKEN\/Recursos_externos)|(^10_CLIPS_IMPORTADOS)/i.test(seg.item.folder||'') && /TOKEN__mapa_|ISLA__|OTRA_ISLA__/i.test(seg.item.name||''))){
-          txt('IMÁGENES DE OTRA ISLA',540,1660,58,'#ffd400',{maxW:950});
-        }
+        v59DrawOverlays(seg, u, t);
+        // v5.9: la procedencia se rotula siempre que el clip sea de otra isla (lo decide el clasificador, no la plantilla).
       }
       if(flash>0){ cx.fillStyle='rgba(255,255,255,'+(flash*0.7)+')'; cx.fillRect(0,0,W,H); flash=Math.max(0,flash-0.25); }
       pushFrame(t);
@@ -1497,7 +1500,8 @@ async function renderOnce(mode){
   const name = today()+'_'+String(hist.filter(h=>h.date===today()).length+1).padStart(2,'0')+'_'+$('cat').value+'_'+(($('skin').value||({FREE_TOKEN:'TOKEN',SKIN_BUNDLE:'PACK',TOP_COMPARISON:'TOP'})[$('cat').value]||'MAPA').replace(/\W+/g,'_'))+'_'+$('lang').value.toUpperCase()+'.'+ext;
   st.out = blob; st.outName = name;
   $('outVideo').src = URL.createObjectURL(blob); $('outVideo').hidden=false; $('outActions').hidden=false; $('outVideo').scrollIntoView({behavior:'smooth', block:'center'});
-  hist.push({templateId:st.v53TemplateId||st.v5TemplateId||'',date:today(), cat:$('cat').value, skin:$('skin').value, lang:$('lang').value, clips:st.basket.map(b=>b.item.name), clipKeys:st.basket.map(b=>clipKey(b.item)), dur:total, tpl:st.curTpl||''}); save('hist', hist.slice(-500)); checkCat();
+  hist.push({templateId:st.v53TemplateId||st.v5TemplateId||'',date:today(), cat:$('cat').value, skin:$('skin').value, lang:$('lang').value, clips:st.basket.map(b=>b.item.name), clipKeys:st.basket.map(b=>clipKey(b.item)), groupKeys:[...new Set(st.basket.flatMap(b=>PZ59.conflictKeys(b.item)))], dur:total, tpl:st.curTpl||''});
+  v59AfterRender(total); save('hist', hist.slice(-500)); checkCat();
   prog.textContent = 'Listo: '+name+' ('+(blob.size/1048576).toFixed(1)+' MB · '+(enc?'H.264+'+enc.aMux.toUpperCase()+(mode==='wc-sw'?' (software)':''):'modo compatible')+(ext==='webm'?' · WebM: YouTube lo acepta':'')+')';
   return blob;
 }
@@ -1530,7 +1534,8 @@ async function makeCover(it, time, frame, text, catKey){
   // Estilo de las portadas de 04_PORTADAS: rayos de color, imagen enmarcada en el centro,
   // texto tipo pegatina grande arriba, flecha roja señalando y el código en una píldora amarilla.
   await document.fonts.load('96px "Luckiest Guy"');
-  const v = await loadMedia(it); await seek(v, time);
+  const v0 = await loadMedia(it); await seek(v0, time);
+  const v = v59CoverMask(v0, it, time);   // v5.9: la portada respeta las máscaras guardadas
   const c = $('cvCover'), g = c.getContext('2d'); const cat = CATS[catKey];
   const acc = cat.accent==='#ffffff' ? '#ffd400' : cat.accent;
   const vw=v.videoWidth, vh=v.videoHeight;
@@ -1544,7 +1549,7 @@ async function makeCover(it, time, frame, text, catKey){
   const glow = g.createRadialGradient(540,1050,60,540,1050,720); glow.addColorStop(0, cat.color+'bb'); glow.addColorStop(1, cat.color+'00'); g.fillStyle=glow; g.fillRect(0,0,W,H);
   // 3) imagen enmarcada (3:4), un poco girada, con borde blanco y brillo
   const CW=860, CH=1000, ar=CW/CH; let sw,sh,sxx,syy;
-  if(vw/vh>ar){ sh=vh; sw=vh*ar; sxx=Math.max(0,Math.min(vw-sw, vw*frameX(it.name, frame)-sw/2)); syy=0; } else { sw=vw; sh=vw/ar; sxx=0; syy=(vh-sh)/2; }
+  if(vw/vh>ar){ sh=vh; sw=vh*ar; sxx=Math.max(0,Math.min(vw-sw, vw*v59FrameX(it, frame)-sw/2)); syy=0; } else { sw=vw; sh=vw/ar; sxx=0; syy=(vh-sh)/2; }
   g.save(); g.translate(540, 1080); g.rotate(0.03);
   g.shadowColor = acc; g.shadowBlur = 60; g.fillStyle='#fff'; g.beginPath(); g.roundRect(-CW/2-14, -CH/2-14, CW+28, CH+28, 46); g.fill(); g.shadowBlur=0;
   g.beginPath(); g.roundRect(-CW/2, -CH/2, CW, CH, 36); g.clip(); g.drawImage(v, sxx, syy, sw, sh, -CW/2, -CH/2, CW, CH);
@@ -1753,20 +1758,23 @@ $('btnLote').onclick = async () => {
     if(fresh.length) loteLog('Novedades desde el último lote: '+fresh.length+' archivos'+(newSkins.length?' · skins: '+newSkins.slice(0,5).join(', '):'')+'. Van primero.', 'ok');
     prio = [...newSkins, ...prio.filter(k=>!newSkins.includes(k))];
     const main = ($('loteSkin').value||'').trim().toUpperCase().replace(/\s+/g,'_') || prio[0];
-    const jobs = $('batchTemplates').checked ? v51SelectBatch(+$('loteN').value,prio,main) : planLote(+$('loteN').value, prio, main).filter(j=>V51_CATEGORIES.some(c=>c.id===j.cat));
+    const jobs = $('batchTemplates').checked ? v59PlanBatch(+$('loteN').value,prio,main) : planLote(+$('loteN').value, prio, main).filter(j=>V51_CATEGORIES.some(c=>c.id===j.cat));
     if(!jobs.length) throw new Error('Hoy ya están hechos todos los formatos posibles en este idioma.');
     if(!hasMachineClip() && !xpNodeClips().length) loteLog('Sin interacción propia identificada: usaré clips de apoyo con guion editorial, sin atribuir recompensas a la isla.', 'bad');
     if(!tokenEvidence().ok) loteLog('Token sin revelación propia verificada: los Shorts hablarán del token como noticia o tema, sin presentar una recompensa demostrada.', 'bad');
-    loteLog('Plan: '+jobs.map(j=>CATS[j.cat].label+(j.skin?' ('+j.skin+')':'')).join(' · '));
+    loteLog('Plan: '+jobs.map(j=>CATS[j.cat].label+(j.skin?' ('+j.skin+')':'')+(j.templateId&&V53_TEMPLATES[j.templateId]?' · '+V53_TEMPLATES[j.templateId].name:'')).join(' · '));
     if(!S.el) loteLog('Sin clave de ElevenLabs: los Shorts saldrán sin voz.', 'bad');
     const done = [];
     for(const [k,j] of jobs.entries()){
       const li = loteLog((k+1)+'/'+jobs.length+' · '+CATS[j.cat].label+(j.skin?' · '+j.skin:'')+' — preparando…');
       try{
+        if(j.v59){ $('skin').value = j.skin||''; v59PrepareAuto(j.cat, j.skin); }
+        else {
         st.v53TemplateId='';st.v53Plan=null; st.v5TemplateId=j.templateId||''; $('cat').value = j.cat; $('skin').value = j.skin; st.basket = j.basket; st.reward = j.reward; st.islandLast = !!j.islandLast; renderBasket();
         $('libMusic').value = ''; st.tplIdx = Math.floor(Math.random()*5); st.autoPick = true; makeScript(false); st.autoPick = false; ensureStory();
         st.voice=null; st.words=[];
-        if(S.el){ li.textContent = li.textContent.replace(/—.*$/,'— voz…'); const voice = $('lang').value==='en'?S.voiceEn:S.voiceEs; const r = await ttsWithTimestamps($('voiceText').value.trim(), voice); st.voice=r.blob; st.words=r.words; }
+        }
+        if(S.el && (!j.v59 || v55AudioMode()==='short')){ li.textContent = li.textContent.replace(/—.*$/,'— voz…'); const voice = $('lang').value==='en'?S.voiceEn:S.voiceEs; const r = await ttsWithTimestamps($('voiceText').value.trim(), voice); st.voice=r.blob; st.words=r.words; }
         li.textContent = li.textContent.replace(/—.*$/,'— montando (no cambies de pestaña)…');
         const blob = await render();
         const name = st.outName, baseName = name.replace(/\.\w+$/,'');
@@ -1811,10 +1819,13 @@ for(const t of V53_SUPPORTED){
   for(const z of scenes.slice(0,-2))if(z.roles?.includes('skin_recompensa'))z.roles=z.roles.filter(r=>r!=='skin_recompensa');
   t.name=t.name.replace(/·.*$/,'· X real + recompensa');
 }
+v59RegisterTemplates();
 function v58RewardScreen(x,subject){
   const n=x.name||'', f=x.folder||'';
   if(v56SharedMission(x,subject))return true;
-  if(skinOf(n)!==subject)return false;
+  if(!v59SubjectMatch(x,subject))return false;
+  // v5.9: el índice maestro identifica pantallas de recompensa y misiones (p. ej. LOBO_Y_GATO__pagina_recompensas). Una taquilla nunca lo es.
+  const ix=PZ59.indexEntry(x); if(ix && /^SKIN_(RECOMPENSA|MISION)/.test(ix.cat||'') && !/__taquilla|__lobby|__inicio/i.test(n))return true;
   const inRewardFolder=/^02_SKINS\/Recompensa_completa(?:\/|$)/i.test(f);
   const inImages=/^02_SKINS\/(Imagenes|Misiones)(?:\/|$)/i.test(f);
   const explicit=/recompensa|adquirid|objetos|claim|mision_completada|pantalla_premio/i.test(n);
@@ -1854,6 +1865,7 @@ function v53RoleMatch(it,role,category){
   const f=it.folder||'', n=it.name||'', all=f+'/'+n;
   if(!isVideo(n)&&!isImage(n))return false;
   if(!editorialAllowed(it))return false;
+  const r59=PZ59.roleMatch(it,role,v59Ctx(category)); if(r59!==null)return r59;
   if(role.startsWith('skin_') && /victoria|victory.royale|victory_royale/i.test(n))return false;
   if(role==='isla_busqueda_codigo')return /^(07_CLIPS_NUESTRO_MAPA\/Menu_con_el_codigo|10_CLIPS_IMPORTADOS)/i.test(f) && V53_MAP_ROLE[role].test(n);
   if(role.startsWith('isla_')){
@@ -1862,7 +1874,7 @@ function v53RoleMatch(it,role,category){
     // Gameplay de otras islas identificado en la biblioteca V2: recursos externos del token.
     const externalTokenIsland=category==='token' && /^01_TOKEN\/Recursos_externos/i.test(f) && /^TOKEN__mapa_/i.test(n);
     if(!looksLikeIsland && !externalTokenIsland)return false;
-    if($('v53IslandScope').value==='lucky' && !(/^07_CLIPS_NUESTRO_MAPA\//i.test(f)&&/^MAPA__/.test(n)))return false;
+    if(v59IslandMode()==='lucky' && !(/^07_CLIPS_NUESTRO_MAPA\//i.test(f)&&/^MAPA__/.test(n)))return false;
     if(externalTokenIsland)return role==='isla_recorrido'||role==='isla_gameplay';
     // Los clips de caja/token no entran en escenas de skin aunque estén bajo el mapa.
     if(category==='skin' && /token|pirat|logo/i.test(n))return false;
@@ -1881,7 +1893,7 @@ function v53RoleMatch(it,role,category){
     // LOBO_Y_GATO es un recurso COMPARTIDO del evento (también válido para el Short de Lobo).
     // Solo sirve para mostrar 'misión completada'; NO acredita desbloqueo de la skin.
     const sharedMission=role==='skin_recompensa' && v56SharedMission(it,subject);
-    if(!subject || !/^(02_SKINS\/|10_CLIPS_IMPORTADOS)/i.test(f) || (skinOf(n)!==subject&&!sharedMission) || /pico|^PAVOS/.test(n))return false;
+    if(!subject || !/^(02_SKINS\/|10_CLIPS_IMPORTADOS)/i.test(f) || (!v59SubjectMatch(it,subject)&&!sharedMission) || /pico|^PAVOS|^REGALO__/.test(n))return false;
     if(sharedMission)return true;
     if(role==='skin_lobby')return V53_MAP_ROLE.skin_lobby.test(all) || V53_MAP_ROLE.skin_taquilla.test(all);
     if(role==='skin_gameplay_br')return V53_MAP_ROLE.skin_gameplay_br.test(all) || V53_MAP_ROLE.skin_lobby.test(all) || V53_MAP_ROLE.skin_taquilla.test(all);
@@ -1902,7 +1914,10 @@ function v53RoleMatch(it,role,category){
 }
 function v53Candidates(scene,category){
   const roles=scene.roles||[];
-  const pool=media().filter(x=>roles.some(r=>v53RoleMatch(x,r,category)));
+  v59CurrentScene=scene;
+  const pool=v59DropShadowed(media().filter(x=>roles.some(r=>v53RoleMatch(x,r,category))));
+  v59CurrentScene=null;
+  const sctx=v59ScoreCtx();
   return pool.map(x=>{
     const first=Math.max(0,roles.findIndex(r=>v53RoleMatch(x,r,category)));
     const f=x.folder||'',n=x.name||'', isIsland=roles[first]?.startsWith('isla_');
@@ -1938,26 +1953,32 @@ function v53Candidates(scene,category){
       (/__taquilla/i.test(n)?125:/__cuerpo|__inicio/i.test(n)?80:/__estilo/i.test(n)?30:0) : 0;
     const exactLobby=scene.roles?.includes('skin_lobby')? (/__lobby|lobby/i.test(n)?45:0):0;
     const tokenBR=scene.roles?.some(r=>r.startsWith('token_br_')) ? (/^TOKEN__br_/i.test(n)?145:/^BR__/i.test(n)?-95:0):0;
-    return {x,score:preferred+scoreClip(x,roles[first]?.startsWith('isla_')?'map':'',category==='skin'?v5Normalize($('skin').value):'',1)-usageCount(x)*4-in4*180-in12*24+repeatedIntro+variantBias+explicitReward+sharedMissionBoost+exactSubjectRewardBoost+exactAction+exactLobby+introPriority+tokenBR};
+    const v59=PZ59.scoreAdjust(x,scene,sctx)+(subject && /_Y_/.test(skinOf(n)) && skinOf(n)!==subject ? -40 : 0);
+    return {x,score:preferred+scoreClip(x,roles[first]?.startsWith('isla_')||roles[first]?.startsWith('otra_isla_')?'map':'',category==='skin'?v5Normalize($('skin').value):'',1)-usageCount(x)*4-in4*180-in12*24+repeatedIntro+variantBias+explicitReward+sharedMissionBoost+exactSubjectRewardBoost+exactAction+exactLobby+introPriority+tokenBR+v59};
   }).sort((a,b)=>b.score-a.score).slice(0,60).map(y=>y.x);
 }
 function v53ChoiceHTML(b,i){
-  const t=V53_TEMPLATES[st.v53TemplateId],scene=t?.scenes[i];if(!scene)return '';
+  const t=V53_TEMPLATES[st.v53TemplateId],scene=(t?.v59&&st.v59ActiveScenes?st.v59ActiveScenes:t?.scenes||[])[i];if(!scene)return '';
   const xs=v53Candidates(scene,t.category);
   return '<select class="v53-choices" data-v53item="'+i+'" aria-label="Cambiar vídeo de escena '+(i+1)+'">'+xs.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===b.item.id?' selected':'')+'>'+esc(x.name)+' · '+esc(x.folder)+'</option>').join('')+'</select>';
 }
 function v53ValidateAndPlan(){
   const t=V53_TEMPLATES[st.v53TemplateId];
   if(!t)return {error:'plantilla no disponible'};
-  if(st.basket.length!==t.scenes.length)return {error:'faltan escenas, vuelve a pulsar «Montar escenas de plantilla»'};
+  const scenes=(t.v59 && st.v59ActiveScenes) ? st.v59ActiveScenes : t.scenes;
+  if(st.basket.length!==scenes.length)return {error:'faltan escenas, vuelve a pulsar «Montar escenas de plantilla»'};
   const segs=[];
-  for(let i=0;i<t.scenes.length;i++){
-    const b=st.basket[i],s=t.scenes[i];
+  for(let i=0;i<scenes.length;i++){
+    const b=st.basket[i],s=scenes[i];
     if(!b?.item || b.v53Slot!==s.id)return {error:'escena '+(i+1)+' fuera de orden; restaura la plantilla'};
     if(!v53Candidates(s,t.category).some(x=>x.id===b.item.id))return {error:'clip no válido para '+s.id+': '+b.item.name};
-    if(t.category==='skin'&&i===t.scenes.length-1&&!v58RewardScreen(b.item,v5Normalize($('skin').value)))return {error:'El final debe ser una pantalla de recompensa de esta skin (02_SKINS), no gameplay o taquilla'};
+    if(!t.v59&&t.category==='skin'&&i===t.scenes.length-1&&!v58RewardScreen(b.item,v5Normalize($('skin').value)))return {error:'El final debe ser una pantalla de recompensa de esta skin (02_SKINS), no gameplay o taquilla'};
     const d=Math.min(12,Math.max(.5,+b.dur||s.duration_s));
-    segs.push({item:b.item,start:Math.max(0,+b.start||0),dur:d,frame:b.frame||'auto',machine:false,reveal:/recompensa|salida|premio|token_out|cierre/.test(s.id),v53:true});
+    const seg={item:b.item,start:Math.max(0,+b.start||0),dur:d,frame:b.frame||'auto',machine:false,reveal:/recompensa|salida|premio|token_out|cierre/.test(s.id),v53:true,roles:s.roles||[],v59Text:v59FillText(s.text)};
+    const tr=PZ59.transition(segs[segs.length-1],seg);
+    if(tr&&tr.block)return {error:'escena '+(i+1)+': '+tr.label};
+    if(tr){seg.v59Label=tr.label;seg.v59Sub=tr.sub||'';}
+    segs.push(seg);
   }
   const total=segs.reduce((a,x)=>a+x.dur,0);
   if(total>32)return {error:'duración '+total+'s supera 32 s; reduce los tiempos'};
@@ -1968,6 +1989,7 @@ function v53BuildScript(){
   const isEs=$('lang').value==='es',skin=($('skin').value||'').replace(/_/g,' '),topic=($('v53Topic').value||'Pirate Token').trim();
   const headline=t.category==='skin'?(isEs?'MIRA ESTA SKIN: '+skin:'CHECK OUT '+skin):
     t.category==='token'?(isEs?'MIRA EL TOKEN: '+topic:'LOOK AT '+topic):
+    t.category==='mapa'?(isEs?'MIRA ESTE MAPA':'CHECK OUT THIS MAP'):
     (isEs?'NOVEDAD EN FORTNITE':'FORTNITE UPDATE');
   const sharedMissionFinal=t.category==='skin' && st.basket.some(b=>/^LOBO_Y_GATO__mision_completada\./i.test(b.item?.name||''));
   const verifiedRewardVisual=t.category==='skin' && st.basket.some(b=>/^(02_SKINS\/Recompensa_completa)/i.test(b.item?.folder||'') && /recompensa|__final/i.test(b.item?.name||''));
@@ -1991,10 +2013,10 @@ function v53Populate(){
   const select=$('v53Template');
   const cat=$('cat').value;
   const allowed=t=>cat==='FREE_SKIN'||cat==='SKIN_PLAY'?t.category==='skin':
-    cat==='FREE_TOKEN'?t.category==='token':cat==='STREAMER_REACTION'?t.category==='reaccion':t.category==='noticia'||t.category==='token';
+    cat==='FREE_TOKEN'?t.category==='token':cat==='STREAMER_REACTION'?t.category==='reaccion':cat==='MAP_DISCOVERY'?t.category==='mapa':t.category==='noticia'||t.category==='token';
   select.innerHTML='<option value="">— Elige un formato —</option>'+V53_ALL.filter(allowed).map(t=>{
     const supported=!!V53_TEMPLATES[t.id];
-    return '<option value="'+esc(t.id)+'"'+(supported?'':' disabled')+'>'+esc(t.name)+(supported?'':' (pendiente de motor)')+'</option>';
+    return '<option value="'+esc(t.id)+'"'+(supported?'':' disabled')+'>'+esc(t.name)+(t.v59?' · '+(t.duration_s||'')+' s'+(t.imported?' · importada':''):'')+(supported?'':' (pendiente de motor)')+'</option>';
   }).join('');
   if(V53_TEMPLATES[prev] && allowed(V53_TEMPLATES[prev])) select.value=prev;
   if(!select.value) $('v53Status').textContent='Elige una plantilla. Las reacciones sobre un vídeo terminado aún necesitan un compositor adicional.';
@@ -2017,29 +2039,29 @@ function v53Compose(){
   if(!t){toast('Selecciona una plantilla compatible. Las reacciones post-render y 30 s no están activadas.');return false;}
   if(!st.lib.length){toast('Carga primero tu biblioteca de Drive.');return false;}
   if(t.category==='skin'&&!v5Normalize($('skin').value)){toast('Escribe primero el nombre de la skin.');return false;}
-  const used=new Set(),basket=[],notes=[];
+  const used=new Set(),usedG=new Set(),basket=[],notes=[],active=[];
   for(const [i,s] of t.scenes.entries()){
     const xs=v53Candidates(s,t.category);
-    const best=xs.find(x=>!used.has(clipKey(x)))||xs[0];
-    if(!best){notes.push('Escena '+(i+1)+' ('+s.id+'): no hay clip con el rol requerido');continue;}
-    used.add(clipKey(best));
-    const isReward=t.category==='skin'&&s.roles?.includes('skin_recompensa');
-    const available=isReward?v58RewardDuration(best):v57KnownDuration(best.name);
-    const planned=available?Math.min(s.duration_s,Math.max(0.5,available-(isReward&&available>3?0.12:0))):s.duration_s;
-    basket.push({item:best,start:isReward?v58RewardStart(best):0,dur:Math.round(planned*100)/100,frame:'auto',v53Slot:s.id});
+    const free=xs.filter(x=>!used.has(clipKey(x)) && !(t.v59 && PZ59.conflictKeys(x).some(k=>usedG.has(k))));
+    const best=free[0]||(t.v59?null:xs[0]);
+    if(!best){ if(s.optional)continue; notes.push('Escena '+(i+1)+' ('+s.id+'): no hay clip con el rol requerido'+(xs.length?' (todos ya usados en este Short)':''));continue;}
+    used.add(clipKey(best)); PZ59.conflictKeys(best).forEach(k=>usedG.add(k)); active.push(s);
+    const isReward=(t.category==='skin'||t.v59)&&s.roles?.includes('skin_recompensa');
+    const p=v59PlanScene(s,best,isReward);
+    basket.push({item:best,start:p.start,dur:p.dur,frame:'auto',v53Slot:s.id});
   }
   if(notes.length){
     $('v53Status').textContent='No he montado la plantilla porque faltan clips: '+notes.join(' · ')+'. Puedes subirlos y etiquetarlos desde Crear Short.';
     $('v53Scenes').innerHTML='';return false;
   }
-  st.v53TemplateId=t.id;st.v53Plan=null;st.v5TemplateId='';st.reward=null;st.islandLast=false;
+  st.v53TemplateId=t.id;st.v53Plan=null;st.v5TemplateId='';st.reward=null;st.islandLast=false;st.v59ActiveScenes=active;
   $('v5Template').value='';$('useMenu').checked=false;$('useMap').checked=false;
-  $('cat').value=t.category==='skin'?'FREE_SKIN':t.category==='token'?'FREE_TOKEN':'MAP_DISCOVERY';
+  $('cat').value=t.category==='skin'?($('cat').value==='SKIN_PLAY'?'SKIN_PLAY':'FREE_SKIN'):t.category==='token'?'FREE_TOKEN':'MAP_DISCOVERY';
   v51UpdateUI();
   st.basket=basket;renderBasket();v53BuildScript();
   const total=basket.reduce((a,b)=>a+b.dur,0);
   $('v53Status').textContent='✓ '+t.name+' · '+total+' s · '+basket.length+' escenas. Puedes cambiar cada clip, inicio, encuadre y duración abajo.';
-  $('v53Scenes').innerHTML=basket.map((b,i)=>'<div class="v53-scene"><b>'+b.dur+'s</b><div><strong>'+esc(t.scenes[i].id.replace(/_/g,' '))+'</strong><span>'+esc(b.item.name)+'</span></div></div>').join('');
+  $('v53Scenes').innerHTML=basket.map((b,i)=>'<div class="v53-scene"><b>'+b.dur+'s</b><div><strong>'+esc(active[i].id.replace(/_/g,' '))+'</strong><span>'+esc(b.item.name)+v59OriginTag(b.item)+'</span></div></div>').join('');
   return true;
 }
 $('v53Template').addEventListener('change',()=>{
@@ -2058,10 +2080,12 @@ v53Populate();
 // ---------------- PREMIAZO v5.4 · un único flujo automático ----------------
 // La biblioteca, los editores y el montaje clásico siguen disponibles, pero plegados.
 const V54_DEFAULT_TEMPLATES={
-  FREE_SKIN:['SKIN_22_MAQUINA_PREMIO','SKIN_21_ISLA_RECOMPENSA','SKIN_20_TAQUILLA_LOBBY','SKIN_24_GAMEPLAY','SKIN_18_SCOTT','SKIN_15_GANCHO'],
-  SKIN_PLAY:['SKIN_21_ISLA_RECOMPENSA','SKIN_24_GAMEPLAY','SKIN_22_MAQUINA_PREMIO','SKIN_20_TAQUILLA_LOBBY','SKIN_18_SCOTT','SKIN_15_GANCHO'],
-  FREE_TOKEN:['TOKEN_22_MAQUINAS_LOGO','TOKEN_20_BR_ISLA','TOKEN_24_MAQUINA','TOKEN_18_NOTICIA','TOKEN_15_APARICION','TOKEN_20_RED_SOCIAL']
+  FREE_SKIN:['V59_V1_SKIN_RECOMPENSA','V59_SKIN_A_17','V59_SKIN_B_15','V59_SKIN_C_22','V59_SKIN_D_26','SKIN_22_MAQUINA_PREMIO','SKIN_21_ISLA_RECOMPENSA','SKIN_20_TAQUILLA_LOBBY','SKIN_24_GAMEPLAY','SKIN_18_SCOTT','SKIN_15_GANCHO'],
+  SKIN_PLAY:['V59_SKIN_A_17','V59_SKIN_D_26','V59_SKIN_B_15','V59_V1_SKIN_RECOMPENSA','SKIN_21_ISLA_RECOMPENSA','SKIN_24_GAMEPLAY','SKIN_22_MAQUINA_PREMIO','SKIN_20_TAQUILLA_LOBBY','SKIN_18_SCOTT','SKIN_15_GANCHO'],
+  FREE_TOKEN:['V59_HORAS_TESORO','V59_V4_NOTICIA_TOKEN','V59_V5_TOKEN_BR','V59_TOKEN_NOTICIA_COFRE_20','V59_TOKEN_INFO_EVENTO_11','V59_TOKEN_ACCESO_OTRA_ISLA_24','V59_TOKEN_NOTICIAS_BR_PROMO_26','TOKEN_22_MAQUINAS_LOGO','TOKEN_20_BR_ISLA','TOKEN_24_MAQUINA','TOKEN_18_NOTICIA','TOKEN_15_APARICION','TOKEN_20_RED_SOCIAL'],
+  MAP_DISCOVERY:['V59_MAPA_LUCKY_15','V59_V3_RECORRIDO_COMPLETO','V59_V2_REGALO_Y_MAQUINAS','V59_ISLAS_GAMEPLAY_18','V59_ISLAS_COMPARATIVA_30']
 };
+v59ExtendDefaults(V54_DEFAULT_TEMPLATES);
 function v54LibraryStatus(){
   const n=st.lib.filter(x=>isVideo(x.name)||isImage(x.name)).length;
   const drive=st.lib.some(x=>x.src==='drive');
@@ -2098,14 +2122,14 @@ function v54ReadyTemplate(cat){
   // Nunca fijar accidentalmente el formato del último Short como una elección manual.
   const selected=st.v55ManualTemplate?$('v53Template').value:'';
   const preferred=order.includes(selected)?[selected,...order.filter(x=>x!==selected)]:order;
-  const workable=preferred.map(id=>V53_TEMPLATES[id]).filter(t=>t&&t.scenes.every(s=>v53Candidates(s,t.category).length>0));
+  const workable=preferred.map(id=>V53_TEMPLATES[id]).filter(t=>t&&v59TemplateWorkable(t));
   if(!workable.length)return null;
   // Por defecto alterna estructuras entre distintos Shorts, no durante un mismo Short.
   const recent=hist.filter(h=>h.cat===cat).slice(-12);
   if(selected&&workable[0]?.id===selected)return workable[0];
   // Menor repetición real: rotar entre plantillas disponibles (15/18/20/21/22/24 s).
   return [...workable].sort((a,b)=>{
-    const penalty=id=>recent.reduce((sum,h,i)=>sum+(h.templateId===id?(i>=recent.length-3?20:1):0),0);
+    const penalty=id=>recent.reduce((sum,h,i)=>sum+(h.templateId===id?(i>=recent.length-3?20:1):0),0)+v59DurationPenalty(V53_TEMPLATES[id]);
     return penalty(a.id)-penalty(b.id)||order.indexOf(a.id)-order.indexOf(b.id);
   })[0];
 }
@@ -2220,16 +2244,7 @@ $('btnSimpleCreate').addEventListener('click',async()=>{
     const cat=$('cat').value;st.v55ReactionNotice='';
     if(V51_SKIN_TYPES.has(cat)&&!v54PickSkin(cat))throw new Error('No encuentro una skin con clips suficientes para este formato. Escribe una skin disponible o importa sus grabaciones.');
     status.textContent='Seleccionando clips compatibles con '+(V51_SKIN_TYPES.has(cat)?$('skin').value:$('v53Topic').value)+'…';
-    st.v53TemplateId='';st.v53Plan=null;st.v5TemplateId='';
-    if(V54_DEFAULT_TEMPLATES[cat]){
-      const t=v54ReadyTemplate(cat);
-      if(!t)throw new Error('No encuentro una estructura completa con los clips disponibles. Revisa que haya presentación, gameplay, código de isla y final de este tema.');
-      $('v53Template').value=t.id;
-      if(v53Compose()!==true)throw new Error($('v53Status').textContent||'No se ha podido rellenar el montaje.');
-    }else v54OtherClips(cat);
-    if(!st.basket.length)throw new Error('No se han seleccionado escenas.');
-    // Sonido simple. No repetir voz larga ni leer número o nombre de isla.
-    v55PrepareAudio(cat);
+    v59PrepareAuto(cat, V51_SKIN_TYPES.has(cat)?$('skin').value:'');
     const mode=v55AudioMode();
     status.textContent='✓ '+st.basket.length+' escenas · '+(mode==='short'?'voz breve':mode==='meme'?'música intensa / meme':'música y texto')+'. '+(st.v55ReactionNotice||'');
     if(mode==='short'&&S.el){await $('btnVoz').onclick();if(!st.voice)status.textContent+=' Voz no disponible: usaré solo música y texto.';}
@@ -2261,7 +2276,8 @@ const V58_ROLES=[
  ['island_code','Búsqueda del código'],['island_gameplay','Gameplay / recorrido de isla'],
  ['machine_x','Máquina: X real de interacción'],['skin_reward','Pantalla final de recompensa'],
  ['token','Token / logo / salida'],['token_br','Token en Battle Royale'],
- ['news','X / TikTok / noticia'],['reaction','Reacción'],['other','Otro / transición']
+ ['news','X / TikTok / noticia'],['reaction','Reacción'],['skin_gift','Animación de regalo'],['token_chest','Cofre del token'],
+ ['other_island','Gameplay de OTRA isla'],['other_island_access','Máquina / acceso de OTRA isla'],['closing','Cierre con código'],['other','Otro / transición']
 ];
 st.v58References=[];st.v58RefIndex=-1;st.v58Shots=[];st.v58ReplicaPlan=null;
 const v58RoleOpts=sel=>V58_ROLES.map(([id,label])=>'<option value="'+id+'"'+(id===sel?' selected':'')+'>'+label+'</option>').join('');
@@ -2330,7 +2346,7 @@ async function v58FindCuts(r){
   times.sort((a,b)=>a-b);times.push(duration);
   // Sin cortes claros, intervalos útiles editables; no pretende reconocer escenas.
   if(times.length<4){const n=Math.min(6,Math.max(3,Math.floor(duration/3.5)));times.length=0;for(let i=0;i<=n;i++)times.push(duration*i/n);}
-  r.cuts=times.slice(0,-1).map((st,i)=>({start:+st.toFixed(2),end:+times[i+1].toFixed(2),role:v58DefaultRole(i,times.length-1),use:'library'}));
+  r.cuts=times.slice(0,-1).map((st,i)=>({start:+st.toFixed(2),end:+times[i+1].toFixed(2),role:v58DefaultRole(i,times.length-1),use:'library',src:'visual'}));
   return r.cuts;
 }
 $('v58Analyze').addEventListener('click',async()=>{
@@ -2341,14 +2357,16 @@ $('v58Analyze').addEventListener('click',async()=>{
 });
 function v58PaintCuts(){
   const r=v58Current();const parent=$('v58Cuts');if(!r||!r.cuts.length){parent.innerHTML='<p class="hint">Sube un vídeo y pulsa «Detectar cortes». Podrás ajustar cada escena aquí.</p>';return;}
-  parent.innerHTML=r.cuts.map((z,i)=>`<div class="v58-scene" data-ridx="${i}"><b>${i+1}</b><label>Inicio<input type="number" min="0" step="0.1" data-field="start" value="${z.start}"></label><label>Final<input type="number" min="0" step="0.1" data-field="end" value="${z.end}"></label><label>Qué muestra<select data-field="role">${v58RoleOpts(z.role)}</select></label><label>Vídeo que usar<select data-field="use"><option value="library" ${z.use==='library'?'selected':''}>Sustituir por mi biblioteca</option><option value="original" ${z.use==='original'?'selected':''}>Conservar este fragmento</option></select></label></div>`).join('');
+  parent.innerHTML=r.cuts.map((z,i)=>`<div class="v58-scene" data-ridx="${i}"><b>${i+1}</b><span class="v59-src v59-src-${z.src||'manual'}" title="Origen de la clasificación">${({visual:'detección visual',ia:'análisis IA',manual:'manual'})[z.src||'manual']}</span><label>Inicio<input type="number" min="0" step="0.1" data-field="start" value="${z.start}"></label><label>Final<input type="number" min="0" step="0.1" data-field="end" value="${z.end}"></label><label>Qué muestra<select data-field="role">${v58RoleOpts(z.role)}</select></label><label>Vídeo que usar<select data-field="use"><option value="library" ${z.use==='library'?'selected':''}>Sustituir por mi biblioteca</option><option value="original" ${z.use==='original'?'selected':''}>Conservar este fragmento</option></select></label><button type="button" class="ghost v59-cutmask" data-cutmask="${i}" title="Pixelar o recortar zonas de este fragmento conservado">🎭 Máscaras</button></div>`).join('');
 }
 $('v58Cuts').addEventListener('change',e=>{
   const el=e.target;if(!el.dataset.field)return;
   const idx=+(el.closest('[data-ridx]')?.dataset.ridx||0),r=v58Current();if(!r||!r.cuts[idx])return;
   r.cuts[idx][el.dataset.field]=el.dataset.field==='start'||el.dataset.field==='end'?+el.value:el.value;
+  r.cuts[idx].src='manual';v58PaintCuts();
 });
 function v58AssetRole(role){
+  if(PZ59.V58_TO_ROLES[role])return PZ59.V58_TO_ROLES[role].slice();
   return {skin_intro:['skin_taquilla','skin_lobby'],skin_gameplay:['skin_gameplay_br','skin_lobby','skin_taquilla'],
     island_code:['isla_busqueda_codigo'],island_gameplay:['isla_recorrido','isla_gameplay','isla_pasillo'],
     machine_x:['isla_maquina_interaccion'],skin_reward:['skin_recompensa'],
@@ -2370,7 +2388,7 @@ function v58CreatePlan(){
   const used=new Set(),basket=[],out=[],old=$('skin').value;
   $('skin').value=skin;
   try{
-    const origin={id:'v58_'+st.v58RefIndex+'_'+r.file.name,name:r.file.name,folder:'13_REFERENCIAS_REPLICA/SESION',size:r.file.size,src:'local',file:r.file};
+    const origin=v59RefItem(r);
     for(let i=0;i<r.cuts.length;i++){
       const x=r.cuts[i],start=Math.max(0,+x.start||0),end=Math.min(r.duration,+x.end||0),duration=+(end-start).toFixed(2);
       if(duration<.45)throw new Error('Escena '+(i+1)+': segundo final debe ser mayor que inicio.');
@@ -2378,17 +2396,21 @@ function v58CreatePlan(){
       if(x.use==='library'){
         const roles=v58AssetRole(x.role);
         if(!roles.length)throw new Error('Escena '+(i+1)+': el tipo «'+x.role+'» no tiene sustitución automática. Usa Conservar o cambia el rol.');
-        const scene={roles,duration_s:duration};const mediaCat=roles[0].startsWith('token')?'token':category==='token'?'token':'skin';
-        const pool=v53Candidates(scene,mediaCat);item=pool.find(x=>!used.has(clipKey(x)))||pool[0];
+        const scene={roles,duration_s:duration};const mediaCat=roles[0].startsWith('token')||roles[0].startsWith('noticia')?'token':category==='token'?'token':roles[0].startsWith('isla_')||roles[0].startsWith('otra_isla')?'mapa':'skin';
+        const pool=v53Candidates(scene,mediaCat);item=pool.find(x=>!used.has(clipKey(x))&&!PZ59.conflictKeys(x).some(k=>used.has('g:'+k)))||pool.find(x=>!used.has(clipKey(x)))||pool[0];
         if(!item)throw new Error('Escena '+(i+1)+': no hay clip para «'+x.role+'» y '+(skin||category)+'.');
         if(x.role==='skin_reward'&&!v58RewardScreen(item,skin))throw new Error('Falta pantalla de recompensa de '+skin+'.');
         clipStart=x.role==='skin_reward'?v58RewardStart(item):0;
         const mediaDuration=x.role==='skin_reward'?v58RewardDuration(item):v57KnownDuration(item.name);
         if(mediaDuration)sceneDur=Math.min(sceneDur,Math.max(.5,mediaDuration-(mediaDuration>3?.12:0)));
-        used.add(clipKey(item));
+        used.add(clipKey(item));PZ59.conflictKeys(item).forEach(k=>used.add('g:'+k));
       }
       basket.push({item,start:clipStart,dur:sceneDur,frame:'auto',v58Role:x.role});
-      out.push({item,start:clipStart,dur:sceneDur,frame:'auto',reveal:x.role==='skin_reward'||x.role==='token',machine:x.role==='machine_x'});
+      const seg={item,start:clipStart,dur:sceneDur,frame:'auto',reveal:x.role==='skin_reward'||x.role==='token',machine:x.role==='machine_x',roles:v58AssetRole(x.role)};
+      const tr=PZ59.transition(out[out.length-1],seg);
+      if(tr&&tr.block)throw new Error('Escena '+(i+1)+': '+tr.label+'. Cambia el orden o el tipo de esa escena.');
+      if(tr){seg.v59Label=tr.label;seg.v59Sub=tr.sub||'';}
+      out.push(seg);
     }
     const total=out.reduce((sum,z)=>sum+z.dur,0);
     if(total>32.05)throw new Error('Las escenas suman '+total.toFixed(1)+' s; el motor admite máximo 32 s. Ajusta los recortes.');
@@ -2446,7 +2468,757 @@ $('v58StoreRefs').addEventListener('click',async()=>{
   }catch(e){v58Say('Error Drive: '+e.message,true);}finally{b.disabled=false;}
 });
 
+// ====================== PREMIAZO v5.9 · GENERADOR INTELIGENTE ======================
+// Todo lo que sigue vive dentro del mismo cierre que app.js (usa st, S, hist, $, render…).
+// Estado con «var» para que las funciones llamadas antes de llegar aquí (registro de plantillas) no fallen.
+var V59 = { metaDur: null, v916: null, v916N: -1, saveMetaT: 0, masks: null, edit: null, react: null };
+var v59CurrentScene = null;
+var V59C = null;
+
+function v59Data(){ return window.PZ_V59_DATA || {index:[],templates:[],events:[],masks:{},role_labels:{}}; }
+function v59Events(){ const e = load('v59Events', null); return Array.isArray(e) ? e : (v59Data().events || []); }
+function v59AllowExpired(){ return !!load('v59AllowExpired', false); }
+function v59IslandMode(){ const m = ($('v59IslandMode') && $('v59IslandMode').value) || ($('v53IslandScope') && $('v53IslandScope').value) || 'auto'; return m==='all' ? 'auto' : m; }
+function v59Ctx(category){
+  return {islandMode:v59IslandMode(), category, subject:v5Normalize($('skin').value), events:v59Events(), now:new Date(),
+    allowExpired:v59AllowExpired(), v59Template:!!(v59CurrentScene && v59CurrentScene.v59)};
+}
+// Scott y Ramona se eligen por separado; Lobo y Gato comparten recursos. Un clip conjunto vale para cada protagonista.
+function v59SubjectMatch(x, subject){
+  if(!subject) return false;
+  const k = skinOf(x.name||''); if(k===subject) return true;
+  if(!/_Y_/.test(k)) return false;
+  const SHARED = {LOBO_Y_GATO:['LOBO_MUERTE','GATO_CON_BOTAS'], SCOTT_PILGRIM_Y_RAMONA:['SCOTT_PILGRIM','RAMONA_FLOWERS']};
+  if(SHARED[k]) return SHARED[k].includes(subject);
+  return k.split('_Y_').some(p => p && (subject===p || subject.startsWith(p+'_')));
+}
+
+// ---------- plantillas ----------
+function v59RegisterTemplates(){
+  const base = (window.PZ_V59_DATA && window.PZ_V59_DATA.templates) || [];
+  const imp = load('v59Templates', []);
+  for(const t of [...base, ...(Array.isArray(imp)?imp:[])]){
+    if(!t || !t.id || !Array.isArray(t.scenes) || !t.scenes.length) continue;
+    t.v59 = true; t.scenes.forEach(s => { s.v59 = true; s.roles = Array.isArray(s.roles) ? s.roles : []; });
+    if(!t.duration_s) t.duration_s = Math.round(t.scenes.filter(s=>!s.optional).reduce((a,s)=>a+(+s.duration_s||0),0)*10)/10;
+    V53_TEMPLATES[t.id] = t;
+    const i = V53_ALL.findIndex(x=>x.id===t.id); if(i>=0) V53_ALL[i] = t; else V53_ALL.push(t);
+  }
+}
+function v59CatsFor(t){ return t.category==='skin' ? ['FREE_SKIN','SKIN_PLAY'] : t.category==='token' ? ['FREE_TOKEN'] : t.category==='mapa' ? ['MAP_DISCOVERY'] : []; }
+function v59ExtendDefaults(obj){
+  for(const t of load('v59Templates', [])){ if(!t || !t.id) continue;
+    v59CatsFor(t).forEach(c => { obj[c] = obj[c] || []; if(!obj[c].includes(t.id)) obj[c].push(t.id); }); }
+}
+function v59UsesOther(t){ return !!t.needs_other_islands || t.scenes.some(s=>!s.optional && (s.roles||[]).some(r=>r.startsWith('otra_isla_')||r==='token_acceso_otra_isla')); }
+function v59HasCandidate(s, cat){
+  v59CurrentScene = s;
+  try{ return media().some(x => (s.roles||[]).some(r => v53RoleMatch(x, r, cat))); }
+  finally{ v59CurrentScene = null; }
+}
+function v59TemplateWorkable(t){
+  if(t.v59){
+    if(v59UsesOther(t) && v59IslandMode()==='lucky') return false;
+    if(t.event){ const ev = v59Events().find(e=>e.id===t.event); if(ev && PZ59.eventStatus(ev)==='caducado' && !v59AllowExpired()) return false; }
+    if(t.expires && Date.parse(t.expires) < Date.now() && !v59AllowExpired()) return false;
+  }
+  return t.scenes.every(s => (t.v59 && s.optional) || v59HasCandidate(s, t.category));
+}
+function v59DurationPenalty(t){
+  if(!t) return 0;
+  let p = 0; const d = +t.duration_s || 0, last = hist.slice(-3).map(h=>+h.dur||0);
+  last.forEach((x,i) => { if(Math.abs(x-d) < 1.5) p += (i===last.length-1 ? 6 : 3); });
+  const other = v59UsesOther(t), mode = v59IslandMode();
+  if(mode==='otras' && !other) p += 8;
+  if(mode==='auto' && other) p += 2;
+  return p;
+}
+function v59OrderedTemplates(cat){
+  const order = V54_DEFAULT_TEMPLATES[cat] || [];
+  const selected = st.v55ManualTemplate ? $('v53Template').value : '';
+  const ids = order.includes(selected) ? [selected, ...order.filter(x=>x!==selected)] : order;
+  const recent = hist.filter(h=>h.cat===cat).slice(-12);
+  const pen = id => recent.reduce((s,h,i)=>s+(h.templateId===id ? (i>=recent.length-3?20:1) : 0), 0) + v59DurationPenalty(V53_TEMPLATES[id]);
+  const list = ids.map(id=>V53_TEMPLATES[id]).filter(t=>t && v59TemplateWorkable(t));
+  const sorted = (selected && list[0] && list[0].id===selected) ? [list[0]] : [];
+  return sorted.concat(list.filter(t=>!sorted.includes(t)).sort((a,b)=>pen(a.id)-pen(b.id) || ids.indexOf(a.id)-ids.indexOf(b.id)));
+}
+function v59FillText(t){
+  if(!t) return '';
+  if($('lang').value!=='es' && !/\{\{/.test(t)) return '';
+  const skin = ($('skin').value||'').replace(/_/g,' ').trim();
+  return String(t).replace(/\{\{\s*SKIN\s*\}\}/gi, skin||'ESTA SKIN').replace(/\{\{\s*(CODIGO|CODE)\s*\}\}/gi, S.code)
+    .replace(/\{\{\s*MAPA\s*\}\}/gi, S.map||'LUCKY 1V1').toUpperCase();
+}
+
+// ---------- duración real de cada clip ----------
+function v59Meta(){ if(!V59.metaDur) V59.metaDur = load('v59Meta', {}); return V59.metaDur; }
+function v59KnownDur(it){ const e = PZ59.indexEntry(it); return v57KnownDuration(it.name) || (e && e.dur) || v59Meta()[PZ59.fileKey(it)] || null; }
+function v59NoteDuration(item, v){
+  if(!item || !v || v.isStill || !isFinite(v.duration) || !(v.duration>0)) return;
+  const m = v59Meta(), k = PZ59.fileKey(item); if(m[k]) return;
+  m[k] = Math.round(v.duration*100)/100;
+  clearTimeout(V59.saveMetaT); V59.saveMetaT = setTimeout(()=>{ const keys = Object.keys(m); if(keys.length>3000) keys.slice(0,keys.length-3000).forEach(x=>delete m[x]); save('v59Meta', m); }, 1500);
+}
+// Ajusta la escena al clip real: si es más corto, la escena se acorta; la X real termina donde termina su clip.
+function v59PlanScene(s, item, isReward){
+  let start = isReward ? v58RewardStart(item) : 0;
+  let avail = isReward ? (v58RewardDuration(item) || v59KnownDur(item)) : v59KnownDur(item);
+  const h = s.hint; let hinted = false;
+  if(h && h.path){
+    const hp = PZ59.splitPath(h.path);
+    if(PZ59.groupKey(hp)===PZ59.groupKey(item)){
+      hinted = true; start = +h.in || 0;
+      const end = h.out!=null ? +h.out : avail;
+      if(end && end>start) avail = end-start; else if(avail) avail = Math.max(0.5, avail-start);
+    }
+  }
+  const planned = avail ? Math.min(+s.duration_s||2.5, Math.max(0.5, avail-(isReward&&avail>3?0.12:0))) : (+s.duration_s||2.5);
+  if(!hinted && (s.roles||[]).includes('isla_maquina_interaccion') && avail && avail>planned) start = Math.max(0, avail-planned-0.05);
+  return {start:Math.round(start*100)/100, dur:Math.round(planned*100)/100};
+}
+// Si existe la versión vertical (__V916) de un mismo archivo, la horizontal no se ofrece: nunca original + V916 como dos escenas.
+function v59DropShadowed(pool){
+  if(V59.v916xN!==st.lib.length){ V59.v916x=new Set(st.lib.filter(x=>/__V916\./i.test(x.name||'')).map(x=>(x.name||'').replace(/__V916(?=\.)/i,'').toLowerCase())); V59.v916xN=st.lib.length; }
+  return pool.filter(x=>/__V916\./i.test(x.name||'') || !isVideo(x.name||'') || !V59.v916x.has((x.name||'').toLowerCase()));
+}
+function v59ScoreCtx(){
+  if(V59.v916N!==st.lib.length){ V59.v916 = new Set(st.lib.filter(x=>/__V916\./i.test(x.name||'')).map(x=>PZ59.groupKey(x))); V59.v916N = st.lib.length; }
+  return {v916Groups:V59.v916, recentGroups:hist.slice(-12).map(h=>h.groupKeys || (h.clips||[]).map(n=>PZ59.groupKey({name:n}))),
+    lastLengths:load('v59Lengths', []), events:v59Events(), now:new Date()};
+}
+
+// ---------- flujo automático (botón principal y lotes) ----------
+function v59PrepareAuto(cat, skin){
+  st.v58ReplicaPlan = null; st.v53TemplateId = ''; st.v53Plan = null; st.v5TemplateId = ''; st.v59ActiveScenes = null; st.v55ReactionNotice = st.v55ReactionNotice || '';
+  $('cat').value = cat;
+  if(V51_SKIN_TYPES.has(cat)){
+    if(skin) $('skin').value = skin;
+    if(cat!=='STREAMER_REACTION' && !v5Normalize($('skin').value) && !v54PickSkin(cat)) throw new Error('No encuentro una skin con clips suficientes para este formato.');
+  }
+  v53Populate();
+  if(V54_DEFAULT_TEMPLATES[cat]){
+    const list = v59OrderedTemplates(cat);
+    if(!list.length) throw new Error('No encuentro una estructura completa con los clips disponibles'+(v59IslandMode()==='lucky'?' usando solo Lucky 1V1':'')+'. Revisa que haya presentación, gameplay, código de isla y final de este tema.');
+    let ok = false, why = '';
+    for(const t of list){
+      $('v53Template').value = t.id; if($('v53Template').value!==t.id) continue;
+      if(v53Compose()!==true){ why = $('v53Status').textContent; continue; }
+      const chk = v53ValidateAndPlan();
+      if(chk.error){ why = t.name+': '+chk.error; continue; }
+      ok = true; break;
+    }
+    if(!ok) throw new Error(why || 'No se ha podido rellenar el montaje.');
+  } else v54OtherClips(cat);
+  if(!st.basket.length) throw new Error('No se han seleccionado escenas.');
+  v55PrepareAudio(cat);
+}
+function v59SkinPool(){
+  return [...new Set(st.lib.filter(x=>/^(02_SKINS\/|10_CLIPS_IMPORTADOS)/i.test(x.folder||'') && (isVideo(x.name)||isImage(x.name)))
+    .map(x=>skinOf(x.name)).filter(x=>x && !/_Y_/.test(x) && !/^(TOKEN|BUG|PAVOS|PICO|NOTICIA|MAPA|OTRO|SKIN|REACCION|EJEMPLO|REGALO)$/.test(x)))];
+}
+function v59PlanBatch(n, prio, main){
+  const order = ['FREE_SKIN','FREE_TOKEN','MAP_DISCOVERY','SKIN_PLAY'];
+  const pool = v59SkinPool(), skins = [...(prio||[]).filter(s=>pool.includes(s)), ...pool.filter(s=>!(prio||[]).includes(s)).sort()];
+  if(main && pool.includes(main)) skins.splice(skins.indexOf(main),1), skins.unshift(main);
+  // Solo se planifican Shorts que tienen una estructura completa con la biblioteca actual.
+  const can = (cat, skin) => { const old = $('skin').value; try{ $('skin').value = skin||''; return !V54_DEFAULT_TEMPLATES[cat] || v59OrderedTemplates(cat).length>0; } finally{ $('skin').value = old; } };
+  const used = new Set(), jobs = [], okCat = {};
+  for(let k=0; jobs.length<n && k<n*4; k++){
+    const cat = order[k%order.length]; let skin = '';
+    if(V51_SKIN_TYPES.has(cat)){ skin = skins.find(s=>!used.has(s) && can(cat, s)) || ''; if(!skin) continue; used.add(skin); }
+    else { if(okCat[cat]===undefined) okCat[cat] = can(cat, ''); if(!okCat[cat]) continue; }
+    jobs.push({cat, skin, v59:true});
+  }
+  return jobs;
+}
+function v59AfterRender(){
+  const lens = load('v59Lengths', []);
+  st.basket.forEach(b => { const c = PZ59.classify(b.item); if(c.length && (c.origin==='lucky'||c.origin==='otra_isla')) lens.push(c.length); });
+  save('v59Lengths', lens.slice(-30));
+  if(st.out) st.v59LastShort = {blob:st.out, name:st.outName, skin:$('skin').value, cat:$('cat').value};
+  if(typeof v59ReactRefresh==='function') v59ReactRefresh();
+}
+
+// ---------- etiquetas de procedencia ----------
+function v59OriginTag(x){
+  if(!x || !x.name) return '';
+  const c = PZ59.classify(x), tags = [];
+  if(c.origin==='otra_isla') tags.push('<span class="v59-tag otra" title="Material de otra isla: se rotula siempre como tal">OTRA ISLA'+(c.island?' '+esc(c.island):'')+'</span>');
+  else if(c.origin==='br') tags.push('<span class="v59-tag br">BR</span>');
+  else if(c.origin==='lucky') tags.push('<span class="v59-tag lucky">LUCKY 1V1</span>');
+  if(PZ59.isNews(x)){ const s = PZ59.newsState(x, v59Events()); if(s==='expired') tags.push('<span class="v59-tag cad">CADUCADA</span>'); else if(s==='active') tags.push('<span class="v59-tag act">EVENTO ACTIVO</span>'); }
+  if(c.isV916) tags.push('<span class="v59-tag">9:16</span>');
+  if(c.edited) tags.push('<span class="v59-tag ed" title="Ya pixelado/recortado en el paquete">EDITADO</span>');
+  if(v59MaskCfg(x)) tags.push('<span class="v59-tag mask" title="Tiene máscaras o encuadre guardados">🎭</span>');
+  return tags.length ? ' '+tags.join('') : '';
+}
+
+// ---------- máscaras ----------
+function v59UserMasks(){ if(!V59.masks) V59.masks = load('v59Masks', {}); return V59.masks; }
+function v59SaveMasks(all){ V59.masks = all; save('v59Masks', all); }
+// Las sugerencias del paquete solo se aplican a archivos que NO vienen ya editados (no se pixela dos veces).
+function v59MaskCfg(it){
+  const k = PZ59.fileKey(it), u = v59UserMasks()[k];
+  if(u) return u.disabled ? null : u;
+  const d = (v59Data().masks||{})[k], e = PZ59.indexEntry(it);
+  return d && !(e && e.edited) ? d : null;
+}
+function v59Pool(){ return {a:document.createElement('canvas'), b:document.createElement('canvas'), t:document.createElement('canvas')}; }
+function v59ApplyMasks(v, ms, pool){
+  const vw = v.videoWidth, vh = v.videoHeight, sc = Math.min(1, 1280/Math.max(vw,vh));
+  const W0 = Math.max(2, Math.round(vw*sc)), H0 = Math.max(2, Math.round(vh*sc));
+  const a = pool.a; if(a.width!==W0 || a.height!==H0){ a.width = W0; a.height = H0; }
+  const g = a.getContext('2d'); g.imageSmoothingEnabled = true; g.drawImage(v, 0, 0, W0, H0);
+  const tc = pool.t, tg = tc.getContext('2d');
+  let crop = null;
+  for(const m of ms){
+    const r = PZ59.clampRect(m), x = Math.round(r.x*W0), y = Math.round(r.y*H0), w = Math.max(2, Math.round(r.w*W0)), h = Math.max(2, Math.round(r.h*H0));
+    if(m.type==='crop'){ crop = {x, y, w:Math.min(w, W0-x), h:Math.min(h, H0-y)}; continue; }
+    if(m.type==='fill'){ g.fillStyle = m.color || '#000'; g.fillRect(x, y, w, h); continue; }
+    if(m.type==='blur' && typeof g.filter==='string'){
+      const pad = 24; tc.width = w+pad*2; tc.height = h+pad*2; tg.drawImage(a, x-pad, y-pad, w+pad*2, h+pad*2, 0, 0, w+pad*2, h+pad*2);
+      g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.filter = 'blur('+Math.max(4, (+m.strength||14)*W0/1080*1.6)+'px)';
+      g.drawImage(tc, x-pad, y-pad); g.drawImage(tc, x-pad, y-pad); g.restore(); g.filter = 'none'; continue;
+    }
+    // pixelado (también es el respaldo del desenfoque en navegadores sin ctx.filter)
+    const block = Math.max(4, Math.round((+m.strength||14)*W0/1080*1.6));
+    const w2 = Math.max(1, Math.ceil(w/block)), h2 = Math.max(1, Math.ceil(h/block));
+    tc.width = w2; tc.height = h2; tg.imageSmoothingEnabled = true; tg.drawImage(a, x, y, w, h, 0, 0, w2, h2);
+    g.imageSmoothingEnabled = false; g.drawImage(tc, 0, 0, w2, h2, x, y, w, h); g.imageSmoothingEnabled = true;
+  }
+  if(crop && crop.w>4 && crop.h>4){
+    const b = pool.b; if(b.width!==crop.w || b.height!==crop.h){ b.width = crop.w; b.height = crop.h; }
+    b.getContext('2d').drawImage(a, crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h);
+    b.videoWidth = crop.w; b.videoHeight = crop.h; return b;
+  }
+  a.videoWidth = W0; a.videoHeight = H0; return a;
+}
+function v59RenderMask(v, item, cfgOverride, pool){
+  if(!item || !v || !v.videoWidth) return v;
+  v59NoteDuration(item, v);
+  const cfg = cfgOverride || v59MaskCfg(item); if(!cfg) return v;
+  const ms = PZ59.activeMasks(cfg, v.isStill ? 0 : (v.currentTime||0)); if(!ms.length) return v;
+  if(!pool){ if(!V59C) V59C = v59Pool(); pool = V59C; }
+  return v59ApplyMasks(v, ms, pool);
+}
+function v59FrameX(item, frame){
+  const cfg = item ? v59MaskCfg(item) : null;
+  if((!frame || frame==='auto') && cfg && cfg.focusX!=null && isFinite(cfg.focusX)) return +cfg.focusX;
+  return frameX(item ? item.name||'' : '', frame);
+}
+function v59CoverMask(v, it){ return v59RenderMask(v, it); }
+
+// ---------- rótulos durante el render ----------
+function v59Pill(text, y, color){
+  cx.save(); cx.font = '44px "Luckiest Guy", Impact, sans-serif'; const w = Math.min(1000, cx.measureText(text).width+70);
+  cx.fillStyle = 'rgba(0,0,0,.72)'; cx.beginPath(); cx.roundRect(540-w/2, y-38, w, 76, 38); cx.fill(); cx.restore();
+  txt(text, 540, y, 44, color||'#ffd400', {maxW:940});
+}
+function v59DrawOverlays(seg, u){
+  if(!seg || !seg.item) return;
+  if(seg.v59Label && u < 1.2){
+    const k = Math.min(1, u/0.18), fade = u>0.95 ? Math.max(0, (1.2-u)/0.25) : 1;
+    cx.save(); cx.globalAlpha = fade; cx.fillStyle = 'rgba(0,0,0,.74)'; cx.fillRect(0, 850, W, 230); cx.restore();
+    if(fade>0.25){ txt(seg.v59Label, 540, 935, Math.round(86*(0.85+0.15*k)), '#ffd400', {maxW:1000}); if(seg.v59Sub) txt(seg.v59Sub, 540, 1030, 48, '#ffffff', {maxW:1000}); }
+  }
+  const badge = PZ59.originBadge(seg.item);
+  if(badge) v59Pill(badge, 1645, badge==='BATTLE ROYALE' ? '#7fe0ff' : '#ffd400');
+  const credit = PZ59.classify(seg.item).credit;
+  if(credit){ const h = (credit.match(/@[\w.]+/)||[])[0] || ((credit.match(/JORGE_MOST|HYPEX/i)||[])[0] ? '@'+credit.match(/JORGE_MOST|HYPEX/i)[0].replace(/jorge_most/i,'Jorge_Most').toUpperCase().replace('JORGE_MOST','Jorge_Most') : credit.slice(0,40));
+    txt('FUENTE: '+h, 540, 1830, 40, '#ffffff', {maxW:960}); }
+}
+
+// ---------- Réplica: referencia como clip de sesión ----------
+function v59RefItem(r){
+  if(!r.item){ const i = st.v58References.indexOf(r);
+    r.item = {id:'v58_'+i+'_'+r.file.name, name:r.file.name, folder:'13_REFERENCIAS_REPLICA/SESION', size:r.file.size, src:'local', file:r.file}; }
+  return r.item;
+}
+
+// ---------------- v5.9 · interfaz ----------------
+function v59GoTab(name){ const b = document.querySelector('#tabs button[data-tab="'+name+'"]'); if(b) b.click(); }
+function v59Say(id, msg, bad){ const el = $(id); if(!el) return; el.textContent = msg; el.className = 'hint'+(bad?' bad':' ok'); }
+const v59Num = (v, d=2) => Math.round((+v||0)*Math.pow(10,d))/Math.pow(10,d);
+
+// Modo de islas: selector principal y avanzado sincronizados.
+(function(){
+  const a = $('v59IslandMode'), b = $('v53IslandScope'); const saved = load('v59IslandMode', 'auto');
+  [a,b].forEach(el => { if(el) el.value = saved; });
+  [a,b].forEach(el => el && el.addEventListener('change', () => { const v = el.value; [a,b].forEach(x => { if(x && x!==el) x.value = v; }); save('v59IslandMode', v); }));
+})();
+
+// ================= MÁSCARAS =================
+V59.edit = {item:null, cfg:null, sel:-1, media:null, pool:v59Pool(), drag:null, src:new Map(), local:[]};
+function v59MaskSources(){
+  const q = ($('v59MaskSearch').value||'').toLowerCase().trim(), map = V59.edit.src; map.clear();
+  const refs = (st.v58References||[]).map(r => v59RefItem(r));
+  const all = [...V59.edit.local, ...refs, ...st.lib.filter(x => isVideo(x.name) || isImage(x.name))];
+  const rows = all.filter(x => !q || (x.folder+'/'+x.name).toLowerCase().includes(q)).slice(0, 400);
+  rows.forEach(x => map.set(x.id, x));
+  const cur = V59.edit.item ? V59.edit.item.id : '';
+  $('v59MaskSrc').innerHTML = '<option value="">'+(all.length ? '— Elige un clip ('+rows.length+(rows.length<all.length?' de '+all.length:'')+') —' : '— Carga la biblioteca o elige un archivo del PC —')+'</option>'+
+    rows.map(x => '<option value="'+esc(x.id)+'"'+(x.id===cur?' selected':'')+'>'+(v59UserMasks()[PZ59.fileKey(x)]?'🎭 ':'')+esc(x.name)+' · '+esc(x.folder)+'</option>').join('');
+}
+function v59CloneCfg(c){ return c ? JSON.parse(JSON.stringify({masks:c.masks||[], focusX:c.focusX==null?null:c.focusX})) : {masks:[], focusX:null}; }
+async function v59MaskOpen(item, opts={}){
+  const E = V59.edit; E.item = item; E.sel = -1;
+  const own = v59UserMasks()[PZ59.fileKey(item)], sug = (v59Data().masks||{})[PZ59.fileKey(item)], ix = PZ59.indexEntry(item);
+  E.cfg = v59CloneCfg(own || (sug && !(ix && ix.edited) ? sug : null));
+  $('v59MaskDisable').checked = !!(own && own.disabled);
+  const c = PZ59.classify(item);
+  $('v59MaskInfo').innerHTML = esc(item.name)+' · '+esc(item.folder)+v59OriginTag(item)+'<br>'+
+    (ix && ix.edited ? '✔ Este archivo ya viene pixelado/recortado en el paquete: no lo vuelvas a pixelar salvo que veas algo sin tapar. ' : '')+
+    (!own && sug && !(ix && ix.edited) ? '⚠ Máscaras SUGERIDAS por el análisis: revísalas fotograma a fotograma antes de guardar. ' : '')+
+    (c.origin==='otra_isla' ? 'Material de otra isla: el código de esa isla no se sustituye por el tuyo; se rotula como otra isla. ' : '')+
+    (c.credit ? 'Conserva la autoría visible ('+esc(c.credit)+'). ' : '');
+  $('v59MaskStatus').textContent = 'Descargando el clip para editarlo…';
+  try{
+    const url = (await dBlob(item)).url, vid = $('v59MaskVideo'), img = $('v59MaskImg');
+    if(isImage(item.name)){
+      vid.hidden = true; vid.removeAttribute('src'); img.hidden = false;
+      await new Promise((res,rej) => { img.onload = res; img.onerror = () => rej(new Error('No se pudo abrir la imagen')); img.src = url; });
+      img.isStill = true; img.videoWidth = img.naturalWidth; img.videoHeight = img.naturalHeight; img.currentTime = 0; E.media = img;
+      $('v59TimeRow').hidden = true;
+    } else {
+      img.hidden = true; vid.hidden = false; vid.src = url;
+      await new Promise((res,rej) => { vid.onloadeddata = res; vid.onerror = () => rej(new Error('No se pudo decodificar el vídeo')); });
+      E.media = vid; $('v59TimeRow').hidden = false; $('v59Time').max = String(vid.duration||0);
+      if(opts.at!=null) await seek(vid, opts.at);
+    }
+    const vw = E.media.videoWidth, vh = E.media.videoHeight;
+    v59StageFit();
+    const o = $('v59MaskOverlay'); o.width = 720; o.height = Math.round(720*vh/vw);
+    if(opts.t0!=null) E.defaultRange = {t0:opts.t0, t1:opts.t1}; else E.defaultRange = null;
+    $('v59MaskStatus').textContent = 'Listo. Arrastra sobre la imagen para marcar una zona.';
+  }catch(e){ $('v59MaskStatus').textContent = 'No se pudo abrir: '+e.message; E.media = null; }
+  v59FocusUI(); v59MaskListRender(); v59MaskDraw();
+}
+// El área de dibujo conserva la proporción real del clip y cabe en pantalla (las coordenadas se guardan normalizadas 0–1).
+function v59StageFit(){
+  const m = V59.edit.media, st0 = $('v59Stage'); if(!m || !m.videoWidth) return;
+  const avail = st0.parentElement.clientWidth || 640, ar = m.videoWidth/m.videoHeight;
+  const h = Math.min(window.innerHeight*0.62, avail/ar); st0.style.height = Math.round(h)+'px'; st0.style.width = Math.round(h*ar)+'px';
+}
+window.addEventListener('resize', v59StageFit);
+function v59Now(){ const m = V59.edit.media; return m && !m.isStill ? (m.currentTime||0) : 0; }
+function v59Dur(){ const m = V59.edit.media; return m && !m.isStill && isFinite(m.duration) ? m.duration : 999; }
+function v59MaskDraw(){
+  const E = V59.edit, o = $('v59MaskOverlay'), g = o.getContext('2d'); g.clearRect(0,0,o.width,o.height);
+  if(E.media && E.cfg){
+    const t = v59Now();
+    E.cfg.masks.forEach((m,i) => {
+      const on = m.enabled!==false && t >= (+m.t0||0) && t <= (m.t1==null?1e9:+m.t1);
+      const r = PZ59.maskRectAt(m, t);
+      g.save(); g.lineWidth = i===E.sel ? 5 : 3; g.setLineDash(on ? [] : [10,8]);
+      g.strokeStyle = m.type==='crop' ? '#3fd0ff' : m.type==='fill' ? '#ff5a5a' : m.type==='blur' ? '#b48cff' : '#ffd400';
+      g.globalAlpha = on ? 1 : 0.45; g.strokeRect(r.x*o.width, r.y*o.height, r.w*o.width, r.h*o.height);
+      g.fillStyle = g.strokeStyle; g.font = '22px Inter, sans-serif'; g.fillText((i+1)+' '+({pixel:'pixel',blur:'blur',fill:'tapar',crop:'recorte'})[m.type||'pixel'], r.x*o.width+6, r.y*o.height+24); g.restore();
+    });
+    if(E.drag && E.drag.r){ const r = E.drag.r; g.save(); g.strokeStyle = '#fff'; g.setLineDash([6,6]); g.lineWidth = 3; g.strokeRect(r.x*o.width, r.y*o.height, r.w*o.width, r.h*o.height); g.restore(); }
+  }
+  v59MaskPreview();
+  if(E.media && !E.media.isStill){ $('v59Time').value = String(v59Now()); $('v59TimeLbl').textContent = v59Now().toFixed(2)+' / '+v59Dur().toFixed(2)+' s'; }
+}
+// Vista previa: mismo recorte y encuadre que el render final (panel 3:4 en un lienzo 9:16).
+function v59MaskPreview(){
+  const c = $('v59MaskPreview'), g = c.getContext('2d'), E = V59.edit; g.fillStyle = '#000'; g.fillRect(0,0,c.width,c.height);
+  if(!E.media || !E.item) return;
+  const cfg = $('v59MaskDisable').checked ? null : Object.assign({}, E.cfg);
+  const v = cfg ? v59RenderMask(E.media, E.item, cfg, E.pool) : E.media; const vw = v.videoWidth, vh = v.videoHeight; if(!vw) return;
+  const PW = c.width, PH = Math.round(c.width*4/3), PY = Math.round((c.height-PH)/2), ar = PW/PH;
+  const fx = E.cfg.focusX!=null ? E.cfg.focusX : frameX(E.item.name, 'auto');
+  let sw, sh, sxx, syy;
+  if(vw/vh > ar){ sh = vh; sw = vh*ar; sxx = Math.max(0, Math.min(vw-sw, vw*fx-sw/2)); syy = 0; } else { sw = vw; sh = vw/ar; sxx = 0; syy = (vh-sh)/2; }
+  g.globalAlpha = 0.35; g.drawImage(v, 0, 0, c.width, c.height); g.globalAlpha = 1;
+  g.drawImage(v, sxx, syy, sw, sh, 0, PY, PW, PH);
+  g.strokeStyle = 'rgba(255,255,255,.4)'; g.strokeRect(0.5, PY+0.5, PW-1, PH-1);
+}
+function v59FocusUI(){
+  const f = V59.edit.cfg ? V59.edit.cfg.focusX : null;
+  $('v59FocusAuto').checked = f==null; $('v59FocusX').disabled = f==null;
+  $('v59FocusX').value = String(f==null ? (V59.edit.item ? frameX(V59.edit.item.name,'auto') : 0.5) : f);
+  $('v59FocusVal').textContent = f==null ? 'automático' : Math.round(f*100)+' %';
+}
+function v59MaskListRender(){
+  const E = V59.edit, box = $('v59MaskList');
+  if(!E.cfg || !E.cfg.masks.length){ box.innerHTML = '<p class="hint">Sin zonas. Arrastra sobre la imagen para crear una.</p>'; return; }
+  box.innerHTML = '<table class="v59-table"><thead><tr><th></th><th>Tipo</th><th>Nota</th><th>Desde (s)</th><th>Hasta (s)</th><th>Intensidad</th><th>Posiciones</th><th>Activa</th><th></th></tr></thead><tbody>'+
+    E.cfg.masks.map((m,i) => '<tr data-mi="'+i+'"'+(i===E.sel?' class="sel"':'')+'><td><input type="radio" name="v59sel" data-k="sel"'+(i===E.sel?' checked':'')+'></td>'+
+      '<td><select data-k="type">'+[['pixel','Pixelar'],['blur','Desenfocar'],['fill','Tapar'],['crop','Recortar']].map(([v,l])=>'<option value="'+v+'"'+(m.type===v?' selected':'')+'>'+l+'</option>').join('')+'</select></td>'+
+      '<td><input data-k="label" value="'+esc(m.label||'')+'" placeholder="p. ej. nombre jugador"></td>'+
+      '<td><input type="number" step="0.05" min="0" data-k="t0" value="'+v59Num(m.t0)+'"><button type="button" class="ghost mini" data-act="t0" title="Usar el segundo actual">⤓</button></td>'+
+      '<td><input type="number" step="0.05" min="0" data-k="t1" value="'+(m.t1==null||m.t1>=999?'':v59Num(m.t1))+'" placeholder="final"><button type="button" class="ghost mini" data-act="t1" title="Usar el segundo actual">⤓</button></td>'+
+      '<td><input type="range" min="4" max="40" step="1" data-k="strength" value="'+(+m.strength||14)+'"'+(m.type==='crop'||m.type==='fill'?' disabled':'')+'></td>'+
+      '<td>'+((m.keys||[]).length ? (m.keys.length+' <button type="button" class="ghost mini" data-act="nokeys">quitar</button>') : 'fija')+'</td>'+
+      '<td><input type="checkbox" data-k="enabled"'+(m.enabled!==false?' checked':'')+'></td>'+
+      '<td><button type="button" class="ghost mini" data-act="del">✕</button></td></tr>').join('')+'</tbody></table>';
+}
+$('v59MaskList').addEventListener('input', e => {
+  const tr = e.target.closest('[data-mi]'); if(!tr) return; const m = V59.edit.cfg.masks[+tr.dataset.mi], k = e.target.dataset.k; if(!m || !k) return;
+  if(k==='sel'){ V59.edit.sel = +tr.dataset.mi; v59MaskListRender(); }
+  else if(k==='enabled') m.enabled = e.target.checked;
+  else if(k==='t0') m.t0 = Math.max(0, +e.target.value||0);
+  else if(k==='t1') m.t1 = e.target.value==='' ? 999 : Math.max(0, +e.target.value);
+  else if(k==='strength') m.strength = +e.target.value;
+  else if(k==='type'){ if(e.target.value==='crop') V59.edit.cfg.masks.forEach(x => { if(x!==m && x.type==='crop') x.enabled = false; }); m.type = e.target.value; v59MaskListRender(); }
+  else m[k] = e.target.value;
+  v59MaskDraw();
+});
+$('v59MaskList').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if(!b) return; const tr = b.closest('[data-mi]'), i = +tr.dataset.mi, m = V59.edit.cfg.masks[i];
+  if(b.dataset.act==='del'){ V59.edit.cfg.masks.splice(i,1); V59.edit.sel = -1; }
+  else if(b.dataset.act==='t0') m.t0 = v59Num(v59Now());
+  else if(b.dataset.act==='t1') m.t1 = v59Num(v59Now());
+  else if(b.dataset.act==='nokeys') delete m.keys;
+  v59MaskListRender(); v59MaskDraw();
+});
+(function(){
+  const o = $('v59MaskOverlay');
+  const pos = e => { const r = o.getBoundingClientRect(); return {x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)), y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))}; };
+  o.addEventListener('pointerdown', e => { if(!V59.edit.media) return; o.setPointerCapture(e.pointerId); const p = pos(e); V59.edit.drag = {p, r:null}; });
+  o.addEventListener('pointermove', e => { const d = V59.edit.drag; if(!d) return; const p = pos(e);
+    d.r = {x:Math.min(p.x,d.p.x), y:Math.min(p.y,d.p.y), w:Math.abs(p.x-d.p.x), h:Math.abs(p.y-d.p.y)}; v59MaskDraw(); });
+  o.addEventListener('pointerup', () => {
+    const E = V59.edit, d = E.drag; E.drag = null; if(!d || !d.r || d.r.w < 0.01 || d.r.h < 0.01){ v59MaskDraw(); return; }
+    const r = {x:v59Num(d.r.x,4), y:v59Num(d.r.y,4), w:v59Num(d.r.w,4), h:v59Num(d.r.h,4)}, t = v59Num(v59Now());
+    if($('v59DrawMode').value==='key' && E.sel>=0){
+      const m = E.cfg.masks[E.sel];
+      if(!m.keys || !m.keys.length) m.keys = [{t:v59Num(m.t0||0), x:m.x, y:m.y, w:m.w, h:m.h}];
+      m.keys = m.keys.filter(k => Math.abs(k.t-t) > 0.02); m.keys.push(Object.assign({t}, r)); m.keys.sort((a,b)=>a.t-b.t);
+    } else {
+      const type = $('v59MaskType').value;
+      if(type==='crop') E.cfg.masks.forEach(x => { if(x.type==='crop') x.enabled = false; });
+      const dr = E.defaultRange;
+      E.cfg.masks.push(Object.assign({id:'m'+Date.now().toString(36), type, t0:dr?dr.t0:t, t1:dr?dr.t1:999, strength:14, label:''}, r));
+      E.sel = E.cfg.masks.length-1;
+    }
+    v59MaskListRender(); v59MaskDraw();
+  });
+})();
+$('v59MaskSrc').addEventListener('change', e => { const it = V59.edit.src.get(e.target.value); if(it) v59MaskOpen(it); });
+$('v59MaskSearch').addEventListener('input', v59MaskSources);
+$('v59MaskFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if(!f) return;
+  const it = {id:'v59local_'+Date.now()+'_'+f.name, name:f.name, folder:'LOCAL', size:f.size, src:'local', file:f};
+  V59.edit.local.unshift(it); v59MaskSources(); $('v59MaskSrc').value = it.id; v59MaskOpen(it); });
+$('v59MaskVideo').addEventListener('seeked', v59MaskDraw);
+$('v59MaskVideo').addEventListener('timeupdate', v59MaskDraw);
+$('v59Play').addEventListener('click', () => { const v = $('v59MaskVideo'); if(v.paused){ v.play().catch(()=>{}); (function loop(){ v59MaskDraw(); if(!v.paused) requestAnimationFrame(loop); })(); } else v.pause(); });
+$('v59Time').addEventListener('input', e => { const v = $('v59MaskVideo'); v.pause(); v.currentTime = +e.target.value; });
+$('v59Back').addEventListener('click', () => { const v = $('v59MaskVideo'); v.pause(); v.currentTime = Math.max(0, v.currentTime-1/30); });
+$('v59Fwd').addEventListener('click', () => { const v = $('v59MaskVideo'); v.pause(); v.currentTime = Math.min(v.duration||0, v.currentTime+1/30); });
+$('v59FocusAuto').addEventListener('change', e => { if(!V59.edit.cfg) return; V59.edit.cfg.focusX = e.target.checked ? null : +$('v59FocusX').value; v59FocusUI(); v59MaskDraw(); });
+$('v59FocusX').addEventListener('input', e => { if(!V59.edit.cfg) return; V59.edit.cfg.focusX = +e.target.value; v59FocusUI(); v59MaskDraw(); });
+$('v59MaskDisable').addEventListener('change', v59MaskDraw);
+$('v59MaskSave').addEventListener('click', () => {
+  const E = V59.edit; if(!E.item || !E.cfg) return v59Say('v59MaskStatus', 'Elige primero un clip.', true);
+  const all = Object.assign({}, v59UserMasks()), k = PZ59.fileKey(E.item);
+  all[k] = {masks:E.cfg.masks.map(m => Object.assign({}, m, PZ59.clampRect(m))), focusX:E.cfg.focusX, disabled:$('v59MaskDisable').checked, name:E.item.name, folder:E.item.folder, updated:new Date().toISOString()};
+  v59SaveMasks(all); v59MaskSources(); renderLib();
+  v59Say('v59MaskStatus', '✓ Guardado en este navegador. Se aplicará automáticamente cada vez que este clip entre en un Short o en una portada.');
+});
+$('v59MaskReset').addEventListener('click', () => {
+  const E = V59.edit; if(!E.item) return; const all = Object.assign({}, v59UserMasks()); delete all[PZ59.fileKey(E.item)]; v59SaveMasks(all);
+  v59MaskOpen(E.item); renderLib(); v59Say('v59MaskStatus', 'Configuración propia eliminada para este clip.');
+});
+$('v59MaskExport').addEventListener('click', () => download(new Blob([JSON.stringify({schema:'premiazo.masks.v59', exported:new Date().toISOString(), masks:v59UserMasks()}, null, 2)], {type:'application/json'}), 'PREMIAZO_MASCARAS_v59.json'));
+$('v59MaskImport').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; if(!f) return;
+  try{ const j = JSON.parse(await f.text()), m = j.masks || j; if(!m || typeof m!=='object' || Array.isArray(m)) throw new Error('formato no reconocido');
+    let n = 0; const all = Object.assign({}, v59UserMasks());
+    for(const [k,v] of Object.entries(m)){ if(v && Array.isArray(v.masks)){ all[k.toLowerCase()] = v; n++; } }
+    v59SaveMasks(all); v59MaskSources(); renderLib(); v59Say('v59MaskStatus', '✓ '+n+' configuraciones importadas.');
+  }catch(err){ v59Say('v59MaskStatus', 'No se pudo importar: '+err.message, true); } e.target.value = '';
+});
+// Detección de texto: solo si el navegador trae TextDetector. Son sugerencias que hay que revisar.
+if('TextDetector' in window){
+  $('v59OcrBtn').hidden = false;
+  $('v59OcrBtn').addEventListener('click', async () => {
+    const E = V59.edit; if(!E.media) return;
+    try{ const c = document.createElement('canvas'); c.width = E.media.videoWidth; c.height = E.media.videoHeight; c.getContext('2d').drawImage(E.media, 0, 0);
+      const found = await new window.TextDetector().detect(c), t = v59Now();
+      found.forEach(f => { const b = f.boundingBox; E.cfg.masks.push({id:'ocr'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), type:'pixel', label:'texto detectado (revisar)', suggested:true,
+        x:v59Num(Math.max(0,b.x/c.width-0.01),4), y:v59Num(Math.max(0,b.y/c.height-0.01),4), w:v59Num(b.width/c.width+0.02,4), h:v59Num(b.height/c.height+0.02,4), t0:v59Num(Math.max(0,t-0.5)), t1:v59Num(t+2), strength:14}); });
+      v59MaskListRender(); v59MaskDraw(); v59Say('v59MaskStatus', found.length+' zonas de texto sugeridas en este fotograma. Revisa una a una: la detección no es completa.');
+    }catch(err){ v59Say('v59MaskStatus', 'La detección de texto ha fallado: '+err.message, true); }
+  });
+} else $('v59OcrHint').hidden = false;
+
+// ================= PLANTILLAS =================
+V59.importing = null;
+function v59CountCandidates(scene, cat){
+  const s = Object.assign({}, scene, {v59:true}); v59CurrentScene = s;
+  try{ return media().filter(x => (s.roles||[]).some(r => v53RoleMatch(x, r, cat))).length; } finally{ v59CurrentScene = null; }
+}
+function v59TplOrigin(t){ return t.imported ? 'importada' : t.v59 ? 'v5.9' : 'v5.3'; }
+function v59TplListRender(){
+  const list = V53_ALL.filter(t => V53_TEMPLATES[t.id]);
+  $('v59TplList').innerHTML = '<table class="v59-table"><thead><tr><th>Plantilla</th><th>Tipo</th><th>Duración</th><th>Escenas</th><th>Origen</th><th></th></tr></thead><tbody>'+
+    list.map(t => '<tr data-tid="'+esc(t.id)+'"><td><b>'+esc(t.name)+'</b><br><small>'+esc(t.description||t.source||'')+'</small><div class="v59-tplcheck"></div></td><td>'+esc(t.category)+'</td><td>'+(t.duration_s||'')+' s</td><td>'+t.scenes.length+(t.scenes.some(s=>s.optional)?' ('+t.scenes.filter(s=>s.optional).length+' opc.)':'')+'</td><td>'+v59TplOrigin(t)+'</td>'+
+      '<td class="v59-acts"><button type="button" class="ghost mini" data-tact="test">Probar</button><button type="button" class="ghost mini" data-tact="use">Usar</button>'+
+      (t.v59 ? '<button type="button" class="ghost mini" data-tact="export">JSON</button>' : '')+(t.imported ? '<button type="button" class="ghost mini" data-tact="del">Eliminar</button>' : '')+'</td></tr>').join('')+'</tbody></table>';
+}
+$('v59TplList').addEventListener('click', e => {
+  const b = e.target.closest('[data-tact]'); if(!b) return; const tr = b.closest('[data-tid]'), t = V53_TEMPLATES[tr.dataset.tid]; if(!t) return;
+  const act = b.dataset.tact, out = tr.querySelector('.v59-tplcheck');
+  if(act==='test'){
+    if(!st.lib.length){ out.textContent = 'Carga primero la biblioteca para comprobar qué escenas tienen clips.'; return; }
+    if(t.category==='skin' && !v5Normalize($('skin').value)){ out.textContent = 'Escribe la skin en «Crear Short» para comprobar las escenas de skin.'; return; }
+    const res = t.scenes.map(s => ({s, n:v59CountCandidates(s, t.category)}));
+    const miss = res.filter(r => !r.n && !r.s.optional);
+    out.innerHTML = res.map(r => '<span class="v59-tag '+(r.n?'act':r.s.optional?'':'cad')+'">'+esc(r.s.id)+': '+r.n+'</span>').join(' ')+
+      '<br>'+(miss.length ? '⚠ Faltan clips para: '+esc(miss.map(r=>r.s.id).join(', ')) : '✓ Todas las escenas obligatorias tienen clips.');
+  } else if(act==='use'){
+    $('cat').value = t.category==='skin' ? (V51_SKIN_TYPES.has($('cat').value) && $('cat').value!=='STREAMER_REACTION' ? $('cat').value : 'FREE_SKIN') : t.category==='token' ? 'FREE_TOKEN' : 'MAP_DISCOVERY';
+    v51UpdateUI(); v54TopicUI(); v53Populate(); $('v53Template').value = t.id; st.v55ManualTemplate = true;
+    $('v53Status').textContent = t.name+' elegida. Pulsa «Aplicar estructura» o «Crear Short automáticamente».';
+    v59GoTab('crear'); $('simpleAdvanced').open = true;
+  } else if(act==='export'){
+    download(new Blob([JSON.stringify(PZ59.exportTemplates([t]), null, 2)], {type:'application/json'}), 'PLANTILLA_'+t.id+'.json');
+  } else if(act==='del'){
+    v59TplDelete(t.id); v59TplListRender(); v53Populate();
+  }
+});
+function v59TplDelete(id){
+  save('v59Templates', load('v59Templates', []).filter(x => x.id!==id));
+  delete V53_TEMPLATES[id]; const i = V53_ALL.findIndex(x => x.id===id); if(i>=0) V53_ALL.splice(i,1);
+  Object.values(V54_DEFAULT_TEMPLATES).forEach(arr => { const k = arr.indexOf(id); if(k>=0) arr.splice(k,1); });
+}
+function v59TplStore(templates){
+  const cur = load('v59Templates', []), ids = new Set(templates.map(t => t.id));
+  save('v59Templates', [...cur.filter(t => !ids.has(t.id)), ...templates.map(t => JSON.parse(JSON.stringify(t)))]);
+  templates.forEach(t => { if(!V53_TEMPLATES[t.id]) return; v59CatsFor(t).forEach(c => { const arr = V54_DEFAULT_TEMPLATES[c]; const k = arr ? arr.indexOf(t.id) : -1; if(k>=0) arr.splice(k,1); }); });
+  v59RegisterTemplates();
+  templates.forEach(t => { if(t.auto!==false) v59CatsFor(t).forEach(c => { V54_DEFAULT_TEMPLATES[c] = V54_DEFAULT_TEMPLATES[c] || []; if(!V54_DEFAULT_TEMPLATES[c].includes(t.id)) V54_DEFAULT_TEMPLATES[c].push(t.id); }); });
+  v53Populate(); v59TplListRender();
+}
+function v59TplImport(json, sourceLabel){
+  const res = PZ59.importTemplates(json, st.lib, st.lib.length ? (scene, cat) => v59CountCandidates(scene, cat) : null);
+  V59.importing = res;
+  const box = $('v59TplReport');
+  if(!res.templates.length){ box.innerHTML = '<p class="hint bad">'+esc(res.errors.join(' ') || 'No se ha encontrado ninguna plantilla.')+'</p>'; return; }
+  const stLbl = {ok:'clip exacto encontrado', sustituto:'sustituto compatible', pendiente:'PENDIENTE', por_rol:'por función (carga la biblioteca para comprobar)', sin_comprobar:'sin comprobar (carga la biblioteca)'};
+  box.innerHTML = (res.errors.length ? '<p class="hint bad">'+esc(res.errors.join(' '))+'</p>' : '')+
+    '<p class="hint">'+esc(sourceLabel||'')+' · Revisa funciones y segundos. Las escenas sin función reconocida quedan como opcionales y no se usarán hasta que les asignes roles.</p>'+
+    res.templates.map((t, ti) => { const rep = res.report[ti];
+      return '<div class="card v59-imp" data-ti="'+ti+'"><label>Nombre<input data-f="name" value="'+esc(t.name)+'"></label>'+
+        '<div class="row"><span class="v59-tag">'+esc(t.id)+'</span><span class="v59-tag">'+esc(t.category)+'</span><span class="v59-tag" data-total>'+t.duration_s+' s</span>'+
+        '<label class="chk"><input type="checkbox" data-f="auto" checked> Incluir en «Crear Short automáticamente»</label></div>'+
+        (rep.warnings.length ? '<ul class="hint">'+rep.warnings.map(w => '<li>'+esc(w)+'</li>').join('')+'</ul>' : '')+
+        '<table class="v59-table"><thead><tr><th>Escena</th><th>Funciones (roles)</th><th>Segundos</th><th>Estado</th><th>Clip de la plantilla</th></tr></thead><tbody>'+
+        t.scenes.map((s, si) => { const r = rep.scenes[si];
+          return '<tr data-si="'+si+'"><td>'+esc(s.id)+(s.optional?' <small>(opcional)</small>':'')+'</td><td><input data-f="roles" value="'+esc(s.roles.join(', '))+'" placeholder="p. ej. isla_recorrido"></td>'+
+            '<td><input type="number" min="0.4" max="15" step="0.05" data-f="dur" value="'+s.duration_s+'"></td><td><span class="v59-tag '+(r.status==='ok'||r.status==='sustituto'?'act':r.status==='pendiente'?'cad':'')+'">'+esc(stLbl[r.status]||r.status)+(r.candidates!=null?' · '+r.candidates+' clips':'')+'</span></td><td><small>'+esc(r.hint||'—')+(r.hint&&r.hintFound===false?' (no está en tu biblioteca cargada)':'')+'</small></td></tr>'; }).join('')+
+        '</tbody></table></div>'; }).join('')+
+    '<div class="row"><button type="button" id="v59TplSave">💾 Guardar '+res.templates.length+' plantilla(s)</button><button type="button" class="ghost" id="v59TplCancel">Descartar</button></div>';
+  box.querySelectorAll('.v59-imp').forEach(card => card.addEventListener('input', () => { const t = res.templates[+card.dataset.ti];
+    const total = [...card.querySelectorAll('tr[data-si]')].reduce((a, tr) => a + (+tr.querySelector('[data-f="dur"]').value||0), 0);
+    card.querySelector('[data-total]').textContent = total.toFixed(1)+' s'+(total>32?' ⚠ máx. 32':''); }));
+  $('v59TplCancel').onclick = () => { V59.importing = null; box.innerHTML = ''; };
+  $('v59TplSave').onclick = () => {
+    const known = new Set([...Object.keys(v59Data().role_labels||{}), 'isla_sala_secreta','isla_caja_recompensa','isla_maquina','token_maquina','token_caja','token_br_obtencion_verificada']);
+    const bad = [];
+    box.querySelectorAll('.v59-imp').forEach(card => { const t = res.templates[+card.dataset.ti];
+      t.name = card.querySelector('[data-f="name"]').value.trim() || t.name; t.auto = card.querySelector('[data-f="auto"]').checked;
+      card.querySelectorAll('tr[data-si]').forEach(tr => { const s = t.scenes[+tr.dataset.si];
+        const roles = tr.querySelector('[data-f="roles"]').value.split(/[,;\s]+/).map(x => x.trim()).filter(Boolean);
+        const unknown = roles.filter(r => !known.has(r)); if(unknown.length) bad.push(s.id+': '+unknown.join(', '));
+        s.roles = roles.filter(r => known.has(r)); s.duration_s = Math.min(15, Math.max(0.4, +tr.querySelector('[data-f="dur"]').value || s.duration_s));
+        if(s.roles.length && !/^FALTA/i.test(s.estado||'')) delete s.optional; if(!s.roles.length) s.optional = true; });
+      t.duration_s = Math.round(t.scenes.filter(s => !s.optional).reduce((a,s) => a+s.duration_s, 0)*10)/10; });
+    const over = res.templates.filter(t => t.duration_s > 32);
+    if(over.length){ toast('Reduce los segundos: '+over.map(t=>t.name).join(', ')+' supera 32 s.', 7000); return; }
+    v59TplStore(res.templates); V59.importing = null;
+    box.innerHTML = '<p class="hint ok">✓ Guardadas en este navegador'+(bad.length?' (roles desconocidos ignorados: '+esc(bad.join(' · '))+')':'')+'. Aparecen en «Otra estructura de montaje» y en la rotación automática si lo has marcado.</p>';
+  };
+}
+$('v59TplFile').addEventListener('change', async e => { const f = e.target.files && e.target.files[0]; if(!f) return;
+  try{ v59TplImport(JSON.parse(await f.text()), f.name); }catch(err){ $('v59TplReport').innerHTML = '<p class="hint bad">JSON no válido: '+esc(err.message)+'</p>'; } e.target.value = ''; });
+$('v59TplValidate').addEventListener('click', () => { const txtv = $('v59TplPaste').value.trim(); if(!txtv) return toast('Pega primero el JSON.');
+  try{ v59TplImport(JSON.parse(txtv), 'Texto pegado'); }catch(err){ $('v59TplReport').innerHTML = '<p class="hint bad">JSON no válido: '+esc(err.message)+'</p>'; } });
+$('v59TplExport').addEventListener('click', () => download(new Blob([JSON.stringify(PZ59.exportTemplates(V53_ALL.filter(t => t.v59 && V53_TEMPLATES[t.id])), null, 2)], {type:'application/json'}), 'PREMIAZO_PLANTILLAS_v59.json'));
+
+// ================= EVENTOS =================
+V59.evSel = '';
+function v59LocalInput(iso){ const d = new Date(iso); if(!iso || isNaN(d)) return ''; const p = n => String(n).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes()); }
+function v59EvRender(){
+  const evs = v59Events(), lbl = {activo:'ACTIVO', proximo:'PRÓXIMO', caducado:'CADUCADO'};
+  $('v59AllowExpired').checked = v59AllowExpired();
+  $('v59EvList').innerHTML = '<table class="v59-table"><thead><tr><th>Evento</th><th>Inicio</th><th>Caduca</th><th>Estado</th><th>Fuente · verificación</th><th>Recursos en biblioteca</th></tr></thead><tbody>'+
+    evs.map(ev => { const s = PZ59.eventStatus(ev), n = st.lib.filter(x => PZ59.eventsFor(x, [ev]).length).length;
+      return '<tr data-eid="'+esc(ev.id)+'"'+(ev.id===V59.evSel?' class="sel"':'')+'><td><b>'+esc(ev.name||ev.id)+'</b><br><small>'+esc(ev.schedule||'')+'</small></td><td>'+esc(ev.start?new Date(ev.start).toLocaleString():'—')+'</td><td>'+esc(ev.end?new Date(ev.end).toLocaleString():'—')+'</td>'+
+        '<td><span class="v59-tag '+(s==='activo'?'act':s==='caducado'?'cad':'')+'">'+lbl[s]+'</span></td><td>'+esc(ev.source||'')+' · '+esc(ev.verification||'')+'</td><td>'+(st.lib.length?n:'carga la biblioteca')+'</td></tr>'; }).join('')+'</tbody></table>';
+}
+function v59EvFill(ev){
+  ev = ev || {}; V59.evSel = ev.id || '';
+  $('v59EvId').value = ev.id||''; $('v59EvName').value = ev.name||''; $('v59EvStart').value = v59LocalInput(ev.start); $('v59EvEnd').value = v59LocalInput(ev.end);
+  $('v59EvSchedule').value = ev.schedule||''; $('v59EvSource').value = ev.source||''; $('v59EvVerif').value = ev.verification||'sin_verificar';
+  $('v59EvRes').value = (ev.resources||[]).join('\n'); $('v59EvNotes').value = ev.notes||''; v59EvRender();
+}
+$('v59EvList').addEventListener('click', e => { const tr = e.target.closest('[data-eid]'); if(tr) v59EvFill(v59Events().find(x => x.id===tr.dataset.eid)); });
+$('v59EvNew').addEventListener('click', () => v59EvFill(null));
+$('v59EvSave').addEventListener('click', () => {
+  const name = $('v59EvName').value.trim(); let id = $('v59EvId').value.trim() || PZ59.norm(name).toLowerCase();
+  if(!id) return v59Say('v59EvStatus', 'Pon al menos un nombre.', true);
+  const toIso = v => v ? new Date(v).toISOString() : '';
+  const ev = {id, name:name||id, start:toIso($('v59EvStart').value), end:toIso($('v59EvEnd').value), schedule:$('v59EvSchedule').value.trim(), source:$('v59EvSource').value.trim(),
+    verification:$('v59EvVerif').value, resources:$('v59EvRes').value.split(/\n+/).map(x => x.trim()).filter(Boolean), notes:$('v59EvNotes').value.trim()};
+  if(ev.start && ev.end && Date.parse(ev.end) < Date.parse(ev.start)) return v59Say('v59EvStatus', 'La fecha de caducidad es anterior al inicio.', true);
+  const evs = v59Events().filter(x => x.id!==V59.evSel && x.id!==id); evs.push(ev); save('v59Events', evs); V59.evSel = id;
+  v59EvRender(); renderLib(); v59Say('v59EvStatus', '✓ Evento guardado. '+(PZ59.eventStatus(ev)==='caducado'?'Está caducado: sus noticias no se elegirán automáticamente.':''));
+});
+$('v59EvDelete').addEventListener('click', () => { if(!V59.evSel) return; save('v59Events', v59Events().filter(x => x.id!==V59.evSel)); v59EvFill(null); renderLib(); v59Say('v59EvStatus', 'Evento eliminado de la lista (los archivos no se tocan).'); });
+$('v59EvRestore').addEventListener('click', () => { localStorage.removeItem(LS+'v59Events'); v59EvFill(null); renderLib(); v59Say('v59EvStatus', 'Eventos del paquete restaurados.'); });
+$('v59AllowExpired').addEventListener('change', e => { save('v59AllowExpired', e.target.checked); renderLib(); });
+
+// ================= REACCIÓN SOBRE UN SHORT =================
+V59.react = {baseFile:null, reFile:null, out:null, outName:''};
+function v59ReactRefresh(){
+  const last = st.v59LastShort, skin = v5Normalize((last && last.skin) || $('skin').value);
+  const items = st.lib.filter(x => isVideo(x.name) && /^(03_REACCIONES|10_CLIPS_IMPORTADOS)/i.test(x.folder||'') && /^REACCION__/i.test(x.name));
+  const same = items.filter(x => skin && v5Normalize(x.name.split('__')[1])===skin), other = items.filter(x => !same.includes(x));
+  const cur = $('v59ReactSrc').value;
+  $('v59ReactSrc').innerHTML = (V59.react.reFile ? '<option value="file">Archivo del PC: '+esc(V59.react.reFile.name)+'</option>' : '')+
+    (same.length ? '<optgroup label="Reacciones a '+esc(skin)+'">'+same.map(x => '<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')+'</optgroup>' : '')+
+    (other.length ? '<optgroup label="Reacciones a otras skins (no se rotularán como reacción a '+esc(skin||'esta skin')+')">'+other.map(x => '<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')+'</optgroup>' : '')+
+    (!items.length && !V59.react.reFile ? '<option value="">— Sin reacciones: carga la biblioteca o elige un archivo —</option>' : '');
+  if(cur && [...$('v59ReactSrc').options].some(o => o.value===cur)) $('v59ReactSrc').value = cur;
+  $('v59ReactInfo').textContent = (last ? 'Short base: '+last.name+'. ' : 'Aún no has creado un Short en esta sesión: elige «Archivo del PC». ')+
+    'La reacción se muestra tal cual, con el nombre del streamer, sin texto que invente por qué reacciona.';
+}
+$('v59ReactBase').addEventListener('change', e => { if(e.target.value==='file') $('v59ReactBaseFile').click(); });
+$('v59ReactBaseFile').addEventListener('change', e => { V59.react.baseFile = (e.target.files && e.target.files[0]) || null; if(!V59.react.baseFile) $('v59ReactBase').value = 'last'; });
+$('v59ReactFile').addEventListener('change', e => { V59.react.reFile = (e.target.files && e.target.files[0]) || null; v59ReactRefresh(); if(V59.react.reFile) $('v59ReactSrc').value = 'file'; });
+function v59Cover(g, v, x, y, w, h){ const vw = v.videoWidth, vh = v.videoHeight; if(!vw) return; const s = Math.max(w/vw, h/vh), sw = w/s, sh = h/s; g.drawImage(v, (vw-sw)/2, (vh-sh)/2, sw, sh, x, y, w, h); }
+function v59Contain(g, v, x, y, w, h){ const vw = v.videoWidth, vh = v.videoHeight; if(!vw) return; const s = Math.min(w/vw, h/vh), dw = vw*s, dh = vh*s; g.drawImage(v, x+(w-dw)/2, y+(h-dh)/2, dw, dh); }
+async function v59ReactCompose(){
+  const R = V59.react, prog = $('v59ReactInfo');
+  const baseBlob = $('v59ReactBase').value==='file' ? R.baseFile : (st.v59LastShort && st.v59LastShort.blob) || st.out;
+  if(!baseBlob) throw new Error('No hay Short base: crea uno o elige un archivo del PC.');
+  const sel = $('v59ReactSrc').value; let reBlob = null, reName = '';
+  if(sel==='file' && R.reFile){ reBlob = R.reFile; reName = R.reFile.name; }
+  else { const it = st.lib.find(x => x.id===sel); if(!it) throw new Error('Elige una reacción.'); prog.textContent = 'Descargando la reacción…'; reBlob = (await dBlob(it)).blob; reName = it.name; }
+  const enc = await pickEncoder('no-preference') || await pickEncoder('prefer-software');
+  if(!enc) throw new Error('Este navegador no permite exportar MP4 con WebCodecs (usa Chrome o Edge actualizados).');
+  const parts = reName.replace(/\.[^.]+$/,'').split('__'), streamer = parts[0]==='REACCION' && parts[2] ? parts[2].replace(/_/g,' ') : '';
+  const baseSkin = v5Normalize((st.v59LastShort && st.v59LastShort.skin) || ''), reSkin = parts[0]==='REACCION' ? v5Normalize(parts[1]||'') : '';
+  const bURL = URL.createObjectURL(baseBlob), rURL = URL.createObjectURL(reBlob);
+  const bv = await loadVideo(bURL), rv = await loadVideo(rURL);
+  const layout = $('v59ReactLayout').value, maxD = Math.max(1, +$('v59ReactMax').value || 4), vol = +$('v59ReactVol').value;
+  const bDur = bv.duration, rDur = Math.min(maxD, rv.duration || maxD);
+  let bStart = 0, rStart = 0, total;
+  if(layout==='start'){ rStart = 0; bStart = rDur; total = rDur + bDur; }
+  else if(layout==='end'){ bStart = 0; rStart = bDur; total = bDur + rDur; }
+  else { rStart = Math.max(0, Math.min(+$('v59ReactAt').value || 0, bDur - 0.5)); total = bDur; }
+  const rEnd = Math.min(total, rStart + rDur);
+  if(total > 60) throw new Error('El resultado superaría 60 s.');
+  // audio
+  prog.textContent = 'Mezclando audio…';
+  const ac = new (window.AudioContext||window.webkitAudioContext)();
+  const dec = async b => { try{ return await ac.decodeAudioData(await b.arrayBuffer()); }catch(e){ return null; } };
+  const ba = await dec(baseBlob), ra = await dec(reBlob); ac.close();
+  const oc = new OfflineAudioContext(2, Math.ceil(SR*total), SR);
+  if(ba){ const s = oc.createBufferSource(); s.buffer = ba; const g = oc.createGain(); g.gain.value = 1;
+    if(layout!=='start' && layout!=='end'){ g.gain.setValueAtTime(1, Math.max(0, rStart-0.15)); g.gain.linearRampToValueAtTime(0.4, rStart+0.05); g.gain.setValueAtTime(0.4, Math.max(rStart+0.05, rEnd-0.1)); g.gain.linearRampToValueAtTime(1, rEnd+0.15); }
+    s.connect(g); g.connect(oc.destination); s.start(bStart, 0, Math.min(ba.duration, bDur)); }
+  if(ra){ const s = oc.createBufferSource(); s.buffer = ra; const g = oc.createGain(); g.gain.value = vol; s.connect(g); g.connect(oc.destination); s.start(rStart, 0, rEnd-rStart); }
+  const ab = await normalizeLoudness(await oc.startRendering(), -14, -1.5);
+  // vídeo: fotograma a fotograma (exacto, más lento que tiempo real)
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const muxer = new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(), video:{codec:'avc', width:W, height:H, frameRate:FPS}, audio:{codec:enc.aMux, numberOfChannels:2, sampleRate:SR}, fastStart:'in-memory', firstTimestampBehavior:'offset'});
+  let encErr = null, vCount = 0;
+  const venc = new VideoEncoder({output:(ch,m) => { vCount++; muxer.addVideoChunk(ch,m); }, error:e => encErr = e}); venc.configure(enc.vcfg);
+  const nF = Math.round(total*FPS), label = 'REACCIÓN'+(streamer?' · '+streamer.toUpperCase():'');
+  for(let fi=0; fi<nF; fi++){
+    const t = fi/FPS, showR = t >= rStart && t < rEnd, showB = t >= bStart && t < bStart + bDur;
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+    if(showB){ await seek(bv, Math.min(bDur-0.04, t-bStart)); }
+    if(showR){ await seek(rv, Math.min(rv.duration-0.04, t-rStart)); }
+    if(layout==='split'){
+      if(showB) v59Cover(g, bv, 0, 960, W, 960);
+      if(showR) v59Cover(g, rv, 0, 0, W, 960); else if(showB) v59Cover(g, bv, 0, 0, W, 960);
+      if(showR){ g.fillStyle = '#ffd400'; g.fillRect(0, 954, W, 12); }
+    } else if(layout==='start' || layout==='end'){
+      const v = showR ? rv : bv;
+      if(showR){ g.save(); g.filter = 'blur(30px)'; v59Cover(g, rv, 0, 0, W, H); g.restore(); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, W, H); v59Contain(g, rv, 0, 0, W, H); }
+      else if(showB) v59Contain(g, v, 0, 0, W, H);
+    } else {
+      if(showB) v59Contain(g, bv, 0, 0, W, H);
+      if(showR){
+        const box = layout==='top' ? {x:0, y:0, w:W, h:640} : {x:600, y:250, w:440, h:560};
+        g.save(); if(layout==='corner'){ g.beginPath(); g.roundRect(box.x, box.y, box.w, box.h, 36); g.clip(); }
+        v59Cover(g, rv, box.x, box.y, box.w, box.h); g.restore();
+        g.lineWidth = 10; g.strokeStyle = '#ffd400'; if(layout==='corner'){ g.beginPath(); g.roundRect(box.x, box.y, box.w, box.h, 36); g.stroke(); } else { g.beginPath(); g.moveTo(0, box.h); g.lineTo(W, box.h); g.stroke(); }
+      }
+    }
+    if(showR){ const prev = cxRef.c; cxRef.c = g; try{ const y = layout==='corner' ? 860 : layout==='top' ? 700 : layout==='split' ? 900 : 200; txt(label, layout==='corner'?820:540, y, layout==='corner'?40:56, '#ffd400', {maxW:layout==='corner'?440:1000}); } finally{ cxRef.c = prev; } }
+    const vf = new VideoFrame(c, {timestamp:Math.round(fi*1e6/FPS), duration:Math.round(1e6/FPS)}); venc.encode(vf, {keyFrame:fi%60===0}); vf.close();
+    if(venc.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 10));
+    if(fi%15===0) prog.textContent = 'Componiendo… '+t.toFixed(1)+' / '+total.toFixed(1)+' s';
+  }
+  const aenc = new AudioEncoder({output:(ch,m) => muxer.addAudioChunk(ch,m), error:e => encErr = e}); aenc.configure(enc.acfg);
+  const L0 = ab.getChannelData(0), L1 = ab.numberOfChannels>1 ? ab.getChannelData(1) : L0, step = 4800;
+  for(let off=0; off<ab.length; off+=step){ const n = Math.min(step, ab.length-off), d = new Float32Array(n*2); d.set(L0.subarray(off,off+n),0); d.set(L1.subarray(off,off+n),n);
+    const ad = new AudioData({format:'f32-planar', sampleRate:SR, numberOfFrames:n, numberOfChannels:2, timestamp:Math.round(off/SR*1e6), data:d}); aenc.encode(ad); ad.close(); }
+  await venc.flush(); await aenc.flush(); venc.close(); aenc.close();
+  if(encErr) throw new Error('Error al codificar: '+encErr.message);
+  if(!vCount) throw new Error('El codificador no devolvió imágenes.');
+  muxer.finalize();
+  [bv, rv].forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); }); URL.revokeObjectURL(bURL); URL.revokeObjectURL(rURL);
+  const blob = new Blob([muxer.target.buffer], {type:'video/mp4'});
+  const baseName = (($('v59ReactBase').value==='file' && R.baseFile ? R.baseFile.name : (st.v59LastShort && st.v59LastShort.name) || 'SHORT')).replace(/\.[^.]+$/,'');
+  R.out = blob; R.outName = baseName+'_REACCION_'+layout.toUpperCase()+'.mp4';
+  $('v59ReactOut').src = URL.createObjectURL(blob); $('v59ReactOut').hidden = false; $('v59ReactActions').hidden = false;
+  prog.textContent = '✓ Listo: '+R.outName+' ('+(blob.size/1048576).toFixed(1)+' MB, '+total.toFixed(1)+' s)'+(reSkin && baseSkin && reSkin!==baseSkin ? ' · Aviso: la reacción es a '+reSkin+', no a '+baseSkin+'.' : '');
+}
+$('v59ReactGo').addEventListener('click', async () => { const b = $('v59ReactGo'); b.disabled = true;
+  try{ await v59ReactCompose(); }catch(e){ $('v59ReactInfo').textContent = 'No se pudo componer: '+e.message; toast(e.message, 7000); } finally{ b.disabled = false; } });
+$('v59ReactDl').addEventListener('click', () => { if(V59.react.out) download(V59.react.out, V59.react.outName); });
+$('v59ReactDrive').addEventListener('click', async () => { try{ if(!V59.react.out) throw new Error('Primero compón la reacción.'); await dUpload(V59.react.out, V59.react.outName, '08_SHORTS_LISTOS'); toast('Guardado en 08_SHORTS_LISTOS ✓'); }catch(e){ toast('No se pudo guardar: '+e.message, 7000); } });
+
+// ================= REPLICAR: análisis IA, máscaras por fragmento, guardar como plantilla =================
+function v59RoleToV58(role, cat){
+  if(V58_ROLES.some(([id]) => id===role)) return role;
+  const roles = PZ59.rolesFromText(role, cat);
+  for(const [id, rs] of Object.entries(PZ59.V58_TO_ROLES)) if(rs.some(r => roles.includes(r))) return id;
+  return 'other';
+}
+$('v59ImportAnalysis').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; if(!f) return; e.target.value = '';
+  try{
+    const r = v58Current(); if(!r) throw new Error('Primero sube el vídeo de referencia al que corresponde el análisis.');
+    const j = JSON.parse(await f.text()), cat = $('v58Category').value;
+    let scenes = Array.isArray(j.scenes) ? j.scenes : Array.isArray(j.escenas) ? j.escenas : null;
+    if(!scenes && Array.isArray(j.references)) scenes = (j.references.find(x => x.name===r.file.name) || j.references[0] || {}).scenes;
+    if(!scenes && Array.isArray(j.plantillas)) scenes = (j.plantillas.find(p => (p.referencia||'').includes(r.file.name)) || j.plantillas[0] || {}).escenas;
+    if(!Array.isArray(scenes) || !scenes.length) throw new Error('No encuentro escenas con inicio y fin en el JSON.');
+    if(!r.duration) await v58Duration(r);
+    r.cuts = scenes.map(z => { const start = +(z.start ?? z.inicio ?? z.ref_inicio_s ?? 0), end = +(z.end ?? z.fin ?? z.ref_fin_s ?? 0);
+      return {start:v59Num(start), end:v59Num(Math.min(r.duration||end, end)), role:v59RoleToV58(z.role || z.rol || '', cat), use:(z.use==='original'||z.keep===true)?'original':'library', src:'ia', note:z.notas||z.notes||''}; })
+      .filter(z => z.end - z.start >= 0.3);
+    v58PaintCuts(); v58Say('✓ '+r.cuts.length+' escenas importadas del análisis (marcadas «análisis IA»). Revisa funciones y segundos; puedes cambiarlas una a una.');
+  }catch(err){ v58Say('No se pudo importar el análisis: '+err.message, true); }
+});
+$('v58Cuts').addEventListener('click', e => {
+  const b = e.target.closest('[data-cutmask]'); if(!b) return; const r = v58Current(); if(!r) return; const z = r.cuts[+b.dataset.cutmask];
+  if(z.use!=='original') toast('Este fragmento se sustituye por tu biblioteca; las máscaras solo hacen falta si lo conservas.', 5000);
+  const it = v59RefItem(r); v59GoTab('herramientas'); $('v59MaskFold').open = true; v59MaskSources(); $('v59MaskSrc').value = it.id;
+  v59MaskOpen(it, {at:z.start, t0:z.start, t1:z.end});
+});
+$('v59SaveAsTemplate').addEventListener('click', () => {
+  const r = v58Current(); if(!r || !r.cuts || !r.cuts.length) return v58Say('Primero detecta o importa los cortes.', true);
+  const cat = $('v58Category').value, name = 'Réplica · '+r.file.name.replace(/\.[^.]+$/,'');
+  const json = {templates:[{id:'REPLICA_'+PZ59.norm(name), name, category:cat, referencia:r.file.name,
+    scenes:r.cuts.map((z,i) => ({id:z.role+'_'+(i+1), roles:v58AssetRole(z.role), duration_s:v59Num(z.end-z.start), ref_start:z.start, ref_end:z.end,
+      notes:(z.use==='original'?'En la referencia se conservaba el fragmento original; en la plantilla se sustituye por un clip con esta función. ':'')+(z.note||'')}))}]};
+  v59GoTab('herramientas'); $('v59TplFold').open = true; v59TplImport(json, 'Desde Replicar: '+r.file.name);
+  $('v59TplReport').scrollIntoView({behavior:'smooth', block:'start'});
+});
+
+// Al abrir Herramientas se refrescan listas (la biblioteca puede haber cambiado).
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if(b && b.dataset.tab==='herramientas'){ v59MaskSources(); v59TplListRender(); v59EvRender(); v59ReactRefresh(); } });
+
 renderBasket(); setStatus(); showMarks();
 window.PZ_V5_DEBUG = { templates:V5_TEMPLATES,plan:v5SelectBatch,clipsFor:v5TemplateClips,script:v5BuildScript };
-window.PZ_DEBUG = { st, S, render, plan, planMachine, normalizeLoudness, measureLufs, addToBasket, renderLib, planLote, skinPriority, clipsFor, tokenEvidence, pickRewardPath, loteOrder, makeScript, pubTexts, inferReward, ownMap, hookMedia, tweetMedia, scoreClip, pickRanked, coherentSkinSequence, editorialAllowed };
+window.PZ_DEBUG = { v59:{prepare:v59PrepareAuto, ordered:v59OrderedTemplates, compose:v53Compose, validate:v53ValidateAndPlan, candidates:v53Candidates, roleMatch:v53RoleMatch, planBatch:v59PlanBatch, applyMasks:v59ApplyMasks, maskCfg:v59MaskCfg, saveMasks:v59SaveMasks, userMasks:v59UserMasks, state:V59, templates:V53_TEMPLATES, defaults:V54_DEFAULT_TEMPLATES, hist}, st, S, render, plan, planMachine, normalizeLoudness, measureLufs, addToBasket, renderLib, planLote, skinPriority, clipsFor, tokenEvidence, pickRewardPath, loteOrder, makeScript, pubTexts, inferReward, ownMap, hookMedia, tweetMedia, scoreClip, pickRanked, coherentSkinSequence, editorialAllowed };
 })();

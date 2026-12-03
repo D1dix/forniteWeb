@@ -6,7 +6,7 @@
 <title>PREMIAZO Studio — Creador de Shorts</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=580">
+<link rel="stylesheet" href="styles.css?v=590">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -17,6 +17,7 @@
     <button data-tab="replicar">Replicar vídeo</button>
     <button data-tab="biblioteca">Biblioteca</button>
     <button data-tab="publicar">Publicar</button>
+    <button data-tab="herramientas">Herramientas</button>
     <button data-tab="ajustes">Ajustes</button>
   </nav>
   <div class="status" id="status">Sin conectar</div>
@@ -65,6 +66,14 @@
           </select></label>
           <small id="v55AudioInfo">No leerá el código de la isla en voz alta. Las pistas se toman de tu biblioteca.</small>
         </div>
+        <div class="v55-audio-row"><label>Islas en el montaje
+          <select id="v59IslandMode" aria-label="Islas en el montaje">
+            <option value="auto">Automático · mi mapa + otras islas solo donde la plantilla lo pide</option>
+            <option value="lucky">Solo mi mapa · Lucky 1V1</option>
+            <option value="otras">Más otras islas · también en recorridos</option>
+          </select></label>
+          <small>Las imágenes de otra isla se rotulan siempre «IMÁGENES DE OTRA ISLA» y nunca se presentan como resultado de tu X.</small>
+        </div>
         <button id="btnSimpleCreate" type="button" class="simple-create-btn">🎬 Crear Short automáticamente</button>
         <div class="simple-create-meta"><label class="chk"><input type="checkbox" id="simpleSaveDrive" checked> Guardar vídeo y portada en Drive</label><span>Voz, música y portada automáticas si tienes sus servicios configurados. Pueden gastar créditos.</span></div>
         <p class="simple-progress" id="simpleProgress" role="status" aria-live="polite">La app seleccionará los clips de tu biblioteca. No necesitas preparar el montaje a mano.</p>
@@ -90,7 +99,7 @@
             <h2>Editar escenas y tiempos</h2>
             <p class="hint">PREMIAZO elige una estructura automáticamente. Aquí puedes cambiarla, revisar los clips y ajustar segundos.</p>
             <label>Otra estructura de montaje<select id="v53Template"><option value="">— Formato automático —</option></select></label>
-            <label>Gameplay de islas<select id="v53IslandScope"><option value="all">Todas las islas identificadas</option><option value="lucky">Solo clips de Lucky 1V1</option></select></label>
+            <label>Gameplay de islas<select id="v53IslandScope"><option value="auto">Automático</option><option value="lucky">Solo clips de Lucky 1V1</option><option value="otras">Más otras islas (rotuladas)</option></select></label>
             <div class="row"><button id="btnV53Compose" type="button" class="ghost">Aplicar estructura</button><button id="btnV53Clear" class="ghost" type="button">Vaciar montaje</button></div>
             <p class="hint" id="v53Status">La app escogerá la estructura cuando pulses Crear Short.</p>
             <div class="v53-scenes" id="v53Scenes"></div>
@@ -150,7 +159,7 @@
 <!-- ============ BIBLIOTECA ============ -->
 
 <section id="tab-replicar" class="tab">
- <div class="replica-hero"><div class="eyebrow">NUEVO · v5.8</div><h2>Replicar un Short</h2><p>Sube hasta seis MP4 de referencia. Detectamos los cortes, tú ajustas qué conservar y qué sustituir. PREMIAZO monta una nueva versión con tu biblioteca, respetando los tiempos.</p></div>
+ <div class="replica-hero"><div class="eyebrow">v5.9</div><h2>Replicar un Short</h2><p>Sube hasta seis MP4 de referencia. Detectamos los cortes, tú ajustas qué conservar y qué sustituir. PREMIAZO monta una nueva versión con tu biblioteca, respetando los tiempos.</p></div>
  <div class="replica-grid">
   <div class="card replica-card">
    <h3>1 · Vídeos de referencia</h3>
@@ -160,7 +169,8 @@
    <p id="v58Title" class="hint">Ningún vídeo cargado</p>
    <video id="v58Player" playsinline controls class="replica-preview"></video>
    <div class="row"><button id="v58Analyze" type="button" class="big">Detectar cortes automáticamente</button><button type="button" id="v58Manifest" class="ghost">Exportar plan JSON para Claude</button></div>
-   <p class="hint">Detectamos cambios visuales de fotograma: <b>no identificamos automáticamente personajes, nombres ni códigos incrustados</b>. Los roles que aparecen son sugerencias y debes revisarlos.</p>
+   <label class="ghost-file">⬆ Importar análisis JSON (Claude u otra IA)<input type="file" id="v59ImportAnalysis" accept=".json,application/json"></label>
+   <p class="hint">Detectamos cambios visuales de fotograma: <b>no identificamos automáticamente personajes, nombres ni códigos incrustados</b>. Cada escena indica si su función viene de la <b>detección visual</b> (orden típico, hay que revisarla), de un <b>análisis IA</b> importado o de tu corrección <b>manual</b>.</p>
    <div id="v58Cuts" class="replica-cut-list"><p class="hint">Sube un vídeo para empezar.</p></div>
   </div>
   <div class="card replica-card">
@@ -175,6 +185,7 @@
    <hr><h3>3 · Guardar para futuros Shorts</h3>
    <p class="hint">Guarda los seis MP4 como <b>referencias</b> con su JSON en <code>13_REFERENCIAS_REPLICA</code>. No entrarán solos al mezclador de clips. Los recortes que Claude te devuelva podrás importarlos después desde «Añadir vídeos», etiquetados con skin, token, isla y función.</p>
    <button id="v58StoreRefs" type="button" class="ghost">☁ Copiar referencias + cortes a Drive</button>
+   <button id="v59SaveAsTemplate" type="button" class="ghost">🧩 Guardar estas escenas como plantilla reutilizable</button>
   </div>
  </div>
 </section>
@@ -244,6 +255,104 @@
 </section>
 
 <!-- ============ AJUSTES ============ -->
+<section id="tab-herramientas" class="tab">
+ <div class="tab-intro"><span class="eyebrow">HERRAMIENTAS · v5.9</span><h2>Máscaras, plantillas, eventos y reacciones</h2><p>Opciones avanzadas. No hacen falta para crear un Short con el botón principal: lo que guardes aquí se aplica solo.</p></div>
+
+ <details class="simple-fold" id="v59MaskFold" open>
+  <summary><span>🎭 Máscaras y encuadre <small>Pixelar, desenfocar, tapar o recortar zonas de un clip · se aplican al exportar</small></span><span class="simple-chevron">⌄</span></summary>
+  <div class="simple-advanced-inner">
+   <div class="row v59-src-row">
+    <label>Clip<select id="v59MaskSrc"><option value="">— Carga la biblioteca o elige un archivo del PC —</option></select></label>
+    <label>Buscar<input id="v59MaskSearch" placeholder="nombre o carpeta…"></label>
+    <label class="ghost-file">Archivo del PC<input type="file" id="v59MaskFile" accept="video/*,image/*"></label>
+   </div>
+   <p class="hint" id="v59MaskInfo">Elige un clip de la biblioteca, una referencia de «Replicar» o un archivo de tu ordenador.</p>
+   <div class="v59-mask-grid">
+    <div>
+     <div class="v59-stage" id="v59Stage"><video id="v59MaskVideo" playsinline muted preload="auto"></video><img id="v59MaskImg" hidden alt="Imagen a editar"><canvas id="v59MaskOverlay" width="720" height="405" aria-label="Zona de dibujo de máscaras"></canvas></div>
+     <div class="row v59-time" id="v59TimeRow"><button type="button" class="ghost mini" id="v59Back" title="Fotograma anterior">◀</button><button type="button" class="ghost mini" id="v59Play">⏯</button><button type="button" class="ghost mini" id="v59Fwd" title="Fotograma siguiente">▶</button><input type="range" id="v59Time" min="0" max="1" step="0.01" value="0"><span id="v59TimeLbl" class="hint">0.00 s</span></div>
+     <div class="row v59-tools">
+      <label>Tipo de zona nueva<select id="v59MaskType"><option value="pixel">Pixelar</option><option value="blur">Desenfocar</option><option value="fill">Tapar (negro)</option><option value="crop">Recortar / reencuadrar</option></select></label>
+      <label>Al arrastrar<select id="v59DrawMode"><option value="new">Crear zona nueva</option><option value="key">Mover la zona elegida en este segundo</option></select></label>
+      <button type="button" class="ghost" id="v59OcrBtn" hidden>🔎 Sugerir zonas de texto (revisar)</button>
+     </div>
+     <p class="hint" id="v59OcrHint" hidden>Tu navegador no incluye detección de texto: marca las zonas a mano (nombres, IDs de cuenta, códigos de otras islas, chats y notificaciones).</p>
+     <p class="hint">Arrastra sobre la imagen para marcar una zona. Cada zona tiene su intervalo de segundos. Para seguir un texto que se mueve: elige la zona, ve a otro segundo, cambia «Al arrastrar» a «Mover la zona elegida» y dibuja su nueva posición; entre posiciones se interpola.</p>
+    </div>
+    <div class="v59-side">
+     <canvas id="v59MaskPreview" width="270" height="480" class="v59-preview" aria-label="Vista previa 9:16"></canvas>
+     <p class="hint">Vista previa 9:16 con las máscaras y el encuadre que se exportarán.</p>
+     <label class="chk"><input type="checkbox" id="v59FocusAuto" checked> Encuadre automático</label>
+     <label>Encuadre horizontal <span id="v59FocusVal">automático</span><input type="range" id="v59FocusX" min="0" max="1" step="0.01" value="0.5" disabled></label>
+    </div>
+   </div>
+   <div id="v59MaskList" class="v59-table-wrap"></div>
+   <div class="row">
+    <button type="button" id="v59MaskSave">💾 Guardar para este clip</button>
+    <button type="button" class="ghost" id="v59MaskReset">↺ Quitar mi configuración</button>
+    <label class="chk"><input type="checkbox" id="v59MaskDisable"> No aplicar ninguna máscara a este clip</label>
+   </div>
+   <div class="row">
+    <button type="button" class="ghost" id="v59MaskExport">⬇ Exportar todas (JSON)</button>
+    <label class="ghost-file">⬆ Importar JSON<input type="file" id="v59MaskImport" accept=".json,application/json"></label>
+   </div>
+   <p class="hint" id="v59MaskStatus" role="status"></p>
+  </div>
+ </details>
+
+ <details class="simple-fold" id="v59TplFold">
+  <summary><span>🧩 Plantillas <small>Importar de Claude u otra IA, revisar, guardar y exportar</small></span><span class="simple-chevron">⌄</span></summary>
+  <div class="simple-advanced-inner">
+   <div class="row"><label class="ghost-file">⬆ Importar archivo JSON<input type="file" id="v59TplFile" accept=".json,application/json"></label><button type="button" class="ghost" id="v59TplExport">⬇ Exportar plantillas v5.9 e importadas</button></div>
+   <label>O pega el JSON<textarea id="v59TplPaste" rows="5" placeholder='PLANTILLAS.json, {"templates":[…]}, {"references":[…]} o {"scenes":[…]}'></textarea></label>
+   <button type="button" id="v59TplValidate">Validar plantilla</button>
+   <div id="v59TplReport"></div>
+   <h3>Plantillas disponibles</h3>
+   <div id="v59TplList" class="v59-table-wrap"></div>
+  </div>
+ </details>
+
+ <details class="simple-fold" id="v59EvFold">
+  <summary><span>📅 Noticias y eventos <small>Inicio, caducidad, horarios, fuente y verificación</small></span><span class="simple-chevron">⌄</span></summary>
+  <div class="simple-advanced-inner">
+   <label class="chk"><input type="checkbox" id="v59AllowExpired"> Permitir noticias de eventos caducados en la selección automática (solo para vídeos retrospectivos)</label>
+   <div id="v59EvList" class="v59-table-wrap"></div>
+   <div class="v59-ev-form">
+    <label>Nombre<input id="v59EvName"></label><label>ID<input id="v59EvId" placeholder="se genera del nombre"></label>
+    <label>Inicio<input id="v59EvStart" type="datetime-local"></label><label>Caduca<input id="v59EvEnd" type="datetime-local"></label>
+    <label>Horarios<input id="v59EvSchedule"></label><label>Fuente<input id="v59EvSource" placeholder="@Jorge_Most, @HYPEX, Epic…"></label>
+    <label>Verificación<select id="v59EvVerif"><option value="oficial">Oficial (Epic)</option><option value="no_oficial">No oficial (filtrador / creador)</option><option value="sin_verificar">Sin verificar</option></select></label>
+    <label>Notas<input id="v59EvNotes"></label>
+    <label class="wide">Recursos del evento (un patrón por línea; * = cualquier texto)<textarea id="v59EvRes" rows="3" placeholder="NOTICIA__HORAS_DEL_TESORO_5DIC__*"></textarea></label>
+   </div>
+   <div class="row"><button type="button" id="v59EvSave">Guardar evento</button><button type="button" class="ghost" id="v59EvNew">Nuevo</button><button type="button" class="ghost" id="v59EvDelete">Quitar de la lista</button><button type="button" class="ghost" id="v59EvRestore">Restaurar eventos del paquete</button></div>
+   <p id="v59EvStatus" class="hint" role="status"></p>
+  </div>
+ </details>
+
+ <details class="simple-fold" id="v59ReactFold">
+  <summary><span>😱 Reacción sobre un Short terminado <small>Arriba, esquina, inicio, final o pantalla dividida</small></span><span class="simple-chevron">⌄</span></summary>
+  <div class="simple-advanced-inner">
+   <div class="row">
+    <label>Short base<select id="v59ReactBase"><option value="last">Último Short creado en esta sesión</option><option value="file">Archivo del PC…</option></select></label>
+    <input type="file" id="v59ReactBaseFile" accept="video/*" hidden>
+    <label>Reacción<select id="v59ReactSrc"></select></label>
+    <label class="ghost-file">Reacción del PC<input type="file" id="v59ReactFile" accept="video/*"></label>
+   </div>
+   <div class="row">
+    <label>Colocación<select id="v59ReactLayout"><option value="top">Arriba</option><option value="corner">Esquina</option><option value="start">Al inicio</option><option value="end">Al final</option><option value="split">Pantalla dividida</option></select></label>
+    <label>Desde el segundo<input type="number" id="v59ReactAt" value="0" min="0" step="0.1"></label>
+    <label>Duración máx. (s)<input type="number" id="v59ReactMax" value="4" min="1" max="12" step="0.5"></label>
+    <label>Volumen de la reacción<input type="range" id="v59ReactVol" min="0" max="1.5" step="0.05" value="1"></label>
+   </div>
+   <p class="hint" id="v59ReactInfo" role="status"></p>
+   <button type="button" id="v59ReactGo" class="simple-create-btn">😱 Componer reacción</button>
+   <video id="v59ReactOut" controls playsinline hidden class="replica-preview"></video>
+   <div class="row" id="v59ReactActions" hidden><button type="button" class="ghost" id="v59ReactDl">⬇ Descargar</button><button type="button" class="ghost" id="v59ReactDrive">☁ Guardar en 08_SHORTS_LISTOS</button></div>
+  </div>
+ </details>
+</section>
+
 <section id="tab-ajustes" class="tab"><div class="tab-intro"><span class="eyebrow">CONFIGURACIÓN</span><h2>Conexiones y ajustes</h2><p>Controla las cuentas y la biblioteca utilizadas por el estudio.</p></div>
   <div class="grid2">
     <div class="col">
@@ -291,9 +400,11 @@
 </section>
 </main>
 <div id="toast" class="toast" hidden></div>
-<script src="templates.js?v=580"></script>
+<script src="templates.js?v=590"></script>
 <script src="mp4-muxer.js?v=33"></script>
-<script src="plantillas-v2.js?v=580"></script>
-<script src="app.js?v=580"></script>
+<script src="plantillas-v2.js?v=590"></script>
+<script src="biblioteca-v59.js?v=590"></script>
+<script src="premiazo-v59-core.js?v=590"></script>
+<script src="app.js?v=590"></script>
 </body>
 </html>
