@@ -50,7 +50,7 @@ PZ59.conflictKeys = it => {
 
 // ---------- clasificación ----------
 PZ59.isLucky = it => /^07_CLIPS_NUESTRO_MAPA(\/|$)/i.test(it.folder||'') && /^MAPA__/.test(it.name||'') && !/\/Variantes(\/|$)/i.test(it.folder||'');
-PZ59.isOtherIsland = it => /^12_GAMEPLAY_OTRAS_ISLAS(\/|$)/i.test(it.folder||'') || /^OTRA_ISLA_/i.test(it.name||'') ||
+PZ59.isOtherIsland = it => /^12_GAMEPLAY_OTRAS_ISLAS(\/|$)/i.test(it.folder||'') || /^OTRA_ISLA_|^REF_LMPLAY__/i.test(it.name||'') ||
   (/^01_TOKEN\/Recursos_externos/i.test(it.folder||'') && /OTRA_ISLA|TOKEN__mapa_|you_found|maquinas_tienda|animacion_you_found/i.test(it.name||''));
 PZ59.isNews = it => /^01_TOKEN\/Tweets_y_noticias/i.test(it.folder||'') || /^NOTICIA__/i.test(it.name||'') ||
   /tweet|twitter|hypex|noticia|golden[_ .-]?week/i.test(it.name||'');
@@ -100,6 +100,15 @@ PZ59.roleMatch = (it, role, ctx={}) => {
   if(mode==='lucky' && other) return false;
   // Noticias de eventos caducados: nunca en la selección automática (salvo permiso expreso para retrospectivas).
   if(PZ59.isNews(it) && !ctx.allowExpired && PZ59.newsState(it, ctx.events, ctx.now)==='expired') return false;
+  // v5.9.2: escenas de interfaz de LMPLAY (referencia de estructura, carpeta 13) solo para las plantillas de réplica.
+  if(role.startsWith('lmplay_')){
+    if(mode==='lucky' || !/^13_REFERENCIAS_REPLICA\/LMPLAY/i.test(f) || !/^REF_LMPLAY__/i.test(n)) return false;
+    return role==='lmplay_busqueda' ? /busqueda/i.test(n) : role==='lmplay_perfil' ? /perfil/i.test(n) : role==='lmplay_carga' ? /carga/i.test(n) : false;
+  }
+  // v5.9.4: variante base de una skin especial (p. ej. TREASURE_HUNTER_HOPE para TREASURE_HUNTER_HOPE_DORADA) y momentos de Battle Royale.
+  if(role==='skin_variante_base'){ const sub = norm(ctx.subject||''), base = sub.replace(/_(DORADA|DORADO|GOLD|GOLDEN|ORO|NEGRA|NEGRO|PLATA)$/,'');
+    return !!sub && base!==sub && /^02_SKINS\//i.test(f) && isVideoName(n) && norm(n.split('__')[0])===base; }
+  if(role==='br_momento') return /^11_GAMEPLAY_BR\//i.test(f) && /^BR__/i.test(n) && isVideoName(n);
   switch(role){
     case 'skin_regalo': return /^02_SKINS\//i.test(f) && /^REGALO__/i.test(n);
     case 'pavos_recompensa': return /^02_SKINS\/Recompensa_completa/i.test(f) && /^PAVOS__/i.test(n);
@@ -126,7 +135,9 @@ PZ59.roleMatch = (it, role, ctx={}) => {
     switch(role){
       case 'otra_isla_recorrido': return !/04_MAQUINAS/i.test(f);
       case 'otra_isla_pasillo': return /01_PASILLOS|pasillo|sala_/i.test(all);
-      case 'otra_isla_lanzamiento': return /02_PLATAFORMAS|lanzamiento|plataforma/i.test(all);
+      case 'otra_isla_lanzamiento': return /02_PLATAFORMAS|lanzamiento|plataforma|planeo/i.test(all);
+      case 'otra_isla_regalo_gigante': return /regalo_gigante/i.test(n);
+      case 'otra_isla_sala_secreta': return /sala_secreta/i.test(n);
       case 'otra_isla_boveda': return /03_BOVEDAS|boveda/i.test(all);
       case 'otra_isla_maquina': return /04_MAQUINAS|maquina/i.test(all);
       case 'otra_isla_regalos': return /regalo/i.test(n);
@@ -192,16 +203,19 @@ PZ59.transition = (prev, cur) => {
   const curRoles = cur.roles||[], prevRoles = prev.roles||[];
   const prevInteraction = p.origin==='lucky' && (prevRoles.includes('isla_maquina_interaccion') || /maquina_interaccion_x/i.test(prev.item.name||''));
   const curReward = curRoles.some(r=>PZ59.REWARDISH.has(r)) || /recompensa|you_found|pirate_shop|pantalla_reclamar|claim/i.test(cur.item.name||'');
+  // v5.9.1: rótulos breves y discretos (esquina inferior). Si la grabación demuestra la obtención
+  // (índice: demostrada=true), no se añade ningún rótulo que la contradiga.
+  const demo = !!(c.entry && c.entry.demostrada);
   if(prevInteraction && c.origin!=='lucky' && (curReward || c.origin==='otra_isla'))
     return c.origin==='otra_isla' || curRoles.includes('token_acceso_otra_isla')
       ? {block:true, label:'La X de Lucky 1V1 no puede ir seguida de una recompensa o máquina de otra isla'}
-      : {label:'ESCENA APARTE', sub:'NO ES EL RESULTADO DE LA X'};
-  if(p.origin==='lucky' && c.origin!=='lucky' && curReward) return {label:'ESCENA APARTE', sub:'PANTALLA DE RECOMPENSA'};
-  if(p.origin!=='lucky' && c.origin==='lucky' && ['br','noticia','otra_isla','token'].includes(p.origin)) return {label:'AHORA, MI MAPA', sub:'LUCKY 1V1'};
+      : (demo ? null : {label:'Recompensa (escena aparte)'});
+  if(p.origin==='lucky' && c.origin!=='lucky' && curReward) return demo ? null : {label:'Pantalla de recompensa'};
+  if(p.origin!=='lucky' && c.origin==='lucky' && ['br','noticia','otra_isla','token'].includes(p.origin)) return {label:'Mapa: Lucky 1V1'};
   return null;
 };
 PZ59.originBadge = it => { const c = PZ59.classify(it);
-  return c.origin==='otra_isla' ? 'IMÁGENES DE OTRA ISLA' : c.origin==='br' ? 'BATTLE ROYALE' : ''; };
+  return c.origin==='otra_isla' ? (/LMPLAY/i.test(it.name||'') ? 'Otra isla · LMPLAY' : 'Imágenes de otra isla') : c.origin==='br' ? 'Battle Royale' : ''; };
 
 // ---------- máscaras ----------
 PZ59.maskRectAt = (m, t) => {

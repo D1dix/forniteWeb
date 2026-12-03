@@ -6,7 +6,7 @@
 <title>PREMIAZO Studio — Creador de Shorts</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=590">
+<link rel="stylesheet" href="styles.css?v=595">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -63,7 +63,10 @@
             <option value="music">🎵 Música potente + texto (recomendado)</option>
             <option value="short">🎙️ Voz de una sola frase + música</option>
             <option value="meme">🔥 Audio meme/agresivo de la biblioteca</option>
+            <option value="viral">🎁 RECOMPENSA / VIRAL · audio original de las referencias</option>
+            <option value="viral_sfx">⚡ Cortes rápidos + efectos generados (sin audio original)</option>
           </select></label>
+          <label id="v592AudioRow">Audio original<select id="v592AudioSel"><option value="auto">Automático según la skin</option></select></label>
           <small id="v55AudioInfo">No leerá el código de la isla en voz alta. Las pistas se toman de tu biblioteca.</small>
         </div>
         <div class="v55-audio-row"><label>Islas en el montaje
@@ -131,6 +134,28 @@
         </div>
       </details>
 
+      <details class="simple-fold" id="v594Fold" open>
+        <summary><span>🏭 PRODUCCIÓN AUTOMÁTICA <small>Lote de Shorts listos para publicar · vídeo, portada, títulos, descripción y comentario fijado</small></span><span class="simple-chevron">⌄</span></summary>
+        <div class="simple-advanced-inner">
+          <div class="v59-ev-form">
+            <label>Cantidad<select id="v594Count"><option>5</option><option selected>10</option><option>20</option><option>30</option><option>50</option><option value="custom">Personalizada</option></select><input id="v594Custom" type="number" min="1" max="100" value="12" hidden></label>
+            <label>Idioma<select id="v594Lang"><option value="es">Español</option><option value="en">Inglés</option><option value="ambos" selected>Español e inglés (vídeos distintos)</option></select></label>
+            <label>Duración<select id="v594Dur"><option value="auto">Automática</option><option value="corta">Corta (≤10 s)</option><option value="media">Media (≤18 s)</option></select></label>
+            <label>Audio<select id="v594Audio"><option value="auto">Automático (original si es compatible, si no música de la biblioteca)</option><option value="music">Música de la biblioteca + texto</option><option value="short">Voz corta ElevenLabs + música</option><option value="viral_sfx">Cortes rápidos + efectos generados</option></select></label>
+            <label>Recursos<select id="v594Res"><option value="ambos">Nuevos y antiguos</option><option value="nuevos">Prioridad a los nuevos</option></select></label>
+            <label>Promoción LUCKY 1V1<select id="v594PromoWhen"><option value="auto">Automática (inicio y final)</option><option value="final">Solo al final</option><option value="inicio">Solo al inicio</option><option value="intervalo">Cada N segundos</option><option value="siempre">Siempre visible</option></select></label>
+            <label>Posición del rótulo<select id="v594PromoPos"><option value="inf-izq">Abajo a la izquierda</option><option value="sup-izq">Arriba a la izquierda</option><option value="sup-der">Arriba a la derecha</option></select></label>
+            <label>Duración del rótulo (s)<input id="v594PromoDur" type="number" min="1.5" max="10" step="0.5" value="3"></label>
+            <label>Cada (s)<input id="v594PromoEvery" type="number" min="4" max="30" step="1" value="8"></label>
+          </div>
+          <label class="chk"><input type="checkbox" id="v594PromoOn" checked> Mostrar el rótulo «PRUEBA LUCKY 1V1 · código» (distinto de los rótulos de procedencia)</label>
+          <label class="chk"><input type="checkbox" id="v594ThemeAuto" checked> Temáticas automáticas (según los recursos disponibles)</label>
+          <div id="v594Themes" class="v59-ev-form" hidden></div>
+          <div class="row"><label class="chk"><input type="checkbox" id="v594Covers" checked> Portadas</label><label class="chk"><input type="checkbox" id="v594Texts" checked> Títulos y descripciones</label><label class="chk"><input type="checkbox" id="v594Drive"> Guardar cada vídeo en 08_SHORTS_LISTOS (Drive)</label></div>
+          <div class="row"><button type="button" id="v594Plan" class="ghost">Ver plan</button><button type="button" id="v594Go" class="simple-create-btn">🏭 GENERAR LOTE</button><button type="button" id="v594Dl" class="ghost" hidden>⬇ Descargar lote (ZIP)</button></div>
+          <ol id="v594Log" class="v594-log"></ol>
+        </div>
+      </details>
       <details class="simple-fold" id="simpleBatch">
         <summary><span>⚡ Crear varios Shorts <small>Opcional · lote automático de hasta 6</small></span><span class="simple-chevron">⌄</span></summary>
         <div class="card lote">
@@ -159,7 +184,16 @@
 <!-- ============ BIBLIOTECA ============ -->
 
 <section id="tab-replicar" class="tab">
- <div class="replica-hero"><div class="eyebrow">v5.9</div><h2>Replicar un Short</h2><p>Sube hasta seis MP4 de referencia. Detectamos los cortes, tú ajustas qué conservar y qué sustituir. PREMIAZO monta una nueva versión con tu biblioteca, respetando los tiempos.</p></div>
+ <div class="replica-hero"><div class="eyebrow">v5.9.5</div><h2>Replicar un Short</h2><p>Sube hasta seis MP4 de referencia. Detectamos los cortes, tú ajustas qué conservar y qué sustituir. PREMIAZO monta una nueva versión con tu biblioteca, respetando los tiempos.</p></div>
+ <div class="card" id="v595Card">
+  <h3>⚡ Réplica automática para LUCKY 1V1</h3>
+  <p class="hint">Sube arriba las referencias (Shorts tipo LMPLAY: skin → buscador → mapa → regalo → sala secreta). PREMIAZO detecta la skin, aprovecha el plano de la skin de la referencia y monta la réplica con <b>nuestro buscador, la portada de Lucky 1V1 y el código</b>, gameplay de apoyo, gameplay de la skin y cierre con LUCKY 1V1. La voz original se corta antes de «podrás desbloquear tu skin gratis» y se silencia «L M»; si hay una reacción de esa skin en la biblioteca, se monta arriba en pantalla dividida.</p>
+  <div class="row"><label>Skin (si no se reconoce sola)<input id="v595Skin" list="skinlist" placeholder="p. ej. YURI"></label>
+   <label class="chk"><input type="checkbox" id="v595All" checked> Todas las referencias cargadas</label>
+   <label class="chk"><input type="checkbox" id="v595Tts" checked> Frase de cierre con ElevenLabs (si hay clave)</label></div>
+  <div class="row"><button type="button" id="v595Go" class="big">⚡ Generar réplicas Lucky 1V1</button></div>
+  <ol id="v595Log" class="v594-log"></ol>
+ </div>
  <div class="replica-grid">
   <div class="card replica-card">
    <h3>1 · Vídeos de referencia</h3>
@@ -192,6 +226,17 @@
 
 <section id="tab-biblioteca" class="tab">
   <div class="tab-intro"><span class="eyebrow">TU CONTENIDO</span><h2>Biblioteca de clips</h2><p>Todo el material disponible en Drive y los archivos añadidos desde tu ordenador. Los importados se guardan en la carpeta 10 sin borrar los originales.</p></div>
+  <details class="simple-fold" id="v594AFold">
+    <summary><span>🔬 Analizar vídeos largos <small>Detecta fragmentos útiles, los clasifica, los recorta en 9:16 sin audio y los añade a la biblioteca</small></span><span class="simple-chevron">⌄</span></summary>
+    <div class="simple-advanced-inner">
+      <div class="row"><label class="ghost-file">Elegir vídeos (varios)<input type="file" id="v594AFiles" accept="video/*" multiple></label>
+        <label class="chk"><input type="checkbox" id="v594AAI" checked> Clasificar con IA (OpenAI, solo miniaturas de los fragmentos; requiere clave en Ajustes)</label></div>
+      <p class="hint">Se descartan automáticamente los tramos negros, las pantallas estáticas de carga, los planos sin movimiento y los duplicados. Sin clave de OpenAI la clasificación es orientativa y los clips se guardan como «dudosos» en 10_CLIPS_IMPORTADOS/REVISAR.</p>
+      <div class="row"><button type="button" id="v594AGo">🔬 Analizar</button><button type="button" id="v595Auto" title="Analiza, añade los fragmentos útiles a la biblioteca y genera el lote de producción con las opciones de Crear">⚡ Analizar, añadir y generar Shorts</button><button type="button" id="v594AExport" class="ghost" hidden>✂ Recortar seleccionados y añadir a la biblioteca</button><button type="button" id="v594ADrive" class="ghost" hidden>☁ Guardar en sus carpetas de Drive</button></div>
+      <p class="hint" id="v594AStatus" role="status"></p>
+      <div id="v594ATable" class="v59-table-wrap"></div>
+    </div>
+  </details>
   <div class="card">
     <div class="row">
       <button id="btnDriveLoad">Cargar biblioteca de Drive</button>
@@ -256,7 +301,7 @@
 
 <!-- ============ AJUSTES ============ -->
 <section id="tab-herramientas" class="tab">
- <div class="tab-intro"><span class="eyebrow">HERRAMIENTAS · v5.9</span><h2>Máscaras, plantillas, eventos y reacciones</h2><p>Opciones avanzadas. No hacen falta para crear un Short con el botón principal: lo que guardes aquí se aplica solo.</p></div>
+ <div class="tab-intro"><span class="eyebrow">HERRAMIENTAS · v5.9.4</span><h2>Máscaras, plantillas, eventos y reacciones</h2><p>Opciones avanzadas. No hacen falta para crear un Short con el botón principal: lo que guardes aquí se aplica solo.</p></div>
 
  <details class="simple-fold" id="v59MaskFold" open>
   <summary><span>🎭 Máscaras y encuadre <small>Pixelar, desenfocar, tapar o recortar zonas de un clip · se aplican al exportar</small></span><span class="simple-chevron">⌄</span></summary>
@@ -297,6 +342,19 @@
     <label class="ghost-file">⬆ Importar JSON<input type="file" id="v59MaskImport" accept=".json,application/json"></label>
    </div>
    <p class="hint" id="v59MaskStatus" role="status"></p>
+  </div>
+ </details>
+
+ <details class="simple-fold" id="v592AudFold">
+  <summary><span>🎵 Audio original (RECOMPENSA / VIRAL) <small>Pistas de las referencias, transcripción, eventos y skins compatibles</small></span><span class="simple-chevron">⌄</span></summary>
+  <div class="simple-advanced-inner">
+   <div id="v592AudList" class="v59-table-wrap"></div>
+   <div class="v59-ev-form">
+    <label>Skins que salen en las referencias de LMPLAY (una por línea). Permiten montar la réplica, que conserva la frase original del canal, pero no se promete la obtención en títulos ni descripciones.<textarea id="v592Skins" rows="5"></textarea></label>
+    <label>Recompensas con obtención COMPROBADA en LMPLAY GIFT MAP (una por línea). Solo estas usan ganchos del tipo «Cómo conseguir…».<textarea id="v593Verif" rows="5" placeholder="Vacía hasta comprobarlo en el mapa"></textarea></label>
+   </div>
+   <div class="row"><button type="button" id="v592SkinsSave">Guardar lista</button><button type="button" class="ghost" id="v592SkinsReset">Restaurar lista del paquete</button></div>
+   <p class="hint" id="v592AudStatus" role="status"></p>
   </div>
  </details>
 
@@ -400,11 +458,15 @@
 </section>
 </main>
 <div id="toast" class="toast" hidden></div>
-<script src="templates.js?v=590"></script>
+<script src="templates.js?v=595"></script>
 <script src="mp4-muxer.js?v=33"></script>
-<script src="plantillas-v2.js?v=590"></script>
-<script src="biblioteca-v59.js?v=590"></script>
-<script src="premiazo-v59-core.js?v=590"></script>
-<script src="app.js?v=590"></script>
+<script src="plantillas-v2.js?v=595"></script>
+<script src="biblioteca-v59.js?v=595"></script>
+<script src="biblioteca-v591.js?v=595"></script>
+<script src="biblioteca-v592.js?v=595"></script>
+<script src="biblioteca-v594.js?v=595"></script>
+<script src="biblioteca-v595.js?v=595"></script>
+<script src="premiazo-v59-core.js?v=595"></script>
+<script src="app.js?v=595"></script>
 </body>
 </html>

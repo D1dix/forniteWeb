@@ -1,3 +1,195 @@
+# PREMIAZO Studio v5.9.5 — Réplica automática para LUCKY 1V1
+
+Parte de la v5.9.4 sin quitar nada: producción por lotes, analizador, plantillas, réplicas anteriores, reacciones, portadas, noticias y ajustes siguen igual.
+
+## Novedades
+- **Réplica automática para Lucky 1V1** (pestaña Replicar → «⚡ Réplica automática para LUCKY 1V1»):
+  1. Sube una o varias referencias del estilo LMPLAY (skin → buscador → mapa → regalo → sala secreta) y pulsa «Generar réplicas Lucky 1V1».
+  2. La app reconoce la skin protagonista sin IA. Prueba primero con el nombre del archivo y luego por parecido visual con las taquillas de la biblioteca. Mira el arranque de la referencia, después el final y, si es una pantalla dividida, la mitad inferior. Con clave de OpenAI también puede usar la IA, y si no la reconoce se escribe a mano.
+  3. Si es una skin nueva sin plano de taquilla en la biblioteca, aprovecha el arranque de la referencia como clip.
+  4. Monta la réplica con el motor de plantillas: plano de la skin con flecha roja, **nuestro buscador con 2678-6238-9804** (solo con los resultados ya cargados), **portada de Lucky 1V1 ya cargada** y favorito, gameplay de apoyo (planeo, regalo gigante, sala secreta), **caja fuerte de Lucky 1V1**, gameplay de la skin (o de su variante, p. ej. Hope dorada) y cierre con LUCKY 1V1 + código + «¡SUSCRÍBETE Y SÍGUEME!».
+  5. Si hay una reacción de esa skin en la biblioteca (p. ej. Ibai con Midas dorado), se monta arriba en pantalla dividida, sin la voz del streamer.
+- **Plantillas nuevas** (`biblioteca-v595.js`):
+  - `R595_LUCKY_VOZ`: voz original de V9 Yuri / V10 Natsuki con el nombre de la skin.
+  - `R595_LUCKY_SIN_INTRO`: cualquier skin. Gancho en pantalla de 0,9 s y la voz desde «busca en la lupa».
+  - Ritmo y cortes de las referencias: 2,43 · 3,75 · 5,70 · 6,40 · 7,30 · 8,00 · 8,70 s.
+- **Audio de la réplica:**
+  - La voz original se corta antes de «y por fin podrás desbloquear tu skin gratis», porque Lucky 1V1 no da esa skin.
+  - «L M» (LMPLAY) se silencia con rampas cortas y en los subtítulos sale PREMIAZO.
+  - Tras la voz suena música de la biblioteca (crédito CC BY automático).
+  - Con clave de ElevenLabs, el cierre añade la frase propia «¡Pruébalo en Lucky uno contra uno!» (casilla en Replicar).
+  - Las voces no se alteran: solo se recortan.
+  - Los demás modos de audio (música, voz ElevenLabs, efectos, audio original) siguen igual.
+- **Mejoras visuales respecto a los cinco ejemplos hechos a mano:**
+  - Cartel PREMIAZO compacto (unas 3 veces más pequeño).
+  - Subtítulos palabra a palabra en Luckiest Guy.
+  - Encuadre a pantalla completa, sin franjas desenfocadas.
+  - Transición corta tipo «punch» en cada corte.
+  - El buscador nunca aparece vacío y la portada de la isla siempre sale cargada.
+  - Cada escena encaja con la frase de la voz (regalo → regalo, sala secreta → sala o caja fuerte).
+  - El gameplay de apoyo rota entre los clips disponibles.
+  - Midas lleva sonido.
+- **Fuente Luckiest Guy incluida en la app** (`fonts/`, licencia Apache-2.0). Los textos de los vídeos ya no dependen de que cargue Google Fonts.
+- **Producción por lotes:**
+  - La familia «Skin · réplica Lucky 1V1 (estilo LMPLAY)» usa estas réplicas, con portada, título, descripción, etiquetas y comentario fijado.
+  - Las réplicas de LMPLAY (que promocionaban LMPLAY) ya no se eligen solas. Siguen disponibles a mano en el selector de plantillas.
+- **Flujo completo en un clic** (Biblioteca → Analizar vídeos largos → «⚡ Analizar, añadir y generar Shorts»): analiza los vídeos subidos, añade los fragmentos útiles a la biblioteca y lanza el lote con las opciones de Crear.
+
+## Procedencia y promoción
+- El único mapa promocionado es Lucky 1V1. No se muestra el código de ninguna otra isla.
+- El gameplay de otras islas lleva su rótulo pequeño de procedencia.
+- La descripción indica que lo que aparece en esa isla no pertenece a Lucky 1V1 y que la skin no se consigue en Lucky 1V1.
+
+## Limitaciones
+- La voz original solo nombra a Yuri y a Natsuki. Para el resto de skins la réplica empieza en «busca en la lupa». Para que otra skin tenga su intro hablada hace falta su audio original o ElevenLabs.
+- Sin clave de ElevenLabs no se añade la frase de cierre (queda música). Con la clave, la frase usa la voz configurada en Ajustes.
+- El reconocimiento visual de la skin necesita que la biblioteca tenga algún plano de taquilla de esa skin. Si no lo tiene, usa el nombre del archivo, la IA o la skin escrita a mano.
+
+---
+
+# PREMIAZO Studio v5.9.4 — Producción automática de Shorts
+
+Parte de la v5.9.3 sin quitar nada: plantillas, réplicas con audio original, encuadre inteligente, máscaras, lote clásico y ajustes siguen igual.
+
+## Novedades
+- **Producción automática** (pestaña Crear → «🏭 Producción automática»):
+  - Opciones:
+    - Cantidad: 5, 10, 20, 30, 50 o personalizada.
+    - Idioma: español, inglés o ambos.
+    - Temáticas: automático o elegidas.
+    - Duración.
+    - Audio: automático, música, efectos o voz.
+    - Recursos: todos o solo los nuevos.
+    - Portadas, textos y guardado en Drive (desactivado por defecto).
+  - «Ver plan» muestra el reparto antes de generar nada.
+  - El plan solo incluye formatos que se pueden montar con la biblioteca actual: comprueba que hay suficientes clips *distintos* para cada escena.
+  - Reparto con variedad: se alternan familias, skins e idiomas. Las plantillas usadas hace poco se dejan para el final.
+  - Por cada Short genera MP4, portada, título, descripción, etiquetas, comentario fijado y texto para TikTok/Instagram.
+  - Lo empaqueta todo en un ZIP con `01_ESPANOL`, `02_INGLES`, `03_PORTADAS`, `04_TITULOS_Y_DESCRIPCIONES` y `05_INFORME_DE_GENERACION` (INDICE.csv con escenas usadas e informe.json).
+- **12 familias de formato:** réplica con audio viral, planos distintos, pregunta, viral + mapa, comparación de variantes, recompensa aparte, reacción, regalos, secretos, token, memes y promo de Lucky.
+- **11 estructuras nuevas** (`biblioteca-v594.js`), entre ellas:
+  - V594_COMPARACION_VARIANTES: la variante base aparece rotulada «NORMAL».
+  - V594_RECOMPENSA_APARTE: la recompensa va separada del mapa, sin insinuar que sale en Lucky.
+  - V594_SECRETO_ISLA, V594_REGALO_GIGANTE, V594_MEME_BR, V594_TOKEN_NOTICIA_BR, V594_LUCKY_PROMO_A y V594_LUCKY_PROMO_B.
+- **Rótulo publicitario «PRUEBA LUCKY 1V1 / 2678-6238-9804»** (EN: «TRY LUCKY 1V1»):
+  - Recuadro amarillo pequeño, distinto de los rótulos de procedencia.
+  - Se configuran la posición, cuándo sale (automático, inicio, final, intervalo o siempre), la duración y la frecuencia.
+  - Nunca aparece sobre escenas de otra isla, en las réplicas con voz de otro mapa ni duplicado cuando la escena ya dice «PRUEBA LUCKY 1V1» en grande.
+- **Textos de publicación:**
+  - El título sale del gancho que se ve en pantalla.
+  - Ningún título ni gancho promete cómo conseguir una skin no verificada. Con una skin protagonista no verificada no se usan ganchos de regalo, obtención ni isla.
+  - Los Shorts de skin añaden «X se muestra como skin de Fortnite; no se consigue en LUCKY 1V1».
+  - Si hay escenas de Battle Royale, se indica.
+  - Lucky 1V1 se promociona en la descripción y en el comentario fijado, separado de las recompensas del vídeo. En las réplicas de LMPLAY se aclara que esas recompensas son de LMPLAY; esto sustituye la regla de la 5.9.3, por petición de la 5.9.4.
+  - Los textos de las escenas (CÓDIGO, BUSCA…) salen en inglés en los Shorts en inglés.
+- **Montajes de producción más limpios:**
+  - Gameplay a pantalla completa con el encuadre inteligente de la 5.9.3.
+  - Sin el cartel superior antiguo.
+  - Sin repetir el gancho como subtítulo cuando no hay voz.
+- **Portadas:** se usa un clip propio con acción. Nunca uno de otra isla, porque la portada lleva el código de Lucky.
+- **Música por tono y rotando dentro del lote:**
+  - Memes: Monkeys Spinning Monkeys, Fluffing a Duck, Sneaky Snitch.
+  - Secretos y regalos: Investigations, Scheming Weasel.
+  - Skins, token y promo: Infected Mushroom (mixkit), Run Amok, Scheming Weasel.
+  - Nunca se usan como música los audios originales de RECOMPENSA_VIRAL.
+  - Los créditos CC BY de Kevin MacLeod se añaden solos.
+- **Analizador de vídeos largos** (pestaña Biblioteca → «🔬 Analizar vídeos largos»):
+  1. Muestrea 2 fotogramas por segundo, detecta cortes y divide los tramos largos en fragmentos de 6 s como máximo.
+  2. Descarta negro, pantallas estáticas o de carga, planos sin movimiento y duplicados.
+  3. Clasifica con IA (OpenAI, solo miniaturas, requiere clave) o con reglas visuales, en cuyo caso cada clip queda marcado como «dudoso».
+  4. Puedes corregir la categoría y la skin en la tabla.
+  5. Recorta en 9:16, sin audio, con nombre de biblioteca, y añade los clips a la biblioteca de la sesión. Los dudosos van a `10_CLIPS_IMPORTADOS/REVISAR`.
+  6. «Guardar en sus carpetas de Drive» solo actúa al pulsarlo. Crea las subcarpetas que falten y nunca borra ni sobrescribe.
+
+## Pruebas
+Ver `pruebas/RESULTADOS.txt`. Las pruebas nuevas son `produccion.py` (lote real de 20) y `analizador.py`.
+
+## Limitaciones conocidas
+- **Sin clave de ElevenLabs**, los Shorts en inglés no llevan narración: llevan música, gancho y textos en inglés. Las réplicas con voz original solo existen en español.
+- **Sin clave de OpenAI**, el analizador clasifica con reglas visuales: no reconoce skins ni islas y todo queda como «dudoso». La clasificación con IA no se ha podido probar aquí.
+- **La subida a Drive** (producción y analizador) no se ha probado: necesita tu cuenta.
+- El Chrome de pruebas no codifica AAC (exporta Opus). En tu Chrome la app usa AAC.
+- **La detección de cortes del analizador es heurística:** en vídeos con muchos cortes rápidos puede dejar tramos cortos sin recortar, y solo detecta como duplicados los planos casi idénticos.
+- La lista de recompensas con obtención verificada sigue vacía.
+
+---
+
+# PREMIAZO Studio v5.9.3 — Correcciones de la revisión de la 5.9.2
+
+- **Encuadre vertical inteligente** en los modos virales:
+  - El gameplay ocupa toda la pantalla 9:16, sin franjas desenfocadas. Se respeta el encuadre guardado en Máscaras.
+  - Las interfaces, taquillas y noticias se amplían con moderación (se ve al menos el 82 % del ancho) para no cortar textos importantes.
+  - Los clips que ya traían franjas grabadas se recortan a su panel útil: por metadato del paquete o detectándolo en el primer fotograma.
+  - Los demás modos conservan su diseño.
+- **Textos de publicación según la isla:**
+  - En una réplica de LMPLAY, la descripción y el comentario fijado ya no promocionan Lucky 1V1 ni su código. Explican la isla mostrada, de otro creador.
+  - En los montajes mixtos se mantiene Lucky 1V1 y se añade un aviso de que lo que aparece en la otra isla no le pertenece.
+- **Cada referencia con sus tiempos:** V9 Yuri tiene su plantilla de 10,93 s (perfil 4,50–5,50, carga 5,50–5,70) y V10 Natsuki la suya de 11,13 s.
+- **Recompensas: dos listas separadas.**
+  - Skins que *salen* en las referencias: permiten la réplica, que conserva la frase original del canal, pero sin prometer la obtención en ganchos, títulos ni descripciones.
+  - Recompensas con *obtención comprobada*: vacía por defecto. Solo estas usan ganchos del tipo «Cómo conseguir…».
+  - Hope dorada no está en ninguna de las dos.
+- **Volumen:** en la réplica exacta el audio original ya no se normaliza. Sale al mismo nivel que el original (diferencia medida de 0,01 dB).
+- **AAC:** si el navegador no puede codificar AAC, la app avisa de que el audio saldrá en Opus.
+
+---
+
+# PREMIAZO Studio v5.9.2 — Audio original y réplica exacta
+
+Parte de la rama `premiazo-v4-recompensas-en-mapa`, que contiene la v5.9 (idéntica a la entregada) más los cambios de la 5.9.1. `main` sigue en la v3.3.
+
+## Novedades de la 5.9.2
+- **RECOMPENSA / VIRAL usa ahora el audio original** de las referencias. No añade música aleatoria, efectos generados, el audio de los clips ni la voz de ElevenLabs.
+  - El audio se elige solo según la skin o a mano (selector «Audio original»).
+  - Si no hay un audio coherente con la skin, el idioma y las imágenes, el generador **dice qué falta** y no lo sustituye en silencio.
+  - Los efectos generados pasan a un modo aparte y explícito: «Cortes rápidos + efectos generados (sin audio original)».
+  - Los modos música, voz corta, meme y ElevenLabs siguen igual.
+- **Plantillas de réplica exacta** (`biblioteca-v592.js`), con los cortes medidos en V10 y V9: 2,43 · 4,50 · 5,43 · 5,70 · 7,30 · 8,03 · 9,03 · 11,13 s.
+  - Cada escena define su función narrativa, el tipo de plano, la pista de clip, los elementos superpuestos (flecha roja, billetes), el audio, los subtítulos con tiempos y los requisitos de contenido.
+  - Los tiempos no se adaptan a la duración del clip: si un clip es más corto, se congela su último fotograma para no perder la sincronía.
+- **Variantes para otras skins:** impacto original + gancho en pantalla de 0,75 s + cuerpo común, en dos estilos (flecha roja o billetes, como V7). Solo con skins de la lista editable de LMPLAY GIFT MAP, porque la voz promete «desbloquear tu skin gratis».
+- **Subtítulos virales:** salen de la voz original, palabra a palabra, con contorno negro grueso, color por palabra y aparición con rebote. Los rótulos informativos siguen siendo de 26 px en la esquina.
+- **Sin carteles permanentes:** el cartel PREMIAZO/código no aparece en los modos virales, y en ningún modo se muestra el código de Lucky sobre escenas de otra isla. En los modos virales, el código sale pequeño solo en escenas de Lucky 1V1 (búsqueda y máquina).
+- **Ganchos variados (ES/EN)**, según lo que de verdad muestra el material: obtención (solo en réplicas de skins confirmadas), recompensa real de la skin, presentación, token, isla o noticia. Hay historial para no repetir la frase en Shorts seguidos, nombres cortos (HOPE DORADA / GOLDEN HOPE) y llamadas a la acción que rotan en las descripciones.
+- **Montajes de skin solo con gameplay:** ahora terminan con la skin, no con el mapa.
+- **Herramientas → Audio original:** muestra las pistas, si están en la biblioteca, si son reutilizables, su transcripción y la lista de skins de LMPLAY GIFT MAP.
+
+## Instalación
+Como en la 5.9.1, añadiendo `biblioteca-v592.js`. Sube a Drive el paquete de recursos: `06_MUSICA_Y_SONIDOS/RECOMPENSA_VIRAL` y los clips nuevos.
+
+---
+
+# PREMIAZO Studio v5.9.1
+
+## Novedades de la 5.9.1
+- **Rótulos discretos.** Desaparecen los carteles gigantes del centro («ESCENA APARTE», «NO ES EL RESULTADO DE LA X», «AHORA, MI MAPA») y su destello.
+  - Los rótulos necesarios salen a **26 px en la esquina inferior izquierda**, por encima de la zona del título y el canal de YouTube Shorts y lejos de los botones de la derecha. No hay franjas ni pausas.
+  - Textos breves: «Recompensa (escena aparte)», «Pantalla de recompensa», «Mapa: Lucky 1V1», «Imágenes de otra isla», «Battle Royale» y «Fuente: @…».
+  - Si una recompensa está marcada en el índice como obtención demostrada (`demostrada: true`), no se añade ningún rótulo que la contradiga.
+- **Modo de audio «RECOMPENSA / VIRAL»:**
+  - escenas de 1 a 2,2 s (la recompensa, hasta 3 s);
+  - subtítulos palabra a palabra;
+  - música de tu biblioteca y efectos generados por la app (whoosh y golpe en cada corte, clic en la interacción, pop y brillo en la recompensa);
+  - prioridad para las plantillas virales.
+
+  El audio de los clips nunca entra en la mezcla: la app controla toda la pista.
+- **5 plantillas virales** sacadas de los Shorts LMPLAY (`biblioteca-v591.js`):
+  - skin → código → mapa → X → recompensa (solo de esa skin) → skin;
+  - gameplay de la skin + mapa, para skins sin recompensa grabada (Yuri, Hope dorada);
+  - reacción → skin → mapa;
+  - mi mapa + regalos de otra isla, rotulados;
+  - token → código → mapa → BR.
+- **Skins en el selector:** YURI, TREASURE_HUNTER_HOPE_DORADA, NATSUKI, ARIELLA, MIDAS_DORADO (nombre provisional) y TREASURE_HUNTER_HOPE. Hope dorada y Hope normal son skins distintas, y nunca se usa la recompensa de otra skin.
+- **Instalación:** igual que la 5.9, añadiendo `biblioteca-v591.js`.
+
+## Pruebas de la 5.9.1
+- Núcleo: 31/31.
+- Selección: 46 Shorts simulados, incluidos Yuri, Hope dorada y el modo viral, sin recursos de otras skins.
+- Interfaz en Chrome: 17/17.
+- Render real en Chrome: 3 Shorts virales (Yuri, Hope dorada y mapa + otras islas). Los rótulos salen pequeños en la esquina y los efectos caen en los cortes.
+
+---
+
 # PREMIAZO Studio v5.9 — Generador inteligente
 
 Esta versión parte de la v5.8 (`forniteWeb-premiazo-v4-recompensas-en-mapa`) y la amplía sin rehacerla. Todo sigue siendo estático, así que funciona en GitHub Pages sin servidor.
