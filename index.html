@@ -6,7 +6,7 @@
 <title>PREMIAZO Studio — Creador de Shorts</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=595">
+<link rel="stylesheet" href="styles.css?v=5951">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -191,7 +191,14 @@
   <div class="row"><label>Skin (si no se reconoce sola)<input id="v595Skin" list="skinlist" placeholder="p. ej. YURI"></label>
    <label class="chk"><input type="checkbox" id="v595All" checked> Todas las referencias cargadas</label>
    <label class="chk"><input type="checkbox" id="v595Tts" checked> Frase de cierre con ElevenLabs (si hay clave)</label></div>
+  <div class="row"><label>Audio de la réplica<select id="v595Audio"><option value="original">Voz original compatible (cortada y sin «L M») + música</option><option value="musica">Música de la biblioteca</option><option value="elevenlabs">Narración propia con ElevenLabs + música</option><option value="efectos">Música + efectos generados</option></select></label>
+   <label class="chk"><input type="checkbox" id="v595BannerOn" checked> Cartel PREMIAZO</label>
+   <label>Texto del cartel<input id="v595BannerText" value="{SKIN} YA ESTÁ AQUÍ" title="{SKIN} y {CODIGO} se sustituyen"></label>
+   <label>Posición<select id="v595BannerPos"><option value="arriba">Arriba</option><option value="centro">Centro</option><option value="abajo">Abajo</option></select></label>
+   <label class="chk"><input type="checkbox" id="v595BannerCode" checked> Código en el cartel</label></div>
+  <p class="hint">Con la voz original o con «Islas: solo Lucky 1V1», las escenas narradas («este regalo», «sala secreta») usan clips de nuestra isla, para no atribuir a Lucky regalos o salas de otras islas. Estas opciones valen también para la producción por lotes.</p>
   <div class="row"><button type="button" id="v595Go" class="big">⚡ Generar réplicas Lucky 1V1</button></div>
+  <label class="ghost-file">⬆ Añadir estructura de réplica (JSON «replica595»)<input type="file" id="v595Import" accept=".json,application/json"></label>
   <ol id="v595Log" class="v594-log"></ol>
  </div>
  <div class="replica-grid">
@@ -458,15 +465,15 @@
 </section>
 </main>
 <div id="toast" class="toast" hidden></div>
-<script src="templates.js?v=595"></script>
+<script src="templates.js?v=5951"></script>
 <script src="mp4-muxer.js?v=33"></script>
-<script src="plantillas-v2.js?v=595"></script>
-<script src="biblioteca-v59.js?v=595"></script>
-<script src="biblioteca-v591.js?v=595"></script>
-<script src="biblioteca-v592.js?v=595"></script>
-<script src="biblioteca-v594.js?v=595"></script>
-<script src="biblioteca-v595.js?v=595"></script>
-<script src="premiazo-v59-core.js?v=595"></script>
-<script src="app.js?v=595"></script>
+<script src="plantillas-v2.js?v=5951"></script>
+<script src="biblioteca-v59.js?v=5951"></script>
+<script src="biblioteca-v591.js?v=5951"></script>
+<script src="biblioteca-v592.js?v=5951"></script>
+<script src="biblioteca-v594.js?v=5951"></script>
+<script src="biblioteca-v595.js?v=5951"></script>
+<script src="premiazo-v59-core.js?v=5951"></script>
+<script src="app.js?v=5951"></script>
 </body>
 </html>

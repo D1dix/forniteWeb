@@ -1,3 +1,26 @@
+# PREMIAZO Studio v5.9.5.1 — Ajustes de la 5.9.5 para el uso diario
+
+Se conserva todo lo de la v5.9.5. Solo cambian estos puntos:
+1. **Audio de la réplica** (Replicar → «Audio de la réplica»; vale también para la producción por lotes):
+   - Voz original compatible (cortada y sin «L M») + música.
+   - Música de la biblioteca.
+   - Narración propia con ElevenLabs + música. El guion habla solo de Lucky 1V1: código, favorito y caja fuerte.
+   - Música + efectos generados.
+2. **Cartel superior configurable:** activado o desactivado, texto con `{SKIN}` / `{CODIGO}`, posición (arriba, centro o abajo) y código sí o no. Nunca se dibuja encima de escenas de otra isla, y cuando está activo no se repite el rótulo pequeño «PRUEBA LUCKY 1V1».
+3. **`v592Precheck`:** las réplicas Lucky funcionan también con «Islas: solo Lucky 1V1». En ese caso las escenas de planeo, regalo y sala usan pasillo, caja y bóveda de Lucky.
+4. **Sin atribuciones falsas:**
+   - Con la voz original (que dice «vendrás hacia este regalo… sala secreta»), las escenas narradas usan siempre clips de Lucky 1V1.
+   - El gancho ya no menciona «regalo gigante» ni «sala secreta».
+   - La intro hablada de Yuri y Natsuki dice «¿Quieres reclamar…?» y «¿Obtener a…?». Solo se usa si esa skin está en la lista de obtención verificada; si no, se monta la réplica sin intro.
+   - El apoyo de otras islas solo aparece con música o efectos, con su rótulo de procedencia y sin el código encima.
+5. **Fragmentos de las referencias:** además del plano de la skin (si es nueva), se guardan hasta 3 fragmentos de gameplay de apoyo de la segunda mitad de cada referencia en `12_GAMEPLAY_OTRAS_ISLAS/REFERENCIAS` (biblioteca de la sesión).
+   - Se descartan duplicados.
+   - No se guarda la interfaz del buscador ni el perfil del otro creador.
+6. **Plantillas:** se mantienen `R595_LUCKY_VOZ` y `R595_LUCKY_SIN_INTRO`. «Añadir estructura de réplica (JSON «replica595»)» registra nuevas estructuras, que quedan guardadas en el navegador y se usan automáticamente.
+7. Todo lo demás sigue igual: producción por lotes, portadas, Drive, noticias de JorgeMost, tokens, analizador, reacciones y herramientas.
+
+---
+
 # PREMIAZO Studio v5.9.5 — Réplica automática para LUCKY 1V1
 
 Parte de la v5.9.4 sin quitar nada: producción por lotes, analizador, plantillas, réplicas anteriores, reacciones, portadas, noticias y ajustes siguen igual.

@@ -18,7 +18,7 @@ const cache = new Map(); // id -> {blob,url}
 function load(k, d){ try{ const v = localStorage.getItem(LS+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
 function toast(msg, ms=3500){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, ms); }
-const APP_VERSION='5.9.5';
+const APP_VERSION='5.9.5.1';
 function setStatus(){ const p=['v'+APP_VERSION]; p.push(S.el ? 'ElevenLabs ✓' : 'ElevenLabs ✗'); p.push(st.token ? 'Drive ✓' : 'Drive ✗'); $('status').textContent = p.join(' · '); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function today(){ return new Date().toISOString().slice(0,10); }
@@ -1353,7 +1353,7 @@ async function renderOnce(mode){
     if(!storyboard || storyboard.error)throw new Error('Plantilla v5.3: '+(storyboard?.error||'incompleta'));
     total=storyboard.total;
   }
-  { const tq = V53_TEMPLATES[st.v53TemplateId]; st.v595 = !!(st.v592Replica && tq && tq.lucky_replica); }
+  { const tq = V53_TEMPLATES[st.v53TemplateId]; st.v595 = !!(tq && tq.lucky_replica); }
   if(st.v592Audio) words = st.v592Words.slice();   // v5.9.2: subtítulos = palabras de la voz original, con sus tiempos
   else if(!voiceBuf) words = fakeWords(st.v55NoNarration? $('hook').value : $('voiceText').value, 0.4, Math.max(1,total-0.8));
   else words = words.map(w=>({w:w.w, s:w.s+0.25, e:w.e+0.25}));
@@ -1467,7 +1467,7 @@ async function renderOnce(mode){
       const spring = 1 - Math.exp(-5*u)*Math.cos(7*u);              // entra con un pequeño rebote y se queda quieto
       // v5.9: máscaras (pixelado, desenfoque, recorte) aplicadas al fotograma REAL antes de componer: salen en el MP4.
       if(st.v595 && u < 0.16 && idx>0){ const kz = 1 + 0.06*(1-u/0.16); cx.save(); cx.translate(W/2,H/2); cx.scale(kz,kz); cx.translate(-W/2,-H/2); v593DrawSmart(v, seg); cx.restore(); }   // v5.9.5: transición «punch» corta en cada corte
-      else if(st.v59Viral || st.v594Job) v593DrawSmart(v, seg);   // v5.9.3 (+ v5.9.4 producción): encuadre vertical inteligente, sin franjas desenfocadas en el gameplay
+      else if(st.v59Viral || st.v594Job || st.v595) v593DrawSmart(v, seg);   // v5.9.3 (+ v5.9.4 producción): encuadre vertical inteligente, sin franjas desenfocadas en el gameplay
       else drawVideo(v59RenderMask(v, seg.item), v59FrameX(seg.item, seg.frame), seg.frame==='full', zoomOn ? 1 + 0.07*Math.min(1.15, spring) : 1);
       if(seg.closing==='follow' || seg.closing==='like'){
         const c0 = starts[segs.findIndex(x=>x.closing)], cu = t - c0, uu = t - segStart;
@@ -1490,10 +1490,11 @@ async function renderOnce(mode){
           if(hook.length>16 && hw.length>2){ const h=Math.ceil(hw.length/2); txt(hw.slice(0,h).join(' '), 540, 330, sz, '#ffffff', {maxW:1000, rot:-0.03}); txt(hw.slice(h).join(' '), 540, 450, sz, accent, {maxW:1000, rot:-0.03}); }
           else txt(hook, 540, 380, sz, '#ffffff', {maxW:1000, rot:-0.03}); }
         else if(seg.v59Text && u < 1.8 && idx>0){ const k=Math.min(1,u/0.25); txt(seg.v59Text, 540, 400, Math.round(100*(0.8+0.2*k)), accent, {maxW:1000, rot:-0.03}); }
-        else if(!st.v59Viral && !st.v594Job && PZ59.classify(seg.item).origin!=='otra_isla') drawBanner(title, accent);   // v5.9.2: nunca el código de Lucky sobre otra isla; sin cartel en modos virales
-        if(st.v592Replica || st.v59Viral) v592DrawCaption(groups, t); else if(!(st.v594Job && st.v55NoNarration)) drawCaption(groups, t, accent);   // v5.9.4: sin voz no se repite el gancho como subtítulo
-        if(st.v592Replica) v592DrawOverlays(t);
-        if(st.v595){ if(seg.v595End) v595DrawEnd(u); else v595DrawBanner(); }   // v5.9.5: cartel PREMIAZO compacto y cierre con LUCKY 1V1
+        else if(!st.v59Viral && !st.v594Job && !st.v595 && PZ59.classify(seg.item).origin!=='otra_isla') drawBanner(title, accent);   // v5.9.2: nunca el código de Lucky sobre otra isla; sin cartel en modos virales
+        if(st.v595 && !st.v592Audio && !voiceBuf){ /* réplica sin voz: no se repite el gancho como subtítulo */ }
+        else if(st.v592Replica || st.v59Viral || st.v595) v592DrawCaption(groups, t); else if(!(st.v594Job && st.v55NoNarration)) drawCaption(groups, t, accent);   // v5.9.4: sin voz no se repite el gancho como subtítulo
+        if(st.v592Replica || st.v595) v592DrawOverlays(t);
+        if(st.v595){ if(seg.v595End) v595DrawEnd(u); else if(!PZ59.isOtherIsland(seg.item)) v595DrawBanner(); }   // el código de Lucky nunca encima de otra isla   // v5.9.5: cartel PREMIAZO compacto y cierre con LUCKY 1V1
         { const nl = v59DrawOverlays(seg, u, t); v594DrawPromo(t, total, nl, seg); }   // v5.9.4: rótulo publicitario de Lucky 1V1 (configurable)
         // v5.9: la procedencia se rotula siempre que el clip sea de otra isla (lo decide el clasificador, no la plantilla).
       }
@@ -2074,7 +2075,7 @@ function v58RewardDuration(item){
 }
 
 function v53Compose(){
-  const t=V53_TEMPLATES[$('v53Template').value];
+  const t=v595Effective(V53_TEMPLATES[$('v53Template').value]);   // v5.9.5: réplica Lucky → escenas de nuestra isla cuando toca
   if(!t){toast('Selecciona una plantilla compatible. Las reacciones post-render y 30 s no están activadas.');return false;}
   if(!st.lib.length){toast('Carga primero tu biblioteca de Drive.');return false;}
   if(t.category==='skin'&&!v5Normalize($('skin').value)){toast('Escribe primero el nombre de la skin.');return false;}
@@ -2875,6 +2876,7 @@ function v592HookKind(t){ const k = v592HookKind0(t);
   return k; }
 function v592HookKind0(t){
   if(!t) return 'presentacion';
+  if(t.lucky_replica) return 'presentacion';   // v5.9.5: sin «regalo gigante» ni «sala secreta» de otra isla en el gancho
   if(t.hook_kind && !t.replica){ const k=t.hook_kind; if(k==='presentacion'||k==='pregunta') return st.basket.some(b=>/^02_SKINS\/Recompensa_completa/i.test(b.item?.folder||'') && v59SubjectMatch(b.item, v5Normalize($('skin').value))) ? 'recompensa' : k; return k; }
   if(t.replica) return v592SkinsVerificadas().includes(v5Normalize($('skin').value)) ? 'obtencion' : 'lmplay';   // sin verificar: no se promete la obtención en títulos ni ganchos
   if(t.category==='token') return 'token';
@@ -2954,7 +2956,8 @@ function v592Attach(t){
 function v592Precheck(t, skin){
   const req = t.requisitos||{}, lang = $('lang').value;
   if(req.idioma && lang!==req.idioma) return 'Falta audio original en '+(lang==='en'?'inglés':lang)+' para «'+t.name+'»: la voz original está en español. No se sustituye por otro audio.';
-  if(v59IslandMode()==='lucky') return 'Esta réplica necesita las imágenes de LMPLAY GIFT MAP (otra isla). Cambia «Islas en el montaje» a Automático.';
+  if(v59IslandMode()==='lucky' && !t.lucky_replica) return 'Esta réplica necesita las imágenes de LMPLAY GIFT MAP (otra isla). Cambia «Islas en el montaje» a Automático.';
+  if(t.lucky_replica && t.audio && t.audio.por_skin && v595AudioMode()==='original' && !v592SkinsVerificadas().includes(skin)) return 'La intro original de '+v592ShortName(skin,'es')+' dice «reclamar/obtener» la skin y su obtención no está verificada: se usa la réplica sin intro.';
   if(t.claims_obtention && !v592SkinsLMPLAY().includes(skin)) return 'Falta audio compatible para '+v592ShortName(skin,'es')+': la voz original dice «podrás desbloquear tu skin gratis» en LMPLAY GIFT MAP y esta skin no está en la lista de skins de ese mapa (Herramientas → Audio original).';
   return '';
 }
@@ -2964,11 +2967,11 @@ function v592PrepareReplica(cat, skin){
   if(skin) $('skin').value = skin;
   const s0 = v5Normalize($('skin').value); if(!s0) throw new Error('Escribe la skin protagonista para la réplica.');
   // v5.9.5: solo se promociona LUCKY 1V1 → se usan las réplicas adaptadas (las de LMPLAY quedan para elegirlas a mano).
-  const R = (v592D().replica592||[]).map(t=>V53_TEMPLATES[t.id]).filter(t => t && t.lucky_replica);
+  const R = Object.values(V53_TEMPLATES).filter(t => t && t.replica && t.lucky_replica);   // v5.9.5: incluye estructuras importadas
   const full = R.filter(t => t.audio && t.audio.por_skin && t.audio.por_skin[s0]);
   const variants = R.filter(t => t.audio && t.audio.partes);
   const recent = hist.slice(-4).map(h=>h.templateId);
-  const order = full.length ? full : variants.sort((a,b)=>recent.filter(x=>x===a.id).length - recent.filter(x=>x===b.id).length);
+  const order = full.concat(variants.filter(t=>!full.includes(t)).sort((a,b)=>recent.filter(x=>x===a.id).length - recent.filter(x=>x===b.id).length));   // v5.9.5: si la intro con nombre no vale, la réplica sin intro
   let why = '';
   for(const t of order){ const pre = v592Precheck(t, s0); if(pre){ why = pre; continue; }
     v53Populate(); $('v53Template').value = t.id; if($('v53Template').value!==t.id){ why = 'plantilla no disponible'; continue; }
@@ -3543,7 +3546,7 @@ function v594DrawPromo(t, total, infoLines, seg){
   if(!v594PromoActive(t, total)) return;
   // Nunca sobre escenas de otra isla ni en réplicas con voz original de otro mapa (se promociona en descripción y comentario fijado),
   // ni duplicado cuando la propia escena ya rotula «PRUEBA LUCKY 1V1» en grande.
-  if(st.v592Replica || (seg && seg.item && PZ59.isOtherIsland(seg.item)) || (seg && /LUCKY 1V1/i.test(seg.v59Text||''))) return;
+  if(st.v592Replica || (st.v595 && v595BannerCfg().on) || (seg && seg.item && PZ59.isOtherIsland(seg.item)) || (seg && /LUCKY 1V1/i.test(seg.v59Text||''))) return;
   const P = v594Promo(), en = $('lang').value!=='es', l1 = en ? 'TRY LUCKY 1V1' : 'PRUEBA LUCKY 1V1', l2 = S.code;
   const c = cxRef.c; c.save(); c.textBaseline = 'middle';
   c.font = '800 30px Inter, "Segoe UI", Arial, sans-serif'; const w1 = c.measureText(l1).width;
@@ -3617,7 +3620,7 @@ function v594Feasible(job){
   const oldSkin = $('skin').value, oldLang = $('lang').value, oldMode = $('v55AudioMode').value;
   try{
     $('skin').value = job.skin||''; $('lang').value = job.lang; $('v55AudioMode').value = job.audio||'music';
-    if(job.audio==='viral'){ const R = (v592D().replica592||[]).map(t=>V53_TEMPLATES[t.id]).filter(t => t && t.lucky_replica);
+    if(job.audio==='viral'){ const R = Object.values(V53_TEMPLATES).filter(t => t && t.replica && t.lucky_replica);
       return R.some(t => !v592Precheck(t, v5Normalize(job.skin||'')) && t.scenes.every(s=>s.merge_prev||s.optional||v59HasCandidate(s,'skin')) && (t.audio.partes || (t.audio.por_skin||{})[v5Normalize(job.skin||'')])); }
     // Además de existir clips para cada función, tiene que haber suficientes clips DISTINTOS (sin variantes del mismo grupo).
     return (job.tpls||[]).some(id => { const t = V53_TEMPLATES[id]; if(!t || !v59TemplateWorkable(t)) return false;
@@ -3694,6 +3697,7 @@ async function v594Run(opts, jobs){
     const nn = String(i+1).padStart(2,'0'), li = log(nn+' · '+j.label+(j.skin?' · '+j.skin:'')+' · '+j.lang.toUpperCase()+' …');
     try{
       const notes = v594PrepareJob(j);
+      if(j.audio==='viral'){ await v595ApplyAudio(j.skin); if(st.v595AudioNote) notes.push(st.v595AudioNote); }
       try{ await render(); } finally { if(!j.reactItem) st.v595Split = false; }
       if(!st.out) throw new Error($('renderProg').textContent || 'render sin resultado');
       if(j.reactItem){ try{ await v595ComposeReaction(j.reactItem); notes.push('reacción arriba: '+j.reactItem.name); } finally { st.v595Split = false; } }
@@ -3915,15 +3919,21 @@ function v595Txt(c, t, x, y, size, fill, maxW, align){
   c.textAlign = align||'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = Math.max(6, s*0.17); c.strokeStyle = '#000'; c.strokeText(t, x, y); c.fillStyle = fill; c.fillText(t, x, y); return c.measureText(t).width;
 }
 // Cartel PREMIAZO compacto (el de los Shorts del canal, a menor tamaño): «<SKIN> YA ESTÁ AQUÍ» + código.
+function v595BannerCfg(){ return Object.assign({on:true, text:'{SKIN} YA ESTÁ AQUÍ', pos:'arriba', code:true}, load('v595Banner', {})); }
 function v595DrawBanner(){
+  const B = v595BannerCfg(); if(!B.on) return;
   const c = cxRef.c, es = $('lang').value==='es', name = v592ShortName($('skin').value, es?'es':'en').toUpperCase();
-  const l1 = name ? (es ? name+' YA ESTÁ AQUÍ' : name+' IS HERE') : 'LUCKY 1V1', l2 = S.code, y0 = st.v595Split ? 520 : 44;
+  const l1 = (B.text||'').replace(/\{SKIN\}/gi, name||'LUCKY 1V1').replace(/\{CODIGO\}/gi, S.code).replace(/\s+/g,' ').trim().toUpperCase(), l2 = B.code ? S.code : '';
+  if(!l1 && !l2) return;
+  const y0 = st.v595Split ? 520 : B.pos==='centro' ? 740 : B.pos==='abajo' ? 1300 : 44;
   c.save(); c.font = '50px "Luckiest Guy", Impact, sans-serif'; const w1 = Math.min(860, c.measureText(l1).width); c.font = '46px "Luckiest Guy", Impact, sans-serif';
-  const bw = Math.max(w1, c.measureText(l2).width) + 70, bh = 128, x0 = (W - bw)/2;
+  const bw = Math.max(w1, l2 ? c.measureText(l2).width : 0) + 70, bh = l1 && l2 ? 128 : 76, x0 = (W - bw)/2;
   c.fillStyle = 'rgba(8,10,28,.74)'; c.beginPath(); c.roundRect(x0, y0, bw, bh, 22); c.fill(); c.lineWidth = 4; c.strokeStyle = '#ffd400'; c.stroke();
   c.fillStyle = '#ffd400'; c.beginPath(); c.roundRect(x0+26, y0-16, 150, 32, 16); c.fill();
   c.font = '20px "Luckiest Guy", Impact, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#111'; c.fillText('PREMIAZO', x0+101, y0+1);
-  v595Txt(c, l1, W/2, y0+44, 50, '#ffffff', 900); v595Txt(c, l2, W/2, y0+96, 46, '#ffd400', 900); c.restore();
+  if(l1 && l2){ v595Txt(c, l1, W/2, y0+44, 50, '#ffffff', 900); v595Txt(c, l2, W/2, y0+96, 46, '#ffd400', 900); }
+  else v595Txt(c, l1 || l2, W/2, y0+40, 50, l1 ? '#ffffff' : '#ffd400', 900);
+  c.restore();
 }
 // Cierre: la skin (o el mapa) de fondo, LUCKY 1V1 + código y «¡SUSCRÍBETE Y SÍGUEME!».
 function v595DrawEnd(u){
@@ -3952,7 +3962,7 @@ async function v595RenderReplica(skin, opts){
   $('lang').value = 'es'; $('v55AudioMode').value = 'viral'; $('cat').value = 'FREE_SKIN'; $('skin').value = skin; $('v59IslandMode').value = 'auto';
   const react = opts.react!==false ? v595ReactItem(skin) : null; st.v595Split = !!react;
   try{
-    v592PrepareReplica('FREE_SKIN', skin);
+    v592PrepareReplica('FREE_SKIN', skin); await v595ApplyAudio(skin);
     await render(); if(!st.out) throw new Error($('renderProg').textContent || 'render sin resultado');
     if(react) await v595ComposeReaction(react);
   } finally { st.v595Split = false; }
@@ -4000,13 +4010,7 @@ async function v595FromReference(file, log){
   const d = await v595DetectSkin(file, frags);
   if(!d.skin) throw new Error(file.name+': no reconozco la skin. Escríbela en «Skin» y vuelve a pulsar.');
   log(file.name+': skin '+d.skin+' ('+d.how+').');
-  // Skin nueva (sin plano de taquilla en la biblioteca): se aprovecha el arranque de la referencia como clip de la sesión.
-  const hasShot = st.lib.some(x => isVideo(x.name) && /^02_SKINS\//i.test(x.folder||'') && skinOf(x.name)===d.skin && /taquilla|tienda|lobby/i.test(x.name));
-  if(!hasShot && !d.split){
-    try{ const u = URL.createObjectURL(file), v = await loadVideo(u), vw = v.videoWidth, vh = v.videoHeight; v.pause();
-      const r = await v594ExportFrag({url:u, src:file.name, a:0.1, b:2.35, cat:'skin_taquilla', skin:d.skin, conf:'confirmada', vw, vh}, 1); const nm = r.name.replace(/__AUTO_/,'__taquilla_ref_');
-      st.lib.push({id:'v595_'+Date.now(), name:nm, folder:'02_SKINS/Cuando_sale_inicio_y_final', size:r.blob.size, src:'local', file:new File([r.blob], nm, {type:'video/mp4'}), created:Date.now()});
-      log('Skin nueva: el plano de la referencia se añade a la biblioteca como '+nm); }catch(e){ log('No se pudo aprovechar el plano de la referencia: '+e.message); } }
+  await v595HarvestRef(file, frags, d.skin, d.split, log);   // plano de la skin (si es nueva) + gameplay de apoyo de la referencia
   const r = await v595RenderReplica(d.skin);
   return Object.assign(r, {skin:d.skin, how:d.how});
 }
@@ -4041,6 +4045,75 @@ async function v595FromReference(file, log){
       await v594Run(v594Opts());
     }catch(e){ toast(e.message, 7000); } finally{ b.disabled = false; }
   });
+})();
+// ---- v5.9.5 · ajustes: audio de la réplica, escenas solo de nuestra isla, fragmentos de las referencias y estructuras importadas ----
+function v595AudioMode(){ return load('v595Audio', 'original'); }
+// Con la voz original («vendrás hacia este regalo…») o con «solo nuestra isla», las escenas narradas usan clips de Lucky 1V1:
+// así la voz y los subtítulos no atribuyen a Lucky regalos o salas de otras islas. Con música/efectos se puede usar apoyo de otras islas (rotulado).
+function v595LuckyOnly(){ return v59IslandMode()==='lucky' || v595AudioMode()==='original'; }
+function v595Effective(t){
+  if(!t || !t.lucky_replica || !v595LuckyOnly() || !t.scenes.some(s => s.lucky_alt)) return t;
+  if(!t._lucky) t._lucky = Object.assign({}, t, {scenes:t.scenes.map(s => s.lucky_alt ? Object.assign({}, s, s.lucky_alt, {v59:true}) : s)});
+  return t._lucky;
+}
+async function v595ApplyAudio(skin){
+  const m = v595AudioMode(); st.v595AudioNote = '';
+  if(m==='original') return;
+  // Sin voz original: música de la biblioteca, efectos generados o narración propia con ElevenLabs (sin LMPLAY ni promesas).
+  st.v592Audio = null; st.v592Replica = false; st.v592Words = null; st.voice = null; st.words = [];
+  const mi = v595PickMusic(); $('libMusic').value = mi ? mi.id : ''; $('useSfx').checked = false;
+  if(m==='efectos'){ $('v55AudioMode').value = 'viral_sfx'; st.v59Viral = true; st.v55NoNarration = true; return; }
+  $('v55AudioMode').value = 'music'; st.v59Viral = false; st.v55NoNarration = true;
+  if(m==='elevenlabs'){
+    if(!S.el){ st.v595AudioNote = 'Sin clave de ElevenLabs: se usa música.'; return; }
+    const es = $('lang').value==='es', n = v592ShortName(skin, es?'es':'en');
+    const text = es ? '¿Has visto a '+n+'? Busca en la lupa el código '+S.code.split('-').join(' ')+', entra en Lucky uno contra uno y dale a favorito. ¡Prueba suerte en la caja fuerte!'
+                    : 'Have you seen '+n+'? Search the code '+S.code.split('-').join(' ')+', join Lucky one versus one and add it to favorites. Try your luck at the vault!';
+    const r = await ttsWithTimestamps(text, es ? S.voiceEs : S.voiceEn); st.voice = r.blob; st.words = r.words; st.v55NoNarration = false; $('voiceText').value = text; $('v55AudioMode').value = 'short';
+  }
+}
+// Fragmentos útiles de una referencia nueva (además del plano de la skin): gameplay de apoyo de la otra isla y plano final de la skin.
+// La interfaz del buscador/perfil del otro creador no se guarda.
+async function v595HarvestRef(file, frags, skin, split, log){
+  if(split) return 0; const u = URL.createObjectURL(file), v = await loadVideo(u), dur = v.duration||12, vw = v.videoWidth, vh = v.videoHeight; v.pause();
+  const hasShot = st.lib.some(x => isVideo(x.name) && /^02_SKINS\//i.test(x.folder||'') && skinOf(x.name)===skin && /taquilla|tienda|lobby/i.test(x.name));
+  const libHashes = (V594A.libHashes = V594A.libHashes || []); let n = 0;
+  const jobs = [];
+  if(!hasShot) jobs.push({a:0.1, b:2.35, cat:'skin_taquilla', skin});
+  frags.filter(f => !f.discard && f.a >= dur*0.5 && f.b <= dur-1.9 && f.motion > 3).slice(0, 3).forEach(f => jobs.push({a:f.a, b:Math.min(f.b, f.a+2.5), cat:/regalo|gift/i.test(f.cat||'') ? 'regalo' : 'isla_recorrido', skin:'', hash:f.hash}));
+  for(const [k,j] of jobs.entries()){
+    if(j.hash && libHashes.some(h => v594Ham(h, j.hash) <= 4)) continue;
+    try{ const r = await v594ExportFrag({url:u, src:file.name, a:j.a, b:j.b, cat:j.cat, skin:j.skin, conf:'confirmada', vw, vh}, k+1);
+      const nm = j.cat==='skin_taquilla' ? r.name.replace(/__AUTO_/,'__taquilla_ref_') : r.name.replace(/^OTRA_ISLA__/,'OTRA_ISLA_REF__');
+      if(st.lib.some(x => x.name===nm)) continue;
+      st.lib.push({id:'v595_'+Date.now()+'_'+k, name:nm, folder:j.cat==='skin_taquilla' ? '02_SKINS/Cuando_sale_inicio_y_final' : '12_GAMEPLAY_OTRAS_ISLAS/REFERENCIAS', size:r.blob.size, src:'local', file:new File([r.blob], nm, {type:'video/mp4'}), created:Date.now()});
+      if(j.hash) libHashes.push(j.hash); n++; log('Fragmento aprovechado: '+nm); }catch(e){ log('No se pudo recortar un fragmento: '+e.message); } }
+  URL.revokeObjectURL(u); return n;
+}
+// Nuevas estructuras de réplica (JSON con «replica595»: [...]) sin tocar las dos plantillas actuales.
+function v595RegisterExtra(list){
+  const ok = [], bad = [];
+  for(const t of (list||[])){
+    if(!t || !t.id || !Array.isArray(t.scenes) || !t.scenes.length || !t.audio){ bad.push((t&&t.id)||'?'); continue; }
+    if(t.scenes.some(s => !s.id || !Array.isArray(s.roles) || !s.roles.length || !(+s.duration_s>0))){ bad.push(t.id); continue; }
+    Object.assign(t, {replica:true, lucky_replica:true, exact:true, viral:true, v59:true, category:t.category||'skin', claims_obtention:false}); t.scenes.forEach(s => { s.v59 = true; });
+    V53_TEMPLATES[t.id] = t; const i = V53_ALL.findIndex(x=>x.id===t.id); if(i>=0) V53_ALL[i] = t; else V53_ALL.push(t); ok.push(t.id);
+  }
+  return {ok, bad};
+}
+(function(){
+  try{ v595RegisterExtra(load('v595Extra', [])); }catch(e){}
+  if(!$('v595Audio')) return;
+  const B = v595BannerCfg();
+  $('v595Audio').value = v595AudioMode(); $('v595BannerOn').checked = B.on; $('v595BannerText').value = B.text; $('v595BannerPos').value = B.pos; $('v595BannerCode').checked = B.code;
+  $('v595Audio').addEventListener('change', e => save('v595Audio', e.target.value));
+  const sb = () => save('v595Banner', {on:$('v595BannerOn').checked, text:$('v595BannerText').value, pos:$('v595BannerPos').value, code:$('v595BannerCode').checked});
+  ['v595BannerOn','v595BannerText','v595BannerPos','v595BannerCode'].forEach(id => $(id).addEventListener('change', sb));
+  $('v595Import').addEventListener('change', async e => { const f = e.target.files && e.target.files[0]; if(!f) return;
+    try{ const j = JSON.parse(await f.text()), list = j.replica595 || (Array.isArray(j) ? j : [j]); const r = v595RegisterExtra(list);
+      const keep = load('v595Extra', []).filter(x => !r.ok.includes(x.id)).concat(list.filter(x => r.ok.includes(x.id))); save('v595Extra', keep);
+      v53Populate(); toast('Estructuras añadidas: '+(r.ok.join(', ')||'ninguna')+(r.bad.length?' · no válidas: '+r.bad.join(', '):''), 7000); }
+    catch(err){ toast('JSON no válido: '+err.message, 7000); } e.target.value = ''; });
 })();
 renderBasket(); setStatus(); showMarks();
 window.PZ_V5_DEBUG = { templates:V5_TEMPLATES,plan:v5SelectBatch,clipsFor:v5TemplateClips,script:v5BuildScript };

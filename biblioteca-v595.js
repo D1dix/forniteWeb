@@ -116,6 +116,14 @@
      ],
      "prefer": "planeo|lanzamiento|alas",
      "only": "planeo|lanzamiento|alas|pasillo|recorrido",
+     "lucky_alt": {
+      "roles": [
+       "isla_recorrido",
+       "isla_pasillo"
+      ],
+      "only": "recorrido|pasillo",
+      "prefer": "pasillo"
+     },
      "function": "vendrás hacia… (gameplay de apoyo)"
     },
     {
@@ -129,6 +137,14 @@
      ],
      "prefer": "regalo_gigante",
      "only": "regalo",
+     "lucky_alt": {
+      "roles": [
+       "isla_maquina_interaccion",
+       "isla_boveda"
+      ],
+      "only": "caja|maquina",
+      "prefer": "caja"
+     },
      "function": "este regalo"
     },
     {
@@ -142,6 +158,14 @@
      ],
      "prefer": "sala_secreta",
      "only": "sala|regalo_rojo|boveda",
+     "lucky_alt": {
+      "roles": [
+       "isla_boveda",
+       "isla_recorrido"
+      ],
+      "only": "boveda|tesoro|sala",
+      "prefer": "sala_y_premios|entrada_y_sala|boveda"
+     },
      "function": "te llevará a esta…"
     },
     {
@@ -302,6 +326,14 @@
      ],
      "prefer": "planeo|lanzamiento|alas",
      "only": "planeo|lanzamiento|alas|pasillo|recorrido",
+     "lucky_alt": {
+      "roles": [
+       "isla_recorrido",
+       "isla_pasillo"
+      ],
+      "only": "recorrido|pasillo",
+      "prefer": "pasillo"
+     },
      "function": "vendrás hacia… (gameplay de apoyo)"
     },
     {
@@ -315,6 +347,14 @@
      ],
      "prefer": "regalo_gigante",
      "only": "regalo",
+     "lucky_alt": {
+      "roles": [
+       "isla_maquina_interaccion",
+       "isla_boveda"
+      ],
+      "only": "caja|maquina",
+      "prefer": "caja"
+     },
      "function": "este regalo"
     },
     {
@@ -328,6 +368,14 @@
      ],
      "prefer": "sala_secreta",
      "only": "sala|regalo_rojo|boveda",
+     "lucky_alt": {
+      "roles": [
+       "isla_boveda",
+       "isla_recorrido"
+      ],
+      "only": "boveda|tesoro|sala",
+      "prefer": "sala_y_premios|entrada_y_sala|boveda"
+     },
      "function": "te llevará a esta…"
     },
     {

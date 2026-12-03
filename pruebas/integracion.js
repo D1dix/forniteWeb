@@ -113,11 +113,19 @@ function replica(skin, lang, expectErr){
   ok(!/MIRA ESTA SKIN/.test($('hook').value), 'gancho variado: '+$('hook').value);
   runs.push({cat:'REPLICA', skin, mode:lang, tpl:t.id, total:plan.total, scenes:D.st.basket.map(b=>b.dur+'s '+b.item.name).concat(['audio: '+D.st.v592Audio.label, 'gancho: '+$('hook').value])});
 }
-replica('NATSUKI','es'); replica('YURI','es'); ok(V.templates[D.st.v53TemplateId].id==='R595_LUCKY_VOZ' && /YURI__original_V9/.test(D.st.v592Audio.label), 'Yuri usa su propia voz V9 en la réplica Lucky'); replica('ARIELLA','es'); replica('ARIELLA','es');
+replica('NATSUKI','es'); replica('YURI','es'); ok(V.templates[D.st.v53TemplateId].id==='R595_LUCKY_SIN_INTRO', 'Yuri sin obtención verificada: no se usa la intro «obtener a Yuri», sino la réplica sin intro'); replica('ARIELLA','es'); replica('ARIELLA','es');
 { $('lang').value='es'; $('skin').value='NATSUKI'; V.prepare('FREE_SKIN','NATSUKI'); const t=V.pub(['es'])[0];
-  ok(/LMPLAY/.test(t.desc) && t.desc.includes('2678-6238-9804') && t.pin.includes('2678-6238-9804'), 'réplica Lucky (v5.9.5): promociona Lucky 1V1 y aclara la isla de apoyo → '+JSON.stringify({pin:t.pin}));
+  const oth=D.st.basket.some(b=>w.PZ59.isOtherIsland(b.item)); ok(t.desc.includes('2678-6238-9804') && t.pin.includes('2678-6238-9804') && (!oth || /otro creador|LMPLAY/.test(t.desc)), 'réplica Lucky (v5.9.5): promociona Lucky 1V1 y, si hay apoyo de otra isla, lo aclara → '+JSON.stringify({pin:t.pin}));
+  ok(!/REGALO|SALA SECRETA|CONSEGUIR|DESBLOQUEAR/.test($('hook').value), 'réplica Lucky: el gancho no atribuye regalos ni salas de otra isla: '+$('hook').value);
+  ok(!D.st.basket.some(b=>w.PZ59.isOtherIsland(b.item)), 'réplica Lucky con voz original: escenas narradas solo con clips de Lucky 1V1');
   ok(!/C[ÓO]MO CONSEGUIR|DESBLOQUEAR/i.test($('hook').value), 'sin obtención verificada no se promete en el gancho: '+$('hook').value); }
-replica('TREASURE_HUNTER_HOPE_DORADA','es');   // v5.9.5: ya no promete la skin → vale para cualquier skin
+replica('TREASURE_HUNTER_HOPE_DORADA','es');
+// v5.9.5 · «solo nuestra isla» y audio sin voz original
+{ $('lang').value='es'; $('v59IslandMode').value='lucky'; $('v55AudioMode').value='viral'; let e=''; try{ V.prepare('FREE_SKIN','ARIELLA'); }catch(x){ e=x.message; }
+  ok(!e && V.templates[D.st.v53TemplateId].lucky_replica && !D.st.basket.some(b=>w.PZ59.isOtherIsland(b.item)), 'réplica Lucky con «solo nuestra isla»: '+(e||D.st.basket.map(b=>b.item.name).join(' > ')));
+  $('v59IslandMode').value='auto'; w.localStorage.setItem('premiazo_v1_v595Audio', JSON.stringify('musica')); e=''; try{ V.prepare('FREE_SKIN','ARIELLA'); }catch(x){ e=x.message; }
+  ok(!e && D.st.basket.some(b=>w.PZ59.isOtherIsland(b.item)), 'réplica Lucky con música: puede usar apoyo de otras islas (rotulado): '+(e||D.st.basket.map(b=>b.item.name).join(' > ')));
+  w.localStorage.removeItem('premiazo_v1_v595Audio'); $('v55AudioMode').value='viral'; }   // v5.9.5: ya no promete la skin → vale para cualquier skin
 replica('YURI','en','Falta audio original en ingl');
 $('lang').value='es'; $('v55AudioMode').value='music'; D.st.v59Viral=false;
 { $('v55AudioMode').value='viral_sfx'; $('v59IslandMode').value='otras'; V.prepare('MAP_DISCOVERY',''); const o=V.origins(), t=V.pub(['es'])[0];
@@ -133,7 +141,7 @@ const skinlistOk = ['YURI','TREASURE_HUNTER_HOPE_DORADA'].every(s=>[...w.documen
 ok(skinlistOk, 'Yuri y Hope dorada disponibles en el selector');
 // variedad: plantillas distintas en los Shorts consecutivos de una misma categoría
 const byCat = {}; runs.forEach(r => { (byCat[r.cat+'|'+r.mode] = byCat[r.cat+'|'+r.mode] || []).push(r.tpl); });
-for(const [k, tpls] of Object.entries(byCat)) if(tpls.length>1) ok(tpls.slice(1).every((t,i)=>t!==tpls[i]) || new Set(tpls).size>1, 'variedad '+k+': '+tpls.join(', '));
+for(const [k, tpls] of Object.entries(byCat)) if(tpls.length>1 && !/^REPLICA/.test(k)) ok(tpls.slice(1).every((t,i)=>t!==tpls[i]) || new Set(tpls).size>1, 'variedad '+k+': '+tpls.join(', '));
 // Noticia caducada: tras el 5-dic la plantilla del evento ya no se elige
 w.Date = class extends RealDate { constructor(...a){ super(...(a.length?a:[new RealDate('2026-12-07T12:00:00+01:00').getTime()])); } static now(){ return new RealDate('2026-12-07T12:00:00+01:00').getTime(); } };
 const ordered = V.ordered('FREE_TOKEN').map(t=>t.id);

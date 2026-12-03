@@ -48,7 +48,7 @@ with sync_playwright() as p:
     pg.click('#tabs button[data-tab="replicar"]')
     pg.set_input_files('#v58PickFiles', REFS)
     pg.wait_for_timeout(1500)
-    pg.check('#v595All')
+    pg.select_option('#v595Audio', os.environ.get('AUDIO','original')); pg.check('#v595All')
     pg.click('#v595Go')
     pg.wait_for_function("!document.getElementById('v595Go').disabled", timeout=1200000, polling=1000)
     say('\n'.join(pg.evaluate("[...document.querySelectorAll('#v595Log li')].map(l=>l.textContent)")))
