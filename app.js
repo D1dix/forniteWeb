@@ -18,7 +18,7 @@ const cache = new Map(); // id -> {blob,url}
 function load(k, d){ try{ const v = localStorage.getItem(LS+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
 function toast(msg, ms=3500){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, ms); }
-const APP_VERSION='5.9.5.2';
+const APP_VERSION='5.9.6';
 function setStatus(){ const p=['v'+APP_VERSION]; p.push(S.el ? 'ElevenLabs ✓' : 'ElevenLabs ✗'); p.push(st.token ? 'Drive ✓' : 'Drive ✗'); $('status').textContent = p.join(' · '); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function today(){ return new Date().toISOString().slice(0,10); }
@@ -4149,7 +4149,188 @@ function v595RegisterExtra(list){
       v53Populate(); toast('Estructuras añadidas: '+(r.ok.join(', ')||'ninguna')+(r.bad.length?' · no válidas: '+r.bad.join(', '):''), 7000); }
     catch(err){ toast('JSON no válido: '+err.message, 7000); } e.target.value = ''; });
 })();
+
+// ====================== PREMIAZO v5.9.6 · RÉPLICA DIRECTA ======================
+// Formato aprobado (6-dic): se conserva el vídeo de referencia tal cual (cámara del streamer, skin, gameplay y audio) y SOLO se cambia
+// la búsqueda / portada / perfil de la otra isla por nuestro buscador con 2678-6238-9804 y la portada de LUCKY 1V1, y el código fijo
+// de la otra isla por el nuestro. También se sacan los clips sueltos de la referencia, portada y textos con el aviso de procedencia.
+V59.v596 = {refs:[], audios:[], out:[]};
+const v596Esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+function v596Lum(d, i){ return 0.299*d[i] + 0.587*d[i+1] + 0.114*d[i+2]; }
+// Análisis automático: franja de división (cámara arriba / juego abajo), cortes, tramo del buscador y código fijo de la otra isla.
+async function v596Analyze(file){
+  const u = URL.createObjectURL(file), v = await loadVideo(u), dur = v.duration, vw = v.videoWidth, vh = v.videoHeight;
+  const c = document.createElement('canvas'), g = c.getContext('2d', {willReadFrequently:true});
+  // 1) división: fila con un salto horizontal fuerte y estable en varios fotogramas
+  c.width = 90; c.height = vh; const acc = new Float32Array(vh);
+  for(const k of [0.15, 0.35, 0.55, 0.75, 0.9]){ await seek(v, dur*k); g.drawImage(v, 0, 0, vw, vh, 0, 0, 90, vh); const d = g.getImageData(0, 0, 90, vh).data;
+    for(let y=0; y<vh-1; y++){ let s = 0; for(let x=0; x<90; x++){ const i = (y*90+x)*4, j = ((y+1)*90+x)*4; s += Math.abs(v596Lum(d,i)-v596Lum(d,j)); } acc[y] += s/90; } }
+  let split = 0, best = 0; const lo = Math.round(vh*0.18), hi = Math.round(vh*0.6), med = [...acc.slice(lo,hi)].sort((a,b)=>a-b)[Math.round((hi-lo)/2)] || 1;
+  for(let y=lo; y<hi; y++) if(acc[y] > best){ best = acc[y]; split = y+1; }
+  if(best < med*6 || best < 60) split = 0;   // sin pantalla dividida
+  // 2) muestreo a 10 fps de la parte de juego: cortes y pantallas del buscador (azul marino de la interfaz de Fortnite)
+  c.width = 48; c.height = 64; const y0 = split, hh = vh - split, S = [];
+  for(let t=0.05; t<dur-0.05; t+=0.1){ await seek(v, t); g.drawImage(v, 0, y0, vw, hh, 0, 0, 48, 64); const d = g.getImageData(0, 0, 48, 64).data;
+    let navy = 0; const px = []; for(let i=0; i<d.length; i+=4){ const r=d[i], gg=d[i+1], b=d[i+2]; px.push(r,gg,b); if(b>r+15 && b>gg+8 && b<150 && v596Lum(d,i)<58) navy++; /* azul marino oscuro de la interfaz, no la taquilla azul */ }
+    S.push({t, nf:navy/(48*64), ui:navy/(48*64) > 0.5, px}); }
+  const cuts = []; for(let i=1; i<S.length; i++){ let s = 0; const a = S[i-1].px, b = S[i].px; for(let k=0; k<a.length; k++) s += Math.abs(a[k]-b[k]); if(s/a.length > 55) cuts.push(+(S[i].t-0.05).toFixed(2)); }
+  // tramo más largo de pantallas de interfaz (huecos de hasta 0,3 s)
+  let runs = [], cur = null; for(const s of S){ if(s.ui){ if(cur && s.t - cur[1] <= 0.35) cur[1] = s.t; else { cur = [s.t, s.t]; runs.push(cur); } } }
+  const run = runs.sort((a,b) => (b[1]-b[0]) - (a[1]-a[0]))[0];
+  let a0 = 0, a1 = 0;
+  if(run && run[1]-run[0] >= 0.4){ const t0 = run[0], t1 = run[1];
+    const cb = cuts.filter(x => x <= t0+0.05 && x >= t0-0.5).pop(), ca = cuts.find(x => x >= t1 && x <= t1+1.3);
+    a0 = cb!=null ? cb : Math.max(0, t0-0.05); a1 = ca!=null ? ca : Math.min(dur, t1+0.15);
+    // el plano anterior/siguiente también es menú (inicio de Epic, portada de la isla) si tiene bastante azul marino de interfaz
+    const segNav = (x0, x1) => { const f = S.filter(s => s.t > x0+0.05 && s.t < x1-0.05); return f.length ? f.reduce((q,s)=>q+s.nf,0)/f.length : 0; };
+    const segMot = (x0, x1) => { const f = S.filter(s => s.t > x0+0.05 && s.t < x1-0.05); let m = 0; for(let i=1; i<f.length; i++){ let q = 0; for(let k=0; k<f[i].px.length; k++) q += Math.abs(f[i].px[k]-f[i-1].px[k]); m += q/f[i].px.length; } return f.length>1 ? m/(f.length-1) : 99; };
+    const nb = cuts.find(x => x > a1+0.1); if(nb!=null && nb-a1 <= 1.5 && (segNav(a1, nb) >= 0.3 || (segNav(a1, nb) >= 0.05 && segMot(a1, nb) < 8))) a1 = nb;   /* portada de la isla: casi estática */
+    const pb = cuts.filter(x => x < a0-0.1).pop(); if(pb!=null && a0-pb <= 1.5 && segNav(pb, a0) >= 0.3) a0 = pb; }
+  // 3) código fijo de la otra isla: texto blanco con borde negro justo debajo de la división
+  let code = false;
+  if(split){ c.width = 240; c.height = 48; let hits = 0;
+    for(const k of [0.1, 0.3, 0.5, 0.7, 0.85]){ await seek(v, dur*k); g.drawImage(v, vw*0.28, split+vh*0.003, vw*0.44, vh*0.036, 0, 0, 240, 48); const d = g.getImageData(0, 0, 240, 48).data;
+      let w = 0; for(let y=3; y<45; y++) for(let x=0; x<240; x++){ const i = (y*240+x)*4; if(d[i]>205 && d[i+1]>205 && d[i+2]>205){ const up = ((y-3)*240+x)*4, dn = ((y+3)*240+x)*4; if(v596Lum(d,up)<70 || v596Lum(d,dn)<70) w++; } }
+      if(w/(240*48) > 0.02) hits++; }   /* texto blanco con contorno negro (no fondos claros) */
+    code = hits >= 2; }
+  v.pause(); URL.revokeObjectURL(u);
+  return {dur, vw, vh, split, cuts, a0:+a0.toFixed(2), a1:+a1.toFixed(2), code};
+}
+function v596Arrow(g, x, y){ g.save(); g.fillStyle = '#ff1f1f'; g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath();
+  g.moveTo(x, y+150); g.lineTo(x-55, y+60); g.lineTo(x-20, y+60); g.lineTo(x-20, y-40); g.lineTo(x+20, y-40); g.lineTo(x+20, y+60); g.lineTo(x+55, y+60); g.closePath(); g.fill(); g.stroke(); g.restore(); }
+// Codificador común (fotograma a fotograma, como el compositor de reacciones)
+async function v596Encode(total, draw, ab, prog){
+  const enc = await pickEncoder('no-preference') || await pickEncoder('prefer-software');
+  if(!enc) throw new Error('Este navegador no permite exportar MP4 con WebCodecs (usa Chrome o Edge actualizados).');
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const muxer = new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(), video:{codec:'avc', width:W, height:H, frameRate:FPS}, ...(ab ? {audio:{codec:enc.aMux, numberOfChannels:2, sampleRate:SR}} : {}), fastStart:'in-memory', firstTimestampBehavior:'offset'});
+  let err = null, n = 0; const venc = new VideoEncoder({output:(ch,m) => { n++; muxer.addVideoChunk(ch,m); }, error:e => err = e}); venc.configure(enc.vcfg);
+  const nF = Math.round(total*FPS);
+  for(let fi=0; fi<nF; fi++){ const t = fi/FPS; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); await draw(g, t);
+    const vf = new VideoFrame(c, {timestamp:Math.round(fi*1e6/FPS), duration:Math.round(1e6/FPS)}); venc.encode(vf, {keyFrame:fi%60===0}); vf.close();
+    if(venc.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 10)); if(prog && fi%15===0) prog(t, total); }
+  if(ab){ const aenc = new AudioEncoder({output:(ch,m) => muxer.addAudioChunk(ch,m), error:e => err = e}); aenc.configure(enc.acfg);
+    const L0 = ab.getChannelData(0), L1 = ab.numberOfChannels>1 ? ab.getChannelData(1) : L0, step = 4800, len = Math.min(ab.length, Math.ceil(total*SR));
+    for(let off=0; off<len; off+=step){ const k = Math.min(step, len-off), d = new Float32Array(k*2); d.set(L0.subarray(off,off+k),0); d.set(L1.subarray(off,off+k),k);
+      const ad = new AudioData({format:'f32-planar', sampleRate:SR, numberOfFrames:k, numberOfChannels:2, timestamp:Math.round(off/SR*1e6), data:d}); aenc.encode(ad); ad.close(); }
+    await aenc.flush(); aenc.close(); }
+  await venc.flush(); venc.close(); if(err) throw new Error('Error al codificar: '+err.message); if(!n) throw new Error('El codificador no devolvió imágenes.');
+  muxer.finalize(); return new Blob([muxer.target.buffer], {type:'video/mp4'});
+}
+async function v596Audio(blob, total){
+  if(!blob) return null; const ac = new (window.AudioContext||window.webkitAudioContext)();
+  let b = null; try{ b = await ac.decodeAudioData(await blob.arrayBuffer()); }catch(e){} ac.close(); if(!b) return null;
+  const oc = new OfflineAudioContext(2, Math.ceil(SR*total), SR), s = oc.createBufferSource(); s.buffer = b; s.connect(oc.destination); s.start(0); return await oc.startRendering();   // sin normalizar: audio original tal cual
+}
+function v596Lib(re){ return st.lib.find(x => isVideo(x.name) && re.test(x.name)); }
+// Portada al estilo del canal: rayos azules, plano del vídeo con flecha roja, texto grande y recuadro con LUCKY 1V1 + código.
+async function v596Cover(v, an, t, l1, l2){
+  try{ await document.fonts.load('80px "Luckiest Guy"'); }catch(e){}
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  g.fillStyle = '#0a3cff'; g.fillRect(0, 0, W, H); g.fillStyle = '#1f5dff';
+  for(let i=0; i<36; i++){ const a0 = i*Math.PI/18, a1 = a0+Math.PI/36; g.beginPath(); g.moveTo(W/2, H*0.55); g.lineTo(W/2+3000*Math.cos(a0), H*0.55+3000*Math.sin(a0)); g.lineTo(W/2+3000*Math.cos(a1), H*0.55+3000*Math.sin(a1)); g.fill(); }
+  await seek(v, t); const sy = an.split + (an.code ? Math.round(an.vh*0.045) : 0), sh = an.vh - sy,   /* sin el código de la otra isla */ bw = 980, bh = Math.min(1150, Math.round(bw*sh/an.vw)), x0 = (W-bw)/2, y0 = 430;
+  g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x0-12, y0-12, bw+24, bh+24, 50); g.fill();
+  g.save(); g.beginPath(); g.roundRect(x0, y0, bw, bh, 40); g.clip(); const s = Math.max(bw/an.vw, bh/sh), cw = bw/s, ch = bh/s;
+  g.drawImage(v, (an.vw-cw)/2, sy + (sh-ch)/2, cw, ch, x0, y0, bw, bh); g.restore();
+  v596ArrowAt(g, x0+bw*0.42, y0+bh*0.4);
+  const prev = cxRef.c; cxRef.c = g;
+  try{ v595Txt(g, l1, W/2, 170, 140, '#ffffff', 1000); v595Txt(g, l2, W/2, 320, 140, '#ffe600', 1000);
+    g.fillStyle = '#ffe600'; g.strokeStyle = '#000'; g.lineWidth = 10; g.beginPath(); g.roundRect(90, 1640, 900, 220, 40); g.fill(); g.stroke();
+    v595Txt(g, 'LUCKY 1V1', W/2, 1705, 90, '#ffffff', 860); v595Txt(g, S.code, W/2, 1800, 92, '#ff2a2a', 860); } finally{ cxRef.c = prev; }
+  return await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
+}
+function v596ArrowAt(g, x, y){ v596Arrow(g, x, y-150); }   /* punta hacia abajo, señalando el plano */
+function v596Texts(skin){
+  const n = skin ? v592ShortName(v5Normalize(skin), 'es').toUpperCase() || skin.toUpperCase() : '';
+  const title = (n ? '¿HAS VISTO A '+n+'? 😱' : '¡NO ME ESPERABA ESTO EN FORTNITE! 😱')+' #shorts';
+  const desc = (n ? n+' en Fortnite, con su reacción. ¿Te gusta? 🔥' : 'Reacción a una isla de Fortnite. ¿Qué habrías hecho tú? 😂')
+    + '\n\n🎮 Prueba nuestro mapa LUCKY 1V1 🎄\n🔎 Código: '+S.code+'\n👤 Creador: PREMIAZO'
+    + '\n\nℹ️ Algunas escenas son de otra isla de Fortnite (de otro creador). Las skins, pavos y recompensas que aparecen no se consiguen en LUCKY 1V1.'
+    + '\n\n#fortnite #fortnitecreativo #lucky1v1 #premiazo #shorts #fortniteshorts' + (n ? ' #'+n.toLowerCase().replace(/[^a-z0-9ñ]/g,'') : '');
+  const pin = (n ? '¿Te gusta '+n+'? 🔥 ' : '¿Qué habrías hecho tú? 😂 ') + 'Prueba LUCKY 1V1: código '+S.code;
+  return {title, desc, pin};
+}
+// Réplica directa de una referencia (con su audio aparte opcional).
+async function v596Render(file, audioFile, an, opts, log){
+  const busq = v596Lib(/^MAPA__menu_codigo_y_isla/i), isla = v596Lib(/^MAPA__menu_favorito_y_me_gusta/i) || v596Lib(/^MAPA__menu_.*(isla|codigo)/i);
+  if(!busq || !isla) throw new Error('Faltan en la biblioteca MAPA__menu_codigo_y_isla y MAPA__menu_favorito_y_me_gusta (07_CLIPS_NUESTRO_MAPA/Menu_con_el_codigo).');
+  const u = URL.createObjectURL(file), v = await loadVideo(u); v.muted = true;
+  const bu = URL.createObjectURL((await dBlob(busq)).blob), iu = URL.createObjectURL((await dBlob(isla)).blob), bv = await loadVideo(bu), iv = await loadVideo(iu);
+  const total = an.dur, sc = W/an.vw, sy = Math.round(an.split*sc), a0 = an.a0, a1 = an.a1, hasWin = a1 - a0 > 0.5, wb = Math.min(1.3, (a1-a0)*0.45);
+  log('Mezclando audio…'); const ab = await v596Audio(audioFile || file, total);
+  if(!ab) log('Aviso: sin audio (la referencia no trae pista y no se ha elegido audio aparte).');
+  const band = {x:W*0.27, y:sy+Math.round(H*0.002), w:W*0.46, h:Math.round(H*0.04)};
+  const blob = await v596Encode(total, async (g, t) => {
+    await seek(v, Math.min(an.dur-0.04, t)); g.drawImage(v, 0, 0, W, H);
+    if(hasWin && t >= a0 && t < a1){   // nuestro buscador y la portada de Lucky 1V1 en la parte de juego
+      const k = t - a0, useB = k < wb, cv = useB ? bv : iv, off = useB ? 0.45 + k : 0.1 + (k - wb);
+      await seek(cv, Math.min(cv.duration-0.04, off)); g.save(); g.beginPath(); g.rect(0, sy, W, H-sy); g.clip(); v59Cover(g, cv, 0, sy, W, H-sy); g.restore();
+      if(useB) v596Arrow(g, 330, sy+120);
+    }
+    if(an.code || opts.forceCode){   // se borra el código de la otra isla y se pone el nuestro
+      if(an.code){ g.save(); g.beginPath(); g.rect(band.x, band.y, band.w, band.h); g.clip(); g.filter = 'blur(14px)'; g.drawImage(g.canvas, band.x-20, band.y-20, band.w+40, band.h+40, band.x-20, band.y-20, band.w+40, band.h+40); g.restore(); }
+      const prev = cxRef.c; cxRef.c = g; try{ v595Txt(g, S.code, W/2, (an.split ? sy : 0) + 46, 56, '#ffffff', 700); } finally{ cxRef.c = prev; }
+    }
+  }, ab, (t, tt) => log('Montando… '+t.toFixed(1)+' / '+tt.toFixed(1)+' s', true));
+  const tx = v596Texts(opts.skin), first = Math.max(0.3, (an.cuts.find(x => x > 0.6) || 1) / 2);   /* portada: plano inicial (skin), no pantallas de pavos */
+  const cover = await v596Cover(v, an, first, ...(opts.skin ? ['¿HAS VISTO A', v592ShortName(v5Normalize(opts.skin),'es').toUpperCase()+'?'] : ['¡NO ME', 'ESPERABA ESTO!']));
+  [v, bv, iv].forEach(x => { x.pause(); x.removeAttribute('src'); x.load(); }); [u, bu, iu].forEach(x => URL.revokeObjectURL(x));
+  return {blob, cover, tx};
+}
+// Clips sueltos de la referencia: cada plano de la parte de juego (sin el tramo del buscador ni el código) y la cámara del streamer.
+async function v596Clips(file, an, opts, log){
+  const out = [], u = URL.createObjectURL(file), v = await loadVideo(u), ref = (opts.skin ? v5Normalize(opts.skin) : 'REF_'+v5Normalize(file.name.replace(/\.[^.]+$/,''))).replace(/^_+/,'');
+  const top = an.split + (an.code ? Math.round(an.vh*0.045) : 0), bounds = [0, ...an.cuts, an.dur], segs = [];
+  for(let i=0; i<bounds.length-1; i++){ let a = bounds[i]+0.03, b = bounds[i+1]-0.03; if(an.a1-an.a0 > 0.5 && b > an.a0 && a < an.a1) continue; if(b-a >= 0.45) segs.push([a, b]); }
+  for(const [k,[a,b]] of segs.entries()){
+    log('Clip '+(k+1)+'/'+segs.length+'…');
+    const blob = await v596Encode(b-a, async (g, t) => { await seek(v, Math.min(an.dur-0.04, a+t)); const sh = an.vh-top, s = Math.max(W/an.vw, H/sh), cw = W/s, ch = H/s;
+      g.drawImage(v, (an.vw-cw)/2, top+(sh-ch)/2, cw, ch, 0, 0, W, H); }, null);
+    const name = ref+'__referencia_'+String(k+1).padStart(2,'0')+'__V916.mp4';
+    out.push({name, folder:'10_CLIPS_IMPORTADOS/REVISAR', blob});
+  }
+  if(an.split){ log('Cámara del streamer…');
+    const blob = await v596Encode(an.dur, async (g, t) => { await seek(v, Math.min(an.dur-0.04, t)); const ch = Math.round(an.split*0.92);
+      g.save(); g.filter = 'blur(30px) brightness(.85)'; g.drawImage(v, 0, 0, an.vw, ch, -200, -200, W+400, H+400); g.restore();
+      const hh = Math.round(W*ch/an.vw); g.drawImage(v, 0, 0, an.vw, ch, 0, (H-hh)/2, W, hh); }, null);
+    out.push({name:'REACCION__'+(opts.skin ? v5Normalize(opts.skin) : 'SKIN')+'__STREAMER__completa__V916.mp4', folder:'03_REACCIONES/Videos', blob}); }
+  v.pause(); URL.revokeObjectURL(u);
+  for(const c of out) if(!st.lib.some(x => x.name===c.name)) st.lib.push({id:'v596_'+Date.now()+'_'+out.indexOf(c), name:c.name, folder:c.folder, size:c.blob.size, src:'local', file:new File([c.blob], c.name, {type:'video/mp4'}), created:Date.now()});
+  return out;
+}
+(function(){
+  if(!$('v596Go')) return;
+  const log = (m, live) => { const L = $('v596Log'); if(live && L.lastChild && L.lastChild.dataset.live){ L.lastChild.textContent = m; return L.lastChild; } const li = document.createElement('li'); li.textContent = m; if(live) li.dataset.live = '1'; L.appendChild(li); return li; };
+  const rows = () => { const R = V59.v596.refs; $('v596Table').innerHTML = R.length ? '<table class="v59-table"><tr><th>Referencia</th><th>Audio aparte</th><th>Skin / tema</th><th>Buscador desde (s)</th><th>hasta (s)</th><th>Código de otra isla</th></tr>'
+    + R.map((r,i) => '<tr><td>'+v596Esc(r.file.name)+'<br><small>'+r.an.dur.toFixed(1)+' s · '+(r.an.split?'cámara arriba':'pantalla completa')+'</small></td><td>'+(r.audio?v596Esc(r.audio.name):'—')+'</td><td><input data-i="'+i+'" data-k="skin" value="'+v596Esc(r.skin||'')+'" placeholder="p. ej. DRAKE" list="skinlist"></td><td><input type="number" step="0.05" data-i="'+i+'" data-k="a0" value="'+r.an.a0+'"></td><td><input type="number" step="0.05" data-i="'+i+'" data-k="a1" value="'+r.an.a1+'"></td><td>'+(r.an.code?'✓ se sustituye':'no detectado')+'</td></tr>').join('')+'</table>' : '';
+    $('v596Table').querySelectorAll('input').forEach(inp => inp.addEventListener('change', e => { const r = V59.v596.refs[+e.target.dataset.i], k = e.target.dataset.k; if(k==='skin') r.skin = e.target.value; else r.an[k] = +e.target.value; })); };
+  $('v596Files').addEventListener('change', async e => {
+    const vids = [...e.target.files].filter(f => /^video\//.test(f.type) || /\.(mp4|mov|webm)$/i.test(f.name)), auds = [...e.target.files].filter(f => /^audio\//.test(f.type) || /\.(m4a|mp3|wav|aac|ogg)$/i.test(f.name));
+    const num = n => { const m = n.match(/_(\d+)\.[^.]+$/); return m ? +m[1] : 0; };
+    vids.sort((a,b) => num(a.name)-num(b.name)); auds.sort((a,b) => num(a.name)-num(b.name));
+    $('v596Log').innerHTML = ''; V59.v596.refs = [];
+    for(const [i,f] of vids.entries()){ log('Analizando '+f.name+'…'); try{ const an = await v596Analyze(f); V59.v596.refs.push({file:f, audio:auds[i]||null, an, skin:v595SkinFromName(f.name)});
+        log('✓ '+f.name+': '+(an.a1-an.a0>0.5 ? 'buscador de '+an.a0+' a '+an.a1+' s' : 'no veo buscador (ajusta los segundos)')+(an.code?' · código de otra isla detectado':'')); }catch(err){ log('✗ '+f.name+': '+err.message); } }
+    rows(); $('v596Go').disabled = !V59.v596.refs.length; });
+  $('v596Go').addEventListener('click', async () => {
+    const b = $('v596Go'); b.disabled = true; const files = [];
+    try{ if(!st.lib.length) await loadDrive();
+      for(const [i,r] of V59.v596.refs.entries()){
+        const nm = 'REPLICA_'+String(i+1).padStart(2,'0')+'_'+(r.skin ? v5Normalize(r.skin) : v5Normalize(r.file.name.replace(/\.[^.]+$/,'')))+'_LUCKY1V1';
+        log('Réplica '+(i+1)+'/'+V59.v596.refs.length+': '+r.file.name);
+        const res = await v596Render(r.file, r.audio, r.an, {skin:r.skin}, log);
+        files.push({path:'PREMIAZO_REPLICAS_LUCKY/01_VIDEOS/'+nm+'.mp4', data:res.blob}, {path:'PREMIAZO_REPLICAS_LUCKY/02_PORTADAS/'+nm+'.jpg', data:res.cover},
+          {path:'PREMIAZO_REPLICAS_LUCKY/03_TITULOS_Y_DESCRIPCIONES/'+nm+'.txt', data:new Blob(['TÍTULO\n'+res.tx.title+'\n\nDESCRIPCIÓN\n'+res.tx.desc+'\n\nCOMENTARIO FIJADO\n'+res.tx.pin+'\n'], {type:'text/plain'})});
+        const li = log('✓ '+nm+' '); const a = document.createElement('a'); a.href = URL.createObjectURL(res.blob); a.download = nm+'.mp4'; a.textContent = '⬇ Vídeo'; li.appendChild(a);
+        if($('v596Clips').checked){ const cl = await v596Clips(r.file, r.an, {skin:r.skin}, (m,l)=>log(m,l)); cl.forEach(c => files.push({path:'PREMIAZO_REPLICAS_LUCKY/04_CLIPS_PREMIAZO_Biblioteca_V2/'+c.folder+'/'+c.name, data:c.blob})); log('✓ '+cl.length+' clips sueltos añadidos a la biblioteca de la sesión'); }
+      }
+      V59.v596.out = files;
+      const zip = await v594Zip(files); const li = log('Todo en un ZIP (vídeos, portadas, títulos y clips): '); const a = document.createElement('a'); a.href = URL.createObjectURL(zip); a.download = 'PREMIAZO_REPLICAS_LUCKY_'+today()+'.zip'; a.textContent = '⬇ ZIP'; li.appendChild(a);
+    }catch(err){ log('✗ '+err.message); } finally{ b.disabled = false; }
+  });
+})();
 renderBasket(); setStatus(); showMarks();
 window.PZ_V5_DEBUG = { templates:V5_TEMPLATES,plan:v5SelectBatch,clipsFor:v5TemplateClips,script:v5BuildScript };
-window.PZ_DEBUG = { v59:{pickMusic:v595PickMusic, v595Replica:v595RenderReplica, v595FromRef:v595FromReference, v595Detect:v595DetectSkin, v595Rank:()=>V59.v595.lastRank, coverClip:v594CoverClip, makeCover:(...a)=>makeCover(...a), scan:v594Scan, classify:v594Classify, exportFrag:v594ExportFrag, analyzer:V594A, plan:v594Plan, run:v594Run, prepJob:v594PrepareJob, zip:v594Zip, feasible:v594Feasible, pub:pubTexts, origins:v593Origins, prepare:v59PrepareAuto, attach:v592Attach, hook:v592Hook, replica:v592PrepareReplica, ordered:v59OrderedTemplates, compose:v53Compose, validate:v53ValidateAndPlan, candidates:v53Candidates, roleMatch:v53RoleMatch, planBatch:v59PlanBatch, applyMasks:v59ApplyMasks, maskCfg:v59MaskCfg, saveMasks:v59SaveMasks, userMasks:v59UserMasks, state:V59, templates:V53_TEMPLATES, defaults:V54_DEFAULT_TEMPLATES, hist}, st, S, render, plan, planMachine, normalizeLoudness, measureLufs, addToBasket, renderLib, planLote, skinPriority, clipsFor, tokenEvidence, pickRewardPath, loteOrder, makeScript, pubTexts, inferReward, ownMap, hookMedia, tweetMedia, scoreClip, pickRanked, coherentSkinSequence, editorialAllowed };
+window.PZ_DEBUG = { v59:{v596Cover, v596State:()=>V59.v596, v596Analyze, v596Render, v596Clips, pickMusic:v595PickMusic, v595Replica:v595RenderReplica, v595FromRef:v595FromReference, v595Detect:v595DetectSkin, v595Rank:()=>V59.v595.lastRank, coverClip:v594CoverClip, makeCover:(...a)=>makeCover(...a), scan:v594Scan, classify:v594Classify, exportFrag:v594ExportFrag, analyzer:V594A, plan:v594Plan, run:v594Run, prepJob:v594PrepareJob, zip:v594Zip, feasible:v594Feasible, pub:pubTexts, origins:v593Origins, prepare:v59PrepareAuto, attach:v592Attach, hook:v592Hook, replica:v592PrepareReplica, ordered:v59OrderedTemplates, compose:v53Compose, validate:v53ValidateAndPlan, candidates:v53Candidates, roleMatch:v53RoleMatch, planBatch:v59PlanBatch, applyMasks:v59ApplyMasks, maskCfg:v59MaskCfg, saveMasks:v59SaveMasks, userMasks:v59UserMasks, state:V59, templates:V53_TEMPLATES, defaults:V54_DEFAULT_TEMPLATES, hist}, st, S, render, plan, planMachine, normalizeLoudness, measureLufs, addToBasket, renderLib, planLote, skinPriority, clipsFor, tokenEvidence, pickRewardPath, loteOrder, makeScript, pubTexts, inferReward, ownMap, hookMedia, tweetMedia, scoreClip, pickRanked, coherentSkinSequence, editorialAllowed };
 })();

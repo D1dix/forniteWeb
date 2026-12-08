@@ -6,7 +6,7 @@
 <title>PREMIAZO Studio — Creador de Shorts</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=5952">
+<link rel="stylesheet" href="styles.css?v=596">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -185,6 +185,15 @@
 
 <section id="tab-replicar" class="tab">
  <div class="replica-hero"><div class="eyebrow">v5.9.5</div><h2>Replicar un Short</h2><p>Sube hasta seis MP4 de referencia. Detectamos los cortes, tú ajustas qué conservar y qué sustituir. PREMIAZO monta una nueva versión con tu biblioteca, respetando los tiempos.</p></div>
+ <div class="card" id="v596Card">
+  <h3>🎯 Réplica directa para LUCKY 1V1 <small>(formato aprobado)</small></h3>
+  <p class="hint">Se deja el vídeo de referencia tal cual (cámara del streamer, skin, gameplay y audio) y solo se cambia la búsqueda/portada de la otra isla por <b>nuestro buscador con 2678-6238-9804 y la portada de Lucky 1V1</b>, y su código fijo por el nuestro. Sube los vídeos y, si vienen sin sonido, sus audios (.m4a) a la vez: se emparejan por el número del nombre (videoplayback_12 ↔ videoplayback_…). Revisa los segundos detectados antes de generar.</p>
+  <div class="row"><label class="ghost-file">Elegir vídeos y audios<input type="file" id="v596Files" accept="video/*,audio/*,.m4a" multiple></label>
+   <label class="chk"><input type="checkbox" id="v596Clips" checked> Sacar también los clips sueltos</label></div>
+  <div id="v596Table" class="v59-table-wrap"></div>
+  <div class="row"><button type="button" id="v596Go" class="big" disabled>🎯 Generar réplicas directas</button></div>
+  <ol id="v596Log" class="v594-log"></ol>
+ </div>
  <div class="card" id="v595Card">
   <h3>⚡ Réplica automática para LUCKY 1V1</h3>
   <p class="hint">Sube arriba las referencias (Shorts tipo LMPLAY: skin → buscador → mapa → regalo → sala secreta). PREMIAZO detecta la skin, aprovecha el plano de la skin de la referencia y monta la réplica con <b>nuestro buscador, la portada de Lucky 1V1 y el código</b>, gameplay de apoyo, gameplay de la skin y cierre con LUCKY 1V1. La voz original se corta antes de «podrás desbloquear tu skin gratis» y se silencia «L M»; si hay una reacción de esa skin en la biblioteca, se monta arriba en pantalla dividida.</p>
@@ -466,15 +475,15 @@
 </section>
 </main>
 <div id="toast" class="toast" hidden></div>
-<script src="templates.js?v=5952"></script>
+<script src="templates.js?v=596"></script>
 <script src="mp4-muxer.js?v=33"></script>
-<script src="plantillas-v2.js?v=5952"></script>
-<script src="biblioteca-v59.js?v=5952"></script>
-<script src="biblioteca-v591.js?v=5952"></script>
-<script src="biblioteca-v592.js?v=5952"></script>
-<script src="biblioteca-v594.js?v=5952"></script>
-<script src="biblioteca-v595.js?v=5952"></script>
-<script src="premiazo-v59-core.js?v=5952"></script>
-<script src="app.js?v=5952"></script>
+<script src="plantillas-v2.js?v=596"></script>
+<script src="biblioteca-v59.js?v=596"></script>
+<script src="biblioteca-v591.js?v=596"></script>
+<script src="biblioteca-v592.js?v=596"></script>
+<script src="biblioteca-v594.js?v=596"></script>
+<script src="biblioteca-v595.js?v=596"></script>
+<script src="premiazo-v59-core.js?v=596"></script>
+<script src="app.js?v=596"></script>
 </body>
 </html>

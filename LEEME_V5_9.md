@@ -1,3 +1,24 @@
+# PREMIAZO Studio v5.9.6 — Réplica directa (formato aprobado el 6-dic)
+
+Se conserva la v5.9.5.2 y se añade un modo nuevo en Replicar: «🎯 Réplica directa para LUCKY 1V1».
+- **Qué hace:** deja el vídeo de referencia tal cual (cámara del streamer, skin, gameplay y audio). Solo cambia la búsqueda, el perfil y la portada de la otra isla por **nuestro buscador con 2678-6238-9804 y la portada de Lucky 1V1** (con flecha roja). El código fijo de la otra isla se desenfoca y se escribe el nuestro encima durante todo el vídeo.
+- **Audio aparte:** sube los vídeos y sus .m4a a la vez y se emparejan por número (videoplayback_12 ↔ videoplayback, _13 ↔ _1, _14 ↔ _2…). El audio va tal cual, sin normalizar.
+- **Detección automática:**
+  - La división cámara/juego.
+  - Los cortes.
+  - El tramo del buscador: pantallas azul marino de la interfaz, ampliado al plano de inicio de Epic y a la portada de la isla.
+  - El código fijo de la otra isla: texto blanco con contorno negro.
+  - Los segundos detectados se pueden corregir en la tabla antes de generar.
+- **Por cada referencia genera:**
+  - El MP4 1080×1920.
+  - Una portada al estilo del canal: plano inicial de la skin sin el código de la otra isla, flecha roja, texto grande y recuadro LUCKY 1V1 + código.
+  - Título, descripción con el aviso («Algunas escenas son de otra isla… Las skins, pavos y recompensas que aparecen no se consiguen en LUCKY 1V1») y comentario fijado.
+  - Opcionalmente, **los clips sueltos**: cada plano de juego sin el buscador ni el código, y la cámara del streamer. Se añaden a la biblioteca de la sesión.
+  - Un ZIP con las carpetas 01_VIDEOS, 02_PORTADAS, 03_TITULOS_Y_DESCRIPCIONES y 04_CLIPS_PREMIAZO_Biblioteca_V2.
+- **Pruebas:** se generó en Chrome a partir de 3 referencias (videoplayback_12/13/14 con sus audios). La detección coincidió con los cortes hechos a mano en las 5 referencias disponibles.
+
+---
+
 # PREMIAZO Studio v5.9.5.2 — Sistema de audio
 
 Se conserva la v5.9.5.1. Solo cambia el audio:
