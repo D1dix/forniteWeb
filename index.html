@@ -6,20 +6,22 @@
 <title>PREMIAZO Studio — Creador de Shorts</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=596">
+<link rel="stylesheet" href="styles.css?v=600">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 <header class="top">
   <div class="brand"><span class="brand-mark">P</span><span class="brand-name">PREMIAZO <em>Studio</em><small>SHORTS WORKSPACE</small></span></div>
   <nav class="tabs" id="tabs">
-    <button data-tab="crear" class="on">Crear Short</button>
+    <button data-tab="facil" class="on">⚡ Fácil</button>
+    <button data-tab="crear">Crear Short</button>
     <button data-tab="replicar">Replicar vídeo</button>
     <button data-tab="biblioteca">Biblioteca</button>
     <button data-tab="publicar">Publicar</button>
     <button data-tab="herramientas">Herramientas</button>
     <button data-tab="ajustes">Ajustes</button>
   </nav>
+  <button type="button" id="v600Adv" class="ghost">⚙ Más opciones</button>
   <div class="status" id="status">Sin conectar</div>
 </header>
 
@@ -36,8 +38,51 @@
     
   </div>
 </div>
+<!-- ============ v6.0 · MODO FÁCIL ============ -->
+<section id="tab-facil" class="tab on">
+ <div class="tab-intro"><span class="eyebrow">MODO FÁCIL · v6.0</span><h2>Suelta el vídeo y listo</h2><p>1) Suelta los vídeos (y sus audios si los tienes). 2) Elige en cada uno <b>Replicar</b> (se deja igual y la isla pasa a ser LUCKY 1V1) u <b>Otra skin</b> (se deja el streamer, sale tu skin y al final tu isla). 3) Pulsa el botón. Te devuelve vídeos, portadas y títulos en un ZIP.</p></div>
+ <div class="card v600-card">
+  <div class="row v600-lib"><span id="v600LibInfo" class="hint">Biblioteca sin cargar.</span><button type="button" id="v600Load" class="ghost">☁ Cargar biblioteca</button></div>
+  <div id="v600Drop" class="upload-dropzone" role="button" tabindex="0"><span class="drop-symbol">↑</span><strong>Arrastra aquí los vídeos (y los audios .m4a si van sin sonido)</strong><span>o pulsa para elegirlos</span><small>Los audios se emparejan por orden; si no cuadra, cámbialo en la tabla</small></div>
+  <input type="file" id="v600Files" accept="video/*,audio/*,.m4a" multiple hidden>
+  <div id="v600Table" class="v59-table-wrap"></div>
+  <div class="v600-opts">
+   <label>Audio para todos<select id="v600AudioAll"></select></label>
+   <input type="file" id="v600AudioUp" accept="audio/*,.m4a,.mp3,.wav" hidden><span id="v600AudioUpName" class="hint"></span>
+   <label>Estilo de portada<select id="v600Style"></select></label>
+   <label class="chk"><input type="checkbox" id="v600Clips"> Sacar también los clips sueltos (réplicas)</label>
+  </div>
+  <details class="v600-skin"><summary>🧥 Clips de la skin para «Otra skin» (opcional)</summary>
+   <div id="v600ClipDrop" class="upload-dropzone small" role="button" tabindex="0"><strong>Arrastra los clips de la skin</strong><span>(desbloqueo, taquilla, gameplay…) — si no sueltas nada, se usan los de la biblioteca con el nombre de la skin</span></div>
+   <input type="file" id="v600ClipFiles" accept="video/*" multiple hidden>
+   <div class="row"><span id="v600ClipInfo" class="hint">Se usarán los clips de la biblioteca con el nombre de la skin.</span><button type="button" id="v600ClipClear" class="ghost">Quitar clips</button></div>
+   <p class="hint">Al final de «Otra skin» va un único clip de tu isla: la bóveda (entrar y llegar a la caja fuerte).</p>
+  </details>
+  <div class="row"><button type="button" id="v600Go" class="big" disabled>⚡ Hacer los vídeos</button><button type="button" id="v600Clear" class="ghost">Vaciar</button></div>
+  <ol id="v600Log" class="v594-log"></ol>
+  <div id="v600Res" class="v600-res"></div>
+ </div>
+ <div class="card v600-card">
+  <h3>🖼 Portada a partir de mi vídeo</h3>
+  <p class="hint">Suelta el vídeo que has hecho tú (o una captura). Se buscan los mejores planos de la skin; si sale sobre el fondo azul de la taquilla, se recorta como en las portadas de Drive (skin grande, flecha roja, etiqueta y el código de LUCKY 1V1). Los titulares no prometen skins gratis.</p>
+  <div class="v600-cov">
+   <div>
+    <div id="v600CovDrop" class="upload-dropzone small" role="button" tabindex="0"><span class="drop-symbol">↑</span><strong>Arrastra tu vídeo aquí</strong><span>MP4, MOV o imagen</span></div>
+    <input type="file" id="v600CovFile" accept="video/*,image/*" hidden>
+    <p id="v600CovInfo" class="hint"></p>
+    <div id="v600CovThumbs" class="v600-thumbs"></div>
+    <label>Skin<input id="v600CovSkin" list="skinlist" placeholder="p. ej. BARRICADE"></label>
+    <label>Titular<select id="v600CovTitle"></select></label>
+    <div id="v600CovOwn" class="row" hidden><input id="v600CovL1" placeholder="Línea 1 (blanca)"><input id="v600CovL2" placeholder="Línea 2 (amarilla)"></div>
+    <div class="row"><label>Estilo<select id="v600CovStyle"></select></label><label>Etiqueta<select id="v600CovTag"><option value="NUEVA">NUEVA</option><option value="NUEVO">NUEVO</option><option value="¡WOW!">¡WOW!</option><option value="">Sin etiqueta</option></select></label></div>
+    <div class="row"><button type="button" id="v600CovNext" class="ghost">↻ Otro estilo</button><button type="button" id="v600CovDl" disabled>⬇ Descargar portada</button></div>
+   </div>
+   <div class="stage v600-stage"><canvas id="v600CovPrev" width="540" height="960"></canvas></div>
+  </div>
+ </div>
+</section>
 <!-- ============ CREAR · V5.4 SIMPLIFICADO ============ -->
-<section id="tab-crear" class="tab on">
+<section id="tab-crear" class="tab">
   <div class="simple-grid">
     <div class="simple-left">
       <div class="card simple-create-card">
@@ -475,15 +520,15 @@
 </section>
 </main>
 <div id="toast" class="toast" hidden></div>
-<script src="templates.js?v=596"></script>
+<script src="templates.js?v=600"></script>
 <script src="mp4-muxer.js?v=33"></script>
-<script src="plantillas-v2.js?v=596"></script>
-<script src="biblioteca-v59.js?v=596"></script>
-<script src="biblioteca-v591.js?v=596"></script>
-<script src="biblioteca-v592.js?v=596"></script>
-<script src="biblioteca-v594.js?v=596"></script>
-<script src="biblioteca-v595.js?v=596"></script>
-<script src="premiazo-v59-core.js?v=596"></script>
-<script src="app.js?v=596"></script>
+<script src="plantillas-v2.js?v=600"></script>
+<script src="biblioteca-v59.js?v=600"></script>
+<script src="biblioteca-v591.js?v=600"></script>
+<script src="biblioteca-v592.js?v=600"></script>
+<script src="biblioteca-v594.js?v=600"></script>
+<script src="biblioteca-v595.js?v=600"></script>
+<script src="premiazo-v59-core.js?v=600"></script>
+<script src="app.js?v=600"></script>
 </body>
 </html>

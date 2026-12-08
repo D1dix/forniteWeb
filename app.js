@@ -18,7 +18,7 @@ const cache = new Map(); // id -> {blob,url}
 function load(k, d){ try{ const v = localStorage.getItem(LS+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
 function toast(msg, ms=3500){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, ms); }
-const APP_VERSION='5.9.6';
+const APP_VERSION='6.0';
 function setStatus(){ const p=['v'+APP_VERSION]; p.push(S.el ? 'ElevenLabs ✓' : 'ElevenLabs ✗'); p.push(st.token ? 'Drive ✓' : 'Drive ✗'); $('status').textContent = p.join(' · '); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function today(){ return new Date().toISOString().slice(0,10); }
@@ -4330,7 +4330,339 @@ async function v596Clips(file, an, opts, log){
     }catch(err){ log('✗ '+err.message); } finally{ b.disabled = false; }
   });
 })();
+
+// ====================== PREMIAZO v6.0 · MODO FÁCIL ======================
+// Una sola pantalla: sueltas los vídeos, eliges «Replicar» u «Otra skin», el audio (el suyo, uno de la biblioteca o aleatorio) y pulsas un botón.
+// «Otra skin» = lo que se hizo a mano con Barricade: se deja la cámara del streamer, el principio pasa a ser la skin elegida
+// (clips que sueltes o los de la biblioteca), el buscador y la portada de LUCKY 1V1 en medio, y al final un único clip de nuestra isla
+// (bóveda: entrar y llegar a la caja fuerte). Portadas nuevas al estilo de las de Drive (skin grande recortada, flecha, panel con el código).
+V59.v600 = {items:[], clips:[], audios:[], out:[], cov:null};
+const V600_STYLES = {skin:'Skin grande + flecha', panel:'Panel con el código', marco:'Plano del vídeo + título arriba', clasica:'Clásica (rayos azules)'};
+function v600Name(skin){ return skin ? (v592ShortName(v5Normalize(skin), 'es') || String(skin).replace(/_/g,' ')).toUpperCase() : ''; }
+// Titulares sin prometer que la skin se consigue gratis ni en LUCKY 1V1 (el aviso va en la descripción).
+function v600Titles(skin){
+  const n = v600Name(skin);
+  return n ? [['¡'+n+' YA','ESTÁ AQUÍ!'], ['¿HAS VISTO','A '+n+'?'], ['¡LA SKIN', n+'!'], ['¡NUEVA SKIN', n+'!'], ['¡MIRA ESTA','SKIN!']]
+           : [['¡MIRA LO QUE','SALE AQUÍ!'], ['¡NO ME','ESPERABA ESTO!'], ['¡MIRA ESTA','SKIN!']];
+}
+function v600Grab(v, w, src){   // fotograma reducido para analizar
+  const s = src || {x:0, y:0, w:v.videoWidth, h:v.videoHeight}, h = Math.max(8, Math.round(w*s.h/s.w));
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  g.drawImage(v, s.x, s.y, s.w, s.h, 0, 0, w, h); return {c, g, w, h, d:g.getImageData(0, 0, w, h).data};
+}
+// Franja nítida: muchos vídeos vienen como 16:9 en el centro con el mismo plano desenfocado arriba y abajo.
+function v600Band(v){
+  const f = v600Grab(v, 180), {d, w, h} = f, gr = [], vd = [];
+  for(let y=0; y<h; y++){ let s = 0, t = 0; for(let x=0; x<w-1; x++){ const i = (y*w+x)*4; s += Math.abs(v596Lum(d,i)-v596Lum(d,i+4)); if(y<h-1) t += Math.abs(v596Lum(d,i)-v596Lum(d,i+w*4)); } gr.push(s/w); vd.push(t/w); }
+  const peaks = vd.map((x,y) => [x,y]).filter(([x,y]) => y>2 && y<h-3 && x>=Math.max(vd[y-1],vd[y+1])).sort((a,b) => b[0]-a[0]).slice(0, 10).map(p => p[1]);
+  const mean = (a,b) => { let s = 0, n = 0; for(let y=a; y<b; y++){ s += gr[y]; n++; } return n ? s/n : 0; };
+  let best = null;
+  for(const a of peaks) for(const b of peaks){ if(b-a < h*0.22 || b-a > h*0.8) continue;
+    const ins = mean(a+1, b), out = (mean(0, a)*a + mean(b+1, h)*(h-b-1)) / Math.max(1, h-(b-a));
+    if(out < ins*0.45 && (!best || ins-out > best.k)) best = {k:ins-out, y0:a+1, y1:b}; }
+  const sy = v.videoHeight/h;
+  return best ? {x:0, y:Math.round(best.y0*sy), w:v.videoWidth, h:Math.round((best.y1-best.y0)*sy), band:true} : {x:0, y:0, w:v.videoWidth, h:v.videoHeight, band:false};
+}
+// Skin sobre el fondo azul de la taquilla / recompensa → recorte con transparencia. Si no es ese tipo de plano, null.
+function v600Cutout(v, src){
+  const P = 360, f = v600Grab(v, P, src), {d, w, h} = f, fg = new Uint8Array(w*h);
+  for(let i=0, p=0; p<w*h; i+=4, p++){ const r = d[i], g = d[i+1], b = d[i+2]; fg[p] = (b > r+35 && b > g+12 && b > 90) ? 0 : 1; }
+  let bgN = 0; for(let p=0; p<w*h; p++) bgN += 1-fg[p]; if(bgN < w*h*0.35) return (v600Cutout.why='r1', null);   // no hay fondo azul de taquilla
+  const yA = Math.round(h*0.04), yB = Math.round(h*0.78), col = new Float32Array(w);
+  for(let x=0; x<w; x++){ let s = 0; for(let y=yA; y<yB; y++) s += fg[y*w+x]; col[x] = s/(yB-yA); }
+  const sm = col.map((_, x) => { let s = 0, n = 0; for(let k=-5; k<=5; k++){ const q = x+k; if(q>=0 && q<w){ s += col[q]; n++; } } return s/n; });
+  let cx = Math.round(w*0.2); for(let x=Math.round(w*0.2); x<w*0.8; x++) if(sm[x] > sm[cx]) cx = x;
+  const pk = sm[cx]; if(pk < 0.25) return (v600Cutout.why='r2', null);
+  let x0 = cx, x1 = cx; while(x0 > 0 && sm[x0-1] > pk*0.2) x0--; while(x1 < w-1 && sm[x1+1] > pk*0.2) x1++; x0 = Math.max(0, x0-4); x1 = Math.min(w-1, x1+4);
+  const bw = x1-x0+1; if(bw < w*0.1 || bw > w*0.75) return (v600Cutout.why='r3', null);
+  let y0 = -1, y1 = -1; const yMax = Math.round(h*0.72); for(let y=0; y<yMax; y++){ let s = 0; for(let x=x0; x<=x1; x++) s += fg[y*w+x]; if(s > bw*0.08){ if(y0<0) y0 = y; y1 = y; } }
+  if(y0 < 0 || y1-y0 < h*0.4) return (v600Cutout.why='r4', null);
+  let n = 0; for(let y=y0; y<=y1; y++) for(let x=x0; x<=x1; x++) n += fg[y*w+x]; if(n/(bw*(y1-y0+1)) < 0.18) return (v600Cutout.why='r5', null);
+  // solo la pieza más grande (fuera letras sueltas de la interfaz, p. ej. «CONGRATULATIONS»)
+  const lab = new Int32Array(w*h).fill(-1); let bestL = -1, bestN = 0, L = 0;
+  for(let y=y0; y<=y1; y++) for(let x=x0; x<=x1; x++){ const p0 = y*w+x; if(!fg[p0] || lab[p0] >= 0) continue; let cnt = 0; const q = [p0]; lab[p0] = L;
+    while(q.length){ const p1 = q.pop(); cnt++; const px = p1 % w, py = (p1-px)/w;
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx = px+dx, ny = py+dy; if(nx<x0 || nx>x1 || ny<y0 || ny>y1) continue; const p2 = ny*w+nx; if(fg[p2] && lab[p2] < 0){ lab[p2] = L; q.push(p2); } } }
+    if(cnt > bestN){ bestN = cnt; bestL = L; } L++; }
+  // máscara a resolución completa del recorte
+  const sx = src.w/w, sy = src.h/h, R = {x:src.x+x0*sx, y:src.y+y0*sy, w:bw*sx, h:(y1-y0+1)*sy}, k = Math.min(1, 900/R.h), cw = Math.round(R.w*k), ch = Math.round(R.h*k);
+  const c = document.createElement('canvas'); c.width = cw; c.height = ch; const g = c.getContext('2d'); g.drawImage(v, R.x, R.y, R.w, R.h, 0, 0, cw, ch);
+  const im = g.getImageData(0, 0, cw, ch), D = im.data;
+  for(let i=0; i<D.length; i+=4){ const r = D[i], gg = D[i+1], b = D[i+2]; const t = (b-r-35) + (b-gg-12)*0.8; if(b > 90 && t > 0) D[i+3] = Math.max(0, 255 - t*9);
+    const px = (i/4) % cw, py = ((i/4)-px)/cw, mx = Math.min(w-1, x0 + Math.floor(px/cw*bw)), my = Math.min(h-1, y0 + Math.floor(py/ch*(y1-y0+1)));
+    let keep = false; for(let dy=-1; dy<=1 && !keep; dy++) for(let dx=-1; dx<=1; dx++){ const qx = mx+dx, qy = my+dy; if(qx>=0 && qy>=0 && qx<w && qy<h && lab[qy*w+qx] === bestL){ keep = true; break; } }
+    if(!keep) D[i+3] = 0; }
+  for(let y=Math.round(ch*0.85); y<ch; y++){ const f = (ch-y)/(ch*0.15); for(let x=0; x<cw; x++){ const i = (y*cw+x)*4+3; D[i] = D[i]*f; } }   /* se difumina por abajo (barra de objetos) */
+  g.putImageData(im, 0, 0);
+  return {c, cx:(R.x+R.w/2), rect:R, score:(y1-y0)/h};
+}
+function v600FrameScore(v, src){
+  const f = v600Grab(v, 120, src); let L = 0, G = 0; const {d, w, h} = f;
+  for(let y=0; y<h; y++) for(let x=0; x<w-1; x++){ const i = (y*w+x)*4; L += v596Lum(d,i); G += Math.abs(v596Lum(d,i)-v596Lum(d,i+4)); }
+  L /= w*h; G /= w*h; return (L>35 && L<215 ? 1 : 0.3) * Math.min(1, G/12);
+}
+// Busca los mejores fotogramas para la portada dentro de [a, b] (por defecto, todo el vídeo).
+async function v600Candidates(v, opts){
+  opts = opts || {}; const dur = v.duration, a = opts.a != null ? opts.a : Math.min(0.3, dur/4), b = opts.b != null ? opts.b : Math.max(a+0.1, dur-0.3), N = opts.n || 14, out = [];
+  await seek(v, Math.min(dur-0.05, (a+b)/2)); const src = opts.src || v600Band(v);
+  for(let k=0; k<N; k++){ const t = a + (b-a)*(k+0.5)/N; await seek(v, t); const cut = v600Cutout(v, src);
+    out.push({t, src, cut:!!cut, score:(cut ? 1 + cut.score : 0) + v600FrameScore(v, src)}); }
+  out.sort((x,y) => y.score-x.score); return out;
+}
+function v600Lightning(g, seed){
+  let s = seed||7; const rnd = () => (s = (s*16807) % 2147483647) / 2147483647;
+  g.save(); g.strokeStyle = 'rgba(190,225,255,.85)'; g.shadowColor = '#7fc4ff'; g.shadowBlur = 25; g.lineWidth = 5;
+  for(let k=0; k<3; k++){ let x = rnd()*W, y = 0; g.beginPath(); g.moveTo(x, y); while(y < H*0.45){ x += (rnd()-0.5)*120; y += 40+rnd()*60; g.lineTo(x, y); } g.stroke(); }
+  g.restore();
+}
+function v600CurvedArrow(g, x0, y0, x1, y1){
+  const mx = (x0+x1)/2 + (y1-y0)*0.35, my = (y0+y1)/2 - (x1-x0)*0.35, a = Math.atan2(y1-my, x1-mx);
+  g.save(); g.lineCap = 'round';
+  for(const [col, lw] of [['#fff', 58], ['#ff1e1e', 38]]){ g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, x1-Math.cos(a)*50, y1-Math.sin(a)*50); g.stroke(); }
+  g.translate(x1, y1); g.rotate(a); g.fillStyle = '#ff1e1e'; g.strokeStyle = '#fff'; g.lineWidth = 9; g.beginPath(); g.moveTo(10, 0); g.lineTo(-85, -62); g.lineTo(-85, 62); g.closePath(); g.stroke(); g.fill(); g.restore();
+}
+function v600Tag(g, x, y, txt, ang){
+  g.save(); g.translate(x, y); g.rotate(ang||-0.2); g.font = '70px "Luckiest Guy", Impact, sans-serif'; const tw = g.measureText(txt).width + 70;
+  g.fillStyle = '#e8132b'; g.strokeStyle = '#fff'; g.lineWidth = 9; g.beginPath(); g.roundRect(-tw/2, -55, tw, 110, 22); g.fill(); g.stroke();
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 0, 6); g.restore();
+}
+function v600CodeBox(g){
+  g.fillStyle = '#ffe600'; g.strokeStyle = '#000'; g.lineWidth = 10; g.beginPath(); g.roundRect(90, 1640, 900, 220, 40); g.fill(); g.stroke();
+  v595Txt(g, 'LUCKY 1V1', W/2, 1705, 90, '#ffffff', 860); v595Txt(g, S.code, W/2, 1800, 92, '#ff2a2a', 860);
+}
+function v600Bg(g, v, src, seed){
+  g.save(); g.filter = 'blur(26px) brightness(.5) saturate(1.4)'; const s = Math.max(W/src.w, H/src.h), cw = W/s, ch = H/s;
+  g.drawImage(v, src.x + (src.w-cw)/2, src.y + (src.h-ch)/2, cw, ch, -60, -60, W+120, H+120); g.restore();
+  const gr = g.createRadialGradient(W/2, H*0.45, 100, W/2, H*0.45, H*0.75); gr.addColorStop(0, 'rgba(40,90,255,.35)'); gr.addColorStop(1, 'rgba(12,4,48,.85)');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H); v600Lightning(g, seed);
+}
+function v600Framed(g, v, src, x, y, w, h, cxHint){
+  const s = Math.max(w/src.w, h/src.h), cw = w/s, ch = h/s; let sx = (cxHint != null ? cxHint - cw/2 : src.x + (src.w-cw)/2); sx = Math.max(src.x, Math.min(src.x+src.w-cw, sx));
+  g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x-12, y-12, w+24, h+24, 50); g.fill();
+  g.save(); g.beginPath(); g.roundRect(x, y, w, h, 40); g.clip(); g.drawImage(v, sx, src.y + (src.h-ch)/2, cw, ch, x, y, w, h); g.restore();
+}
+// Compone la portada (1080×1920) a partir del fotograma actual del vídeo.
+async function v600Compose(v, src, o){
+  try{ await document.fonts.load('80px "Luckiest Guy"'); }catch(e){}
+  o = Object.assign({style:'skin', l1:'', l2:'', tag:'NUEVA', seed:7}, o||{});
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), prev = cxRef.c; cxRef.c = g;
+  try{
+    const cut = o.style === 'clasica' ? null : v600Cutout(v, src);
+    if(o.style === 'clasica'){
+      g.fillStyle = '#0a3cff'; g.fillRect(0, 0, W, H); g.fillStyle = '#1f5dff';
+      for(let i=0; i<36; i++){ const a0 = i*Math.PI/18, a1 = a0+Math.PI/36; g.beginPath(); g.moveTo(W/2, H*0.55); g.lineTo(W/2+3000*Math.cos(a0), H*0.55+3000*Math.sin(a0)); g.lineTo(W/2+3000*Math.cos(a1), H*0.55+3000*Math.sin(a1)); g.fill(); }
+      v600Framed(g, v, src, 50, 430, 980, 1150); v596Arrow(g, 590, 650);
+    } else if(o.style === 'marco'){
+      v600Bg(g, v, src, o.seed); const cutM = v600Cutout(v, src); v600Framed(g, v, src, 40, 450, 1000, 1120, cutM ? cutM.cx : null);
+      v596Arrow(g, W/2, 560); if(o.tag) v600Tag(g, W/2, 1500, '¡'+o.tag.replace(/[¡!]/g,'')+'!', 0);
+    } else {
+      v600Bg(g, v, src, o.seed);
+      const right = o.style === 'panel', boxH = 1230, cxT = right ? 720 : W/2+40;
+      if(cut){ const k = boxH/cut.c.height, dw = cut.c.width*k, dx = Math.max(-80, Math.min(W-dw+80, cxT-dw/2)), dy = 1630-boxH;
+        g.save(); g.shadowColor = 'rgba(255,255,255,.9)'; g.shadowBlur = 45; g.drawImage(cut.c, dx, dy, dw, boxH); g.restore(); g.drawImage(cut.c, dx, dy, dw, boxH);
+        o._sx = dx+dw*0.5; o._sy = dy+boxH*0.32; }
+      else { const x = right ? 380 : 60, w = right ? 660 : 960; v600Framed(g, v, src, x, 430, w, 1150); o._sx = x+w*0.5; o._sy = 820; }
+      if(right){   // panel tipo «SECRET CODE», pero con el código real de nuestro mapa
+        const px = 50, py = 470, pw = 600, ph = 430; g.save(); g.shadowColor = '#38a8ff'; g.shadowBlur = 40; g.fillStyle = 'rgba(10,22,58,.95)'; g.beginPath(); g.roundRect(px, py, pw, ph, 26); g.fill(); g.restore();
+        g.strokeStyle = '#4fb4ff'; g.lineWidth = 6; g.beginPath(); g.roundRect(px, py, pw, ph, 26); g.stroke();
+        g.fillStyle = '#fff'; g.font = '800 40px Inter, "DM Sans", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('PANEL LUCKY 1V1', px+34, py+58);
+        g.fillStyle = '#9fb3d9'; g.font = '600 28px ui-monospace, monospace'; g.fillText('./premiazo', px+34, py+118); g.fillText('$ buscar_isla --codigo', px+34, py+158);
+        g.fillStyle = '#eef4ff'; g.beginPath(); g.roundRect(px+30, py+200, pw-60, 90, 16); g.fill(); g.fillStyle = '#0b1a3a'; g.font = '800 54px Inter, "DM Sans", sans-serif'; g.textAlign = 'center'; g.fillText(S.code, px+pw/2, py+247);
+        g.fillStyle = '#ffd400'; g.beginPath(); g.roundRect(px+30, py+318, 300, 78, 14); g.fill(); g.fillStyle = '#1b1b1b'; g.font = '800 34px Inter, sans-serif'; g.fillText('CONFIRMAR', px+180, py+358);
+        g.fillStyle = '#2b3a5c'; g.beginPath(); g.roundRect(px+350, py+318, 220, 78, 14); g.fill(); g.fillStyle = '#dfe7f5'; g.fillText('CANCELAR', px+460, py+358);
+        v600CurvedArrow(g, px+200, py+ph+20, o._sx-60, o._sy+180);
+      } else v600CurvedArrow(g, 230, 430, o._sx-70, o._sy);
+      if(o.tag) v600Tag(g, right ? 870 : 840, 470, o.tag, -0.22);
+    }
+    v595Txt(g, o.l1, W/2, 165, 140, '#ffffff', 1010); v595Txt(g, o.l2, W/2, 315, 140, '#ffe600', 1010);
+    v600CodeBox(g);
+  } finally { cxRef.c = prev; }
+  return c;
+}
+const v600Jpg = c => new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
+function v600Texts(skin, mode, lines){
+  const n = v600Name(skin), t = (lines && lines.length ? lines.join(' ') : (n ? '¿HAS VISTO A '+n+'?' : '¡NO ME ESPERABA ESTO!')).replace(/\s+/g,' ').trim();
+  const aviso = mode === 'otra' ? 'Las escenas del streamer son de otro creador. '+(n ? n+' es una skin de Fortnite' : 'La skin es de Fortnite')+': no se consigue en LUCKY 1V1.'
+    : 'Algunas escenas son de otra isla de Fortnite (de otro creador). Las skins, pavos y recompensas que aparecen no se consiguen en LUCKY 1V1.';
+  const desc = (n ? n+' en Fortnite'+(mode === 'otra' ? ' + la bóveda de LUCKY 1V1' : '')+' 😳' : 'Reacción en Fortnite 😳')
+    + '\n\n🎮 Prueba nuestro mapa LUCKY 1V1 🎄\n🔎 Código: '+S.code+'\n👤 Creador: PREMIAZO\n\nℹ️ '+aviso
+    + '\n\n👍 Like y suscríbete para más Shorts de Fortnite cada día.\n\n#fortnite #fortnitecreativo #lucky1v1 #premiazo #shorts #fortniteshorts' + (n ? ' #'+n.toLowerCase().replace(/[^a-z0-9ñ]/g,'') : '');
+  return {title:t+' 🔥 #shorts', desc, pin:(n ? '¿Te gusta '+n+'? 🔥 ' : '¿Qué habrías hecho tú? 😂 ')+'Pásate por LUCKY 1V1: código '+S.code};
+}
+// ---------- audio ----------
+async function v600HasAudio(file){
+  try{ const ac = new (window.AudioContext||window.webkitAudioContext)(); const b = await ac.decodeAudioData(await file.arrayBuffer()); ac.close();
+    const d = b.getChannelData(0); let m = 0; for(let i=0; i<d.length; i+=97) m = Math.max(m, Math.abs(d[i])); return m > 0.01; }catch(e){ return false; }
+}
+function v600Music(){ return v595MusicPool().slice().sort((a,b) => a.name.localeCompare(b.name)); }
+async function v600AudioFor(it, log){
+  const sel = it.audioSel || 'auto';
+  if(sel.startsWith('suelto:')){ const a = V59.v600.audios[+sel.slice(7)]; if(a) return {blob:a, name:a.name}; }
+  if(sel.startsWith('lib:')){ const m = st.lib.find(x => x.name === sel.slice(4)); if(m) return {blob:(await dBlob(m)).blob, name:m.name}; }
+  if(sel === 'subir' && $('v600AudioUp').files[0]) return {blob:$('v600AudioUp').files[0], name:$('v600AudioUp').files[0].name};
+  if(sel === 'original') return {blob:it.file, name:'audio del vídeo'};
+  if(sel === 'auto' && await v600HasAudio(it.file)) return {blob:it.file, name:'audio del vídeo'};
+  const m = v595PickMusic(); if(m) return {blob:(await dBlob(m)).blob, name:m.name};
+  log('Aviso: no hay música en la biblioteca (carga la biblioteca o sube un audio); el vídeo sale sin sonido.'); return {blob:null, name:'sin audio'};
+}
+// ---------- clips de la skin y de nuestra isla ----------
+function v600SkinClips(skin){
+  if(V59.v600.clips.length) return V59.v600.clips.map(f => ({file:f, name:f.name}));
+  const k = v5Normalize(skin||''); if(!k) return [];
+  const all = st.lib.filter(x => isVideo(x.name) && v5Normalize(x.name).startsWith(k+'_') && /02_SKINS|10_CLIPS|^$/i.test(x.folder||''));
+  const rank = x => /desbloqueo_completo/i.test(x.name) ? 0 : /recompensa/i.test(x.name) ? 1 : /taquilla/i.test(x.name) ? 2 : /gameplay/i.test(x.name) ? 3 : 4;
+  return all.sort((a,b) => rank(a)-rank(b) || a.name.localeCompare(b.name)).map(x => ({item:x, name:x.name}));
+}
+function v600TailClip(){ return v596Lib(/^MAPA__tesoro_boveda__pasillo_y_sala/i) || v596Lib(/^MAPA__tesoro_boveda__entrada_y_sala/i) || v596Lib(/^MAPA__(tesoro_boveda|caja_fuerte|gameplay_09)/i) || v596Lib(/boveda|caja_fuerte/i); }
+async function v600OpenClip(c){ const blob = c.file || (await dBlob(c.item)).blob, u = URL.createObjectURL(blob), v = await loadVideo(u); v.muted = true; return {v, u}; }
+// Recorte del clip de la skin para la parte de abajo: franja nítida, ampliada y centrada en la skin.
+async function v600ClipSrc(v, tw, th){
+  await seek(v, Math.min(v.duration-0.05, Math.max(0.2, v.duration*0.4))); const b = v600Band(v), cut = v600Cutout(v, b);
+  const r = tw/th; let w = b.w, h = b.h; if(w/h > r) w = h*r; else h = w/r;
+  const cx = cut ? cut.cx : b.x + b.w/2; return {x:Math.max(b.x, Math.min(b.x+b.w-w, cx-w/2)), y:b.y + (b.h-h)/2, w, h};
+}
+// Render: igual que la réplica directa, con principio (skin) y final (isla) opcionales.
+async function v600Render(it, idx, log){
+  const an = it.an, busq = v596Lib(/^MAPA__menu_codigo_y_isla/i), isla = v596Lib(/^MAPA__menu_favorito_y_me_gusta/i) || v596Lib(/^MAPA__menu_.*(isla|codigo)/i);
+  if(!busq || !isla) throw new Error('Faltan en la biblioteca MAPA__menu_codigo_y_isla y MAPA__menu_favorito_y_me_gusta: pulsa «Cargar biblioteca».');
+  const urls = [], vids = [], open = async (blob) => { const u = URL.createObjectURL(blob), v = await loadVideo(u); v.muted = true; urls.push(u); vids.push(v); return v; };
+  const v = await open(it.file), bv = await open((await dBlob(busq)).blob), iv = await open((await dBlob(isla)).blob);
+  const total = an.dur, sy = Math.round(an.split*W/an.vw), a0 = an.a0, a1 = an.a1, hasWin = a1-a0 > 0.5, wb = Math.min(1.3, (a1-a0)*0.45), otra = it.mode === 'otra';
+  let head = [], tail = null;
+  if(otra){
+    const list = v600SkinClips(it.skin); if(!list.length) throw new Error('Para «Otra skin» escribe la skin (con clips en la biblioteca) o suelta sus clips.');
+    let need = hasWin ? a0 : Math.min(3, total*0.3), t0 = 0;
+    for(const c of list){ if(need <= 0.05) break; const o = await v600OpenClip(c); urls.push(o.u); vids.push(o.v);
+      const d = Math.min(need, Math.max(0.5, o.v.duration-0.4)), room = Math.max(0, o.v.duration-0.3-d), ss = room > 0 ? 0.3 + ((idx*3.7) % room) : 0.1;
+      head.push({v:o.v, ss, t0, t1:t0+d, src:await v600ClipSrc(o.v, W, H-sy), name:c.name}); t0 += d; need -= d; }
+    if(hasWin){ const tc = v600TailClip(); if(tc){ const o = await v600OpenClip({item:tc}); urls.push(o.u); vids.push(o.v); tail = {v:o.v, ss:Math.min(0.6, Math.max(0, o.v.duration-(total-a1)-0.05)), name:tc.name}; }
+      else log('Aviso: no encuentro el clip de la bóveda (MAPA__tesoro_boveda…) en la biblioteca: el final se queda como en el vídeo.'); }
+    log('Skin: '+head.map(h => h.name).join(' + ')+(tail ? ' · final: '+tail.name : ''));
+  }
+  const au = await v600AudioFor(it, log); log('Audio: '+au.name); const ab = au.blob ? await v596Audio(au.blob, total) : null;
+  const band = {x:W*0.27, y:sy+Math.round(H*0.002), w:W*0.46, h:Math.round(H*0.04)};
+  const blob = await v596Encode(total, async (g, t) => {
+    await seek(v, Math.min(an.dur-0.04, t)); g.drawImage(v, 0, 0, W, H);
+    const h = head.find(x => t >= x.t0 && t < x.t1);
+    g.save(); g.beginPath(); g.rect(0, sy, W, H-sy); g.clip();
+    if(h){ await seek(h.v, Math.min(h.v.duration-0.04, h.ss + t - h.t0)); g.fillStyle = '#000'; g.fillRect(0, sy, W, H-sy); g.drawImage(h.v, h.src.x, h.src.y, h.src.w, h.src.h, 0, sy, W, H-sy); }
+    else if(tail && t >= a1){ await seek(tail.v, Math.min(tail.v.duration-0.04, tail.ss + t - a1)); v59Cover(g, tail.v, 0, sy, W, H-sy); }
+    g.restore();
+    if(hasWin && t >= a0 && t < a1){ const k = t-a0, useB = k < wb, cv = useB ? bv : iv, off = useB ? 0.45+k : 0.1+(k-wb);
+      await seek(cv, Math.min(cv.duration-0.04, off)); g.save(); g.beginPath(); g.rect(0, sy, W, H-sy); g.clip(); v59Cover(g, cv, 0, sy, W, H-sy); g.restore(); if(useB) v596Arrow(g, 330, sy+120); }
+    if(an.code){ if(!h && !(tail && t >= a1) && !(hasWin && t >= a0 && t < a1)){ g.save(); g.beginPath(); g.rect(band.x, band.y, band.w, band.h); g.clip(); g.filter = 'blur(14px)'; g.drawImage(g.canvas, band.x-20, band.y-20, band.w+40, band.h+40, band.x-20, band.y-20, band.w+40, band.h+40); g.restore(); }
+      const prev = cxRef.c; cxRef.c = g; try{ v595Txt(g, S.code, W/2, (an.split ? sy : 0) + 46, 56, '#ffffff', 700); } finally{ cxRef.c = prev; } }
+  }, ab, (t, tt) => log('Montando… '+t.toFixed(1)+' / '+tt.toFixed(1)+' s', true));
+  // portada
+  const T = v600Titles(it.skin), lines = T[idx % T.length], style = $('v600Style') ? $('v600Style').value : 'skin';
+  let cv = v, src = null, cand;
+  if(head.length){ cv = head[0].v; cand = (await v600Candidates(cv, {n:10}))[0]; src = cand.src; }
+  else { const top = an.split ? Math.round((an.split + (an.code ? an.vh*0.045 : 0))) : 0; src = {x:0, y:top, w:an.vw, h:an.vh-top};
+    cand = (await v600Candidates(v, {a:0.2, b:Math.max(0.5, (hasWin ? a0 : total*0.3)-0.1), n:8, src}))[0]; }
+  await seek(cv, cand.t); const cover = await v600Jpg(await v600Compose(cv, src, {style, l1:lines[0], l2:lines[1], tag:it.skin ? 'NUEVA' : '', seed:idx+3}));
+  vids.forEach(x => { x.pause(); x.removeAttribute('src'); x.load(); }); urls.forEach(u => URL.revokeObjectURL(u));
+  return {blob, cover, tx:v600Texts(it.skin, it.mode, lines)};
+}
+// ---------- interfaz ----------
+(function(){
+  if(!$('v600Go')) return;
+  const L = $('v600Log'), log = (m, live) => { if(live && L.lastChild && L.lastChild.dataset.live){ L.lastChild.textContent = m; return L.lastChild; } const li = document.createElement('li'); li.textContent = m; if(live) li.dataset.live = '1'; L.appendChild(li); return li; };
+  const adv = on => { document.body.classList.toggle('adv', on); $('v600Adv').textContent = on ? '✕ Ocultar opciones avanzadas' : '⚙ Más opciones'; save('v600Adv', on); if(!on) v59GoTab('facil'); };
+  $('v600Adv').addEventListener('click', () => adv(!document.body.classList.contains('adv'))); adv(load('v600Adv', false));
+  const libInfo = () => { const n = st.lib.length, m = v600Music().length, tc = v600TailClip(), mc = v596Lib(/^MAPA__menu_codigo_y_isla/i);
+    $('v600LibInfo').textContent = n ? n+' archivos · '+m+' canciones · buscador '+(mc?'✓':'✗')+' · bóveda '+(tc?'✓':'✗') : 'Biblioteca sin cargar (hace falta para el buscador, la música y la bóveda).'; fillAudio(); };
+  const audioOpts = () => '<option value="auto">Automático (su audio; si no tiene, música aleatoria)</option><option value="random">🎲 Música aleatoria de la biblioteca</option><option value="original">Audio del propio vídeo</option>'
+    + (V59.v600.audios.length ? '<optgroup label="Audios que has soltado">'+V59.v600.audios.map((a,i) => '<option value="suelto:'+i+'">'+v596Esc(a.name)+'</option>').join('')+'</optgroup>' : '')
+    + (v600Music().length ? '<optgroup label="Música de la biblioteca">'+v600Music().map(m => '<option value="lib:'+v596Esc(m.name)+'">'+v596Esc(m.name.replace(/\.[^.]+$/,'').replace(/^MUSICA__/,''))+'</option>').join('')+'</optgroup>' : '')
+    + '<option value="subir">⬆ Un audio que subo yo…</option>';
+  function fillAudio(){ const s = $('v600AudioAll'), cur = s.value; s.innerHTML = audioOpts(); if([...s.options].some(o => o.value === cur)) s.value = cur; rows(); }
+  function rows(){
+    const R = V59.v600.items; $('v600Go').disabled = !R.length || !!V59.v600.busy;
+    $('v600Table').innerHTML = R.length ? '<table class="v59-table"><tr><th>Vídeo</th><th>¿Qué hago?</th><th>Skin</th><th>Audio</th><th>Buscador (s)</th></tr>' + R.map((r,i) => '<tr><td>'+v596Esc(r.file.name)+'<br><small>'+r.an.dur.toFixed(1)+' s'+(r.an.code ? ' · código de otra isla ✓' : '')+'</small></td>'
+      + '<td><select data-i="'+i+'" data-k="mode"><option value="replicar"'+(r.mode==='replicar'?' selected':'')+'>Replicar (isla → LUCKY 1V1)</option><option value="otra"'+(r.mode==='otra'?' selected':'')+'>Otra skin + mi isla</option><option value="ambos"'+(r.mode==='ambos'?' selected':'')+'>Las dos versiones</option></select></td>'
+      + '<td><input data-i="'+i+'" data-k="skin" value="'+v596Esc(r.skin||'')+'" list="skinlist" placeholder="p. ej. BARRICADE"></td>'
+      + '<td><select data-i="'+i+'" data-k="audioSel">'+audioOpts().replace('value="'+(r.audioSel||'')+'"', 'value="'+(r.audioSel||'')+'" selected')+'</select></td>'
+      + '<td><input type="number" step="0.05" data-i="'+i+'" data-k="a0" value="'+r.an.a0+'" style="width:80px"> – <input type="number" step="0.05" data-i="'+i+'" data-k="a1" value="'+r.an.a1+'" style="width:80px"></td></tr>').join('') + '</table>' : '';
+    $('v600Table').querySelectorAll('[data-k]').forEach(el => el.addEventListener('change', e => { const r = V59.v600.items[+e.target.dataset.i], k = e.target.dataset.k;
+      if(k === 'a0' || k === 'a1') r.an[k] = +e.target.value; else r[k] = e.target.value; if(k === 'audioSel' && r[k] === 'subir') $('v600AudioUp').click(); }));
+  }
+  $('v600AudioAll').addEventListener('change', () => { V59.v600.items.forEach(r => r.audioSel = $('v600AudioAll').value); rows(); if($('v600AudioAll').value === 'subir') $('v600AudioUp').click(); });
+  $('v600AudioUp').addEventListener('change', () => { const f = $('v600AudioUp').files[0]; $('v600AudioUpName').textContent = f ? 'Audio subido: '+f.name : ''; });
+  const take = async files => {
+    files = [...files]; const vids = files.filter(f => /^video\//.test(f.type) || /\.(mp4|mov|webm)$/i.test(f.name)), auds = files.filter(f => /^audio\//.test(f.type) || /\.(m4a|mp3|wav|aac|ogg)$/i.test(f.name));
+    const num = n => { const m = n.match(/_(\d+)\.[^.]+$/); return m ? +m[1] : 0; }; vids.sort((a,b) => num(a.name)-num(b.name)); auds.sort((a,b) => num(a.name)-num(b.name));
+    V59.v600.audios.push(...auds);
+    for(const f of vids){ log('Analizando '+f.name+'…'); try{ const an = await v596Analyze(f);
+        V59.v600.items.push({file:f, an, skin:v595SkinFromName(f.name), mode:'replicar', audioSel:$('v600AudioAll').value});
+        log('✓ '+f.name+(an.a1-an.a0 > 0.5 ? ' · buscador '+an.a0+'–'+an.a1+' s' : ' · no veo buscador (revisa los segundos)')); }catch(err){ log('✗ '+f.name+': '+err.message); } }
+    // emparejado por orden (el número del nombre); se puede cambiar en la tabla si no cuadra
+    V59.v600.items.forEach((r, i) => { if(!r._paired && V59.v600.audios[i]){ r.audioSel = 'suelto:'+i; r._paired = true; } });
+    rows();
+  };
+  const drop = (zone, input, fn) => { zone.addEventListener('click', () => input.click()); input.addEventListener('change', () => { fn(input.files); input.value = ''; });
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('is-dragging'); }); zone.addEventListener('dragleave', () => zone.classList.remove('is-dragging'));
+    zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('is-dragging'); fn(e.dataTransfer.files); }); };
+  drop($('v600Drop'), $('v600Files'), take);
+  drop($('v600ClipDrop'), $('v600ClipFiles'), fs => { V59.v600.clips.push(...[...fs].filter(f => isVideo(f.name) || /^video\//.test(f.type))); $('v600ClipInfo').textContent = V59.v600.clips.length ? V59.v600.clips.length+' clips: '+V59.v600.clips.map(f => f.name).join(', ') : ''; });
+  $('v600ClipClear').addEventListener('click', () => { V59.v600.clips = []; $('v600ClipInfo').textContent = 'Se usarán los clips de la biblioteca con el nombre de la skin.'; });
+  $('v600Clear').addEventListener('click', () => { V59.v600.items = []; V59.v600.audios = []; L.innerHTML = ''; $('v600Res').innerHTML = ''; rows(); });
+  $('v600Load').addEventListener('click', async () => { const b = $('v600Load'); b.disabled = true; try{ await loadDrive(); }catch(e){ toast(e.message); } b.disabled = false; libInfo(); });
+  $('v600Style').innerHTML = Object.entries(V600_STYLES).map(([k,v]) => '<option value="'+k+'">'+v+'</option>').join(''); $('v600Style').value = load('v600Style', 'skin');
+  $('v600Style').addEventListener('change', () => save('v600Style', $('v600Style').value));
+  $('v600Go').addEventListener('click', async () => {
+    const b = $('v600Go'); b.disabled = true; V59.v600.busy = true; const files = [], P = 'PREMIAZO_VIDEOS_'+today()+'/'; $('v600Res').innerHTML = '';
+    try{ if(!st.lib.length) await loadDrive(); libInfo(); let n = 0;
+      const jobs = []; V59.v600.items.forEach(r => { if(r.mode !== 'otra') jobs.push(Object.assign({}, r, {mode:'replicar'})); if(r.mode !== 'replicar') jobs.push(Object.assign({}, r, {mode:'otra'})); });
+      for(const [i,j] of jobs.entries()){
+        const nm = String(i+1).padStart(2,'0')+'_REPLICA_'+v5Normalize(j.file.name.replace(/\.[^.]+$/,'')).replace(/^VIDEOPLAYBACK_?/,'')+(j.mode === 'otra' ? '_'+v5Normalize(j.skin||'SKIN') : '')+'_LUCKY1V1';
+        log('Vídeo '+(i+1)+'/'+jobs.length+' ('+(j.mode === 'otra' ? 'otra skin' : 'réplica')+'): '+j.file.name);
+        try{ const res = await v600Render(j, i, log); n++;
+          files.push({path:P+'01_VIDEOS/'+nm+'.mp4', data:res.blob}, {path:P+'02_PORTADAS/'+nm+'.jpg', data:res.cover},
+            {path:P+'03_TITULOS_Y_DESCRIPCIONES/'+nm+'.txt', data:new Blob(['TÍTULO\n'+res.tx.title+'\n\nDESCRIPCIÓN\n'+res.tx.desc+'\n\nCOMENTARIO FIJADO\n'+res.tx.pin+'\n'], {type:'text/plain'})});
+          const card = document.createElement('div'); card.className = 'v600-out';
+          card.innerHTML = '<video controls playsinline src="'+URL.createObjectURL(res.blob)+'"></video><img alt="Portada" src="'+URL.createObjectURL(res.cover)+'"><div><b>'+v596Esc(nm)+'</b><p class="hint">'+v596Esc(res.tx.title)+'</p><a download="'+nm+'.mp4" href="'+URL.createObjectURL(res.blob)+'">⬇ Vídeo</a> · <a download="'+nm+'.jpg" href="'+URL.createObjectURL(res.cover)+'">⬇ Portada</a></div>';
+          $('v600Res').appendChild(card); log('✓ '+nm);
+          if(j.mode === 'replicar' && $('v600Clips').checked){ const cl = await v596Clips(j.file, j.an, {skin:j.skin}, (m,l) => log(m,l)); cl.forEach(c => files.push({path:P+'04_CLIPS_PREMIAZO_Biblioteca_V2/'+c.folder+'/'+c.name, data:c.blob})); }
+        }catch(err){ log('✗ '+j.file.name+': '+err.message); } }
+      V59.v600.out = files;
+      if(files.length){ const zip = await v594Zip(files), li = log('✓ '+n+' vídeos listos. Todo junto: '), a = document.createElement('a'); a.href = URL.createObjectURL(zip); a.download = 'PREMIAZO_VIDEOS_'+today()+'.zip'; a.textContent = '⬇ Descargar ZIP'; li.appendChild(a); }
+    }catch(err){ log('✗ '+err.message); } finally{ V59.v600.busy = false; b.disabled = false; }
+  });
+  // ---------- portada desde mi vídeo ----------
+  const C = () => V59.v600.cov;
+  async function draw(){ const c = C(); if(!c) return; const k = c.cands[c.sel]; await seek(c.v, k.t);
+    const ln = $('v600CovTitle').value === 'propio' ? [$('v600CovL1').value, $('v600CovL2').value] : v600Titles($('v600CovSkin').value)[+$('v600CovTitle').value] || ['',''];
+    c.canvas = await v600Compose(c.v, k.src, {style:$('v600CovStyle').value, l1:ln[0], l2:ln[1], tag:$('v600CovTag').value, seed:c.sel+5});
+    const pv = $('v600CovPrev'), g = pv.getContext('2d'); g.drawImage(c.canvas, 0, 0, pv.width, pv.height); $('v600CovDl').disabled = false; }
+  function titles(){ const T = v600Titles($('v600CovSkin').value), cur = $('v600CovTitle').value;
+    $('v600CovTitle').innerHTML = T.map((t,i) => '<option value="'+i+'">'+v596Esc(t.join(' '))+'</option>').join('') + '<option value="propio">✏ Escribir el mío…</option>';
+    if(cur === 'propio') $('v600CovTitle').value = 'propio'; $('v600CovOwn').hidden = $('v600CovTitle').value !== 'propio'; }
+  async function covTake(files){
+    const f = [...files].find(x => isVideo(x.name) || /^video\//.test(x.type) || isImage(x.name)); if(!f) return;
+    $('v600CovInfo').textContent = 'Analizando '+f.name+'…'; const old = C(); if(old){ URL.revokeObjectURL(old.u); }
+    const u = URL.createObjectURL(f), v = isImage(f.name) ? await loadStill(u) : await loadVideo(u);
+    let cands; if(v.isStill){ const src = {x:0, y:0, w:v.videoWidth, h:v.videoHeight}; cands = [{t:0, src, cut:!!v600Cutout(v, src)}]; } else cands = (await v600Candidates(v, {n:16})).slice(0, 6);
+    V59.v600.cov = {u, v, cands, sel:0, file:f};
+    const sk = v595SkinFromName(f.name); if(sk && !$('v600CovSkin').value) $('v600CovSkin').value = sk; titles();
+    const thumbs = []; for(const [i,k] of cands.entries()){ await seek(v, k.t); const c = document.createElement('canvas'); c.width = 120; c.height = Math.round(120*k.src.h/k.src.w);
+      c.getContext('2d').drawImage(v, k.src.x, k.src.y, k.src.w, k.src.h, 0, 0, c.width, c.height); thumbs.push('<button type="button" class="v600-th'+(i?'':' on')+'" data-i="'+i+'" title="'+k.t.toFixed(1)+' s'+(k.cut?' · skin recortable':'')+'"><img src="'+c.toDataURL('image/jpeg', 0.8)+'">'+(k.cut?'<i>✂</i>':'')+'</button>'); }
+    $('v600CovThumbs').innerHTML = thumbs.join('');
+    $('v600CovInfo').textContent = f.name+(cands[0].src.band ? ' · franja nítida detectada' : '')+(cands.some(k => k.cut) ? ' · skin recortable en '+cands.filter(k=>k.cut).length+' planos' : ' · no veo fondo de taquilla: va en marco');
+    await draw();
+  }
+  drop($('v600CovDrop'), $('v600CovFile'), covTake);
+  $('v600CovThumbs').addEventListener('click', e => { const t = e.target.closest('[data-i]'); if(!t || !C()) return; C().sel = +t.dataset.i; $('v600CovThumbs').querySelectorAll('.v600-th').forEach(x => x.classList.toggle('on', x === t)); draw(); });
+  $('v600CovStyle').innerHTML = Object.entries(V600_STYLES).map(([k,v]) => '<option value="'+k+'">'+v+'</option>').join('');
+  ['v600CovStyle','v600CovTag','v600CovL1','v600CovL2'].forEach(id => $(id).addEventListener('change', draw));
+  $('v600CovTitle').addEventListener('change', () => { $('v600CovOwn').hidden = $('v600CovTitle').value !== 'propio'; draw(); });
+  $('v600CovSkin').addEventListener('change', () => { titles(); draw(); });
+  $('v600CovNext').addEventListener('click', () => { const c = C(); if(!c) return; const s = $('v600CovStyle'), keys = Object.keys(V600_STYLES); s.value = keys[(keys.indexOf(s.value)+1) % keys.length]; draw(); });
+  $('v600CovDl').addEventListener('click', async () => { const c = C(); if(!c || !c.canvas) return; const a = document.createElement('a'); a.href = URL.createObjectURL(await v600Jpg(c.canvas));
+    a.download = 'PORTADA__'+(v5Normalize($('v600CovSkin').value) || 'SKIN')+'__'+$('v600CovStyle').value+'.jpg'; a.click(); });
+  titles(); libInfo(); setInterval(() => { if(document.body.classList.contains('adv')) return; const n = st.lib.length; if(n !== libInfo._n){ libInfo._n = n; libInfo(); } }, 2000);
+})();
+
 renderBasket(); setStatus(); showMarks();
 window.PZ_V5_DEBUG = { templates:V5_TEMPLATES,plan:v5SelectBatch,clipsFor:v5TemplateClips,script:v5BuildScript };
-window.PZ_DEBUG = { v59:{v596Cover, v596State:()=>V59.v596, v596Analyze, v596Render, v596Clips, pickMusic:v595PickMusic, v595Replica:v595RenderReplica, v595FromRef:v595FromReference, v595Detect:v595DetectSkin, v595Rank:()=>V59.v595.lastRank, coverClip:v594CoverClip, makeCover:(...a)=>makeCover(...a), scan:v594Scan, classify:v594Classify, exportFrag:v594ExportFrag, analyzer:V594A, plan:v594Plan, run:v594Run, prepJob:v594PrepareJob, zip:v594Zip, feasible:v594Feasible, pub:pubTexts, origins:v593Origins, prepare:v59PrepareAuto, attach:v592Attach, hook:v592Hook, replica:v592PrepareReplica, ordered:v59OrderedTemplates, compose:v53Compose, validate:v53ValidateAndPlan, candidates:v53Candidates, roleMatch:v53RoleMatch, planBatch:v59PlanBatch, applyMasks:v59ApplyMasks, maskCfg:v59MaskCfg, saveMasks:v59SaveMasks, userMasks:v59UserMasks, state:V59, templates:V53_TEMPLATES, defaults:V54_DEFAULT_TEMPLATES, hist}, st, S, render, plan, planMachine, normalizeLoudness, measureLufs, addToBasket, renderLib, planLote, skinPriority, clipsFor, tokenEvidence, pickRewardPath, loteOrder, makeScript, pubTexts, inferReward, ownMap, hookMedia, tweetMedia, scoreClip, pickRanked, coherentSkinSequence, editorialAllowed };
+window.PZ_DEBUG = { v59:{v600Compose, v600Candidates, v600Cutout, v600Band, v600Render, v600State:()=>V59.v600, v596Cover, v596State:()=>V59.v596, v596Analyze, v596Render, v596Clips, pickMusic:v595PickMusic, v595Replica:v595RenderReplica, v595FromRef:v595FromReference, v595Detect:v595DetectSkin, v595Rank:()=>V59.v595.lastRank, coverClip:v594CoverClip, makeCover:(...a)=>makeCover(...a), scan:v594Scan, classify:v594Classify, exportFrag:v594ExportFrag, analyzer:V594A, plan:v594Plan, run:v594Run, prepJob:v594PrepareJob, zip:v594Zip, feasible:v594Feasible, pub:pubTexts, origins:v593Origins, prepare:v59PrepareAuto, attach:v592Attach, hook:v592Hook, replica:v592PrepareReplica, ordered:v59OrderedTemplates, compose:v53Compose, validate:v53ValidateAndPlan, candidates:v53Candidates, roleMatch:v53RoleMatch, planBatch:v59PlanBatch, applyMasks:v59ApplyMasks, maskCfg:v59MaskCfg, saveMasks:v59SaveMasks, userMasks:v59UserMasks, state:V59, templates:V53_TEMPLATES, defaults:V54_DEFAULT_TEMPLATES, hist}, st, S, render, plan, planMachine, normalizeLoudness, measureLufs, addToBasket, renderLib, planLote, skinPriority, clipsFor, tokenEvidence, pickRewardPath, loteOrder, makeScript, pubTexts, inferReward, ownMap, hookMedia, tweetMedia, scoreClip, pickRanked, coherentSkinSequence, editorialAllowed };
 })();

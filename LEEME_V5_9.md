@@ -1,3 +1,44 @@
+# PREMIAZO Studio v6.0 — Modo fácil y portadas como las de Drive
+
+La app abre en **⚡ Fácil**, una sola pantalla. Las pestañas de antes siguen en **⚙ Más opciones**; se puede volver cuando se quiera y la app recuerda la elección.
+- **Paso 1. Suelta los vídeos** (y sus audios .m4a si van sin sonido). Se analizan solos: división cámara/juego, tramo del buscador y código de la otra isla. Los segundos se pueden corregir en la tabla.
+- **Paso 2. Elige qué hacer con cada vídeo:**
+  - **Replicar:** el vídeo se queda igual; la búsqueda y la portada de la otra isla pasan a ser LUCKY 1V1, y el código, el nuestro.
+  - **Otra skin + mi isla:** se deja la cámara del streamer.
+    - El principio pasa a ser la skin elegida. Se usan los clips que sueltes en «Clips de la skin» o, si no sueltas nada, los de la biblioteca que empiezan por el nombre de la skin (primero el desbloqueo completo). La franja nítida se detecta sola y se amplía centrada en la skin.
+    - En medio, nuestro buscador y la portada de Lucky 1V1.
+    - Al final, **un único clip de nuestra isla**: la bóveda, de entrar a llegar a la caja fuerte (MAPA__tesoro_boveda…).
+  - **Las dos versiones.**
+- **Audio:** para todos o vídeo a vídeo. Opciones:
+  - **Automático** (su audio; si el vídeo no tiene sonido, música aleatoria).
+  - **🎲 Música aleatoria** de la biblioteca, sin repetir la misma pista seguida.
+  - Audio del propio vídeo.
+  - Uno de los audios soltados (si el emparejado por orden no cuadra, se cambia ahí).
+  - Una canción concreta de 06_MUSICA_Y_SONIDOS.
+  - Un audio que subes tú.
+- **Resultado:**
+  - Cada vídeo con su portada, título, descripción (con el aviso de procedencia) y comentario fijado.
+  - Vista previa y descarga individual.
+  - Un ZIP con todo (01_VIDEOS, 02_PORTADAS, 03_TITULOS_Y_DESCRIPCIONES y, si se marca, 04_CLIPS).
+- **🖼 Portada a partir de mi vídeo:** sueltas tu vídeo (o una captura) y la app:
+  - busca los 6 mejores planos;
+  - detecta la franja nítida cuando el vídeo lleva el mismo plano desenfocado arriba y abajo;
+  - si la skin está sobre el fondo azul de la taquilla o la recompensa, la recorta (la pieza más grande, sin las letras de la interfaz y difuminada por abajo).
+  - **4 estilos**, sacados de las portadas de la carpeta Portadas de Drive:
+    - **Skin grande + flecha:** skin recortada con brillo, fondo desenfocado con rayos, flecha roja curva y etiqueta roja.
+    - **Panel con el código:** como «SECRET CODE / LOBBY HACK», pero el panel muestra el código real de LUCKY 1V1.
+    - **Plano del vídeo + título arriba.**
+    - **Clásica (rayos azules).**
+  - Todas llevan el titular arriba (blanco y amarillo, Luckiest Guy) y el recuadro LUCKY 1V1 + código.
+  - Los titulares que se proponen **no prometen skins gratis** («¡X YA ESTÁ AQUÍ!», «¿HAS VISTO A X?», «¡NUEVA SKIN X!»…). Se puede escribir uno propio.
+- **Pruebas (pruebas/modo_facil.py, Chrome headless):**
+  - Con videoplayback_15/18 y los audios 3/5 se generaron 3 vídeos: réplica, réplica con Barricade + bóveda, y réplica con música aleatoria.
+  - Duración 11,6 s, con audio.
+  - Las 4 portadas se generaron a partir del vídeo de desbloqueo de Barricade.
+  - Sin errores de página.
+
+---
+
 # PREMIAZO Studio v5.9.6 — Réplica directa (formato aprobado el 6-dic)
 
 Se conserva la v5.9.5.2 y se añade un modo nuevo en Replicar: «🎯 Réplica directa para LUCKY 1V1».
